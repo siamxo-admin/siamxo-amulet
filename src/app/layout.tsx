@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
-import { Noto_Sans_Thai, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, Trirong } from "next/font/google";
 import "./globals.css";
 import { getActiveVertical } from "@/config/verticals";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 
+const trirong = Trirong({
+  subsets: ["thai", "latin"],
+  variable: "--font-trirong",
+  weight: ["400", "500", "600", "700", "800"],
+});
+
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-jakarta",
-  weight: ["500", "600", "700", "800"],
-});
-
-const notoThai = Noto_Sans_Thai({
-  subsets: ["thai", "latin"],
-  variable: "--font-noto-thai",
-  weight: ["400", "500", "600", "700"],
+  weight: ["600", "700", "800"],
 });
 
 const vertical = getActiveVertical();
@@ -45,10 +45,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${jakarta.variable} ${notoThai.variable}`}>
-      <body className="min-h-screen flex flex-col antialiased selection:bg-[#C84B31]/15 selection:text-[#1A1A1A]">
+    <html lang="th" className={`${trirong.variable} ${jakarta.variable}`}>
+      <body className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#F8FAFC] text-[#1E293B] antialiased selection:bg-[#D4472C]/15 selection:text-[#0F172A]">
         <SiteHeader vertical={vertical} />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 w-full min-w-0">{children}</main>
         <SiteFooter vertical={vertical} />
       </body>
     </html>

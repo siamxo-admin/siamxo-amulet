@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export default async function AmuletMarketPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; includeSold?: string }>;
+  searchParams: Promise<{ q?: string; province?: string; includeSold?: string }>;
 }) {
   const params = await searchParams;
   const vertical = getActiveVertical();
@@ -49,6 +49,7 @@ export default async function AmuletMarketPage({
         listings={MOCK_LISTINGS}
         sellers={MOCK_SELLERS}
         initialQuery={params.q ?? ""}
+        initialProvince={params.province ?? ""}
         initialIncludeSold={params.includeSold === "1"}
       />
     </div>

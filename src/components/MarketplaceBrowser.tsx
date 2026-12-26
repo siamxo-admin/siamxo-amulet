@@ -13,6 +13,7 @@ interface MarketplaceBrowserProps {
   sellers: Seller[];
   activeEntity?: CatalogEntity;
   initialQuery?: string;
+  initialProvince?: string;
   initialIncludeSold?: boolean;
 }
 
@@ -30,13 +31,14 @@ export function MarketplaceBrowser({
   sellers,
   activeEntity,
   initialQuery = "",
+  initialProvince = "",
   initialIncludeSold = false,
 }: MarketplaceBrowserProps) {
   const [query, setQuery] = useState(initialQuery);
   const [material, setMaterial] = useState("");
   const [certificate, setCertificate] = useState("");
   const [casing, setCasing] = useState("");
-  const [province, setProvince] = useState("");
+  const [province, setProvince] = useState(initialProvince);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [kycOnly, setKycOnly] = useState(false);

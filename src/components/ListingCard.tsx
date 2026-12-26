@@ -3,6 +3,7 @@ import { BadgeCheck, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import type { Listing, Seller } from "@/types/collectible";
 import { formatRelativeThai, formatThb } from "@/lib/format";
 import { AmuletVisual } from "./AmuletVisual";
+import { FavoriteButton } from "./FavoriteButton";
 
 interface ListingCardProps {
   listing: Listing;
@@ -20,63 +21,67 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
   return (
     <Link
       href={`/item/${listing.id}`}
-      className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#D4472C] hover:shadow-lg hover:shadow-slate-900/5 ${
         listing.isFeatured && !isSold
-          ? "border-[#D4A017]/60 ring-1 ring-[#D4A017]/20"
-          : "border-[#E9E4DA]"
+          ? "border-[#D4A017]/70 ring-1 ring-[#D4A017]/15"
+          : "border-slate-200"
       }`}
     >
-      {/* Visual container */}
+      {/* 5:4 Flush Image Header (clean reference rhythm) */}
       <div className="relative">
-        <AmuletVisual media={listing.media[0]} aspectClass="aspect-square" compact />
+        <AmuletVisual media={listing.media[0]} aspectClass="aspect-[5/4]" compact />
 
-        {/* Top-left badge stack */}
-        <div className="absolute left-2 top-2 flex flex-wrap gap-1">
+        {/* Top-left solid pill badges */}
+        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
           {isSold ? (
-            <span className="rounded-full bg-[#1A1A1A]/85 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+            <span className="rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
               ปิดการขายแล้ว
             </span>
           ) : listing.isFeatured ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#D4A017] px-2.5 py-0.5 text-[11px] font-semibold text-[#1A1A1A] shadow-sm">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#D4472C] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
               <Sparkles className="h-3 w-3" />
               แนะนำ
             </span>
           ) : null}
 
           {hasCert && !isSold ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-700/90 px-2 py-0.5 text-[10px] font-semibold text-white">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
               <ShieldCheck className="h-3 w-3" />
               มีบัตรรับรอง
             </span>
           ) : null}
         </div>
+
+        {/* Top-right favorite heart toggle */}
+        <div className="absolute right-2.5 top-2.5">
+          <FavoriteButton listingId={listing.id} />
+        </div>
       </div>
 
-      {/* Card body */}
-      <div className="flex flex-1 flex-col p-3">
-        <h3 className="line-clamp-2 text-sm font-medium text-[#1A1A1A] leading-snug group-hover:text-[#C84B31] transition min-h-[2.6em]">
+      {/* Card metadata */}
+      <div className="flex flex-1 flex-col p-3.5">
+        <h3 className="line-clamp-2 text-[14px] font-semibold text-[#1E293B] leading-snug group-hover:text-[#D4472C] transition min-h-[2.7em]">
           {listing.title}
         </h3>
 
-        {/* Structured chips */}
-        <div className="mt-2 flex flex-wrap gap-1">
+        <div className="mt-1.5 flex flex-wrap gap-1">
           {material ? (
-            <span className="rounded-md bg-[#FAF8F3] px-1.5 py-0.5 text-[11px] text-[#57534E] border border-[#E9E4DA]">
+            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
               {String(material)}
             </span>
           ) : null}
           {yearBe ? (
-            <span className="rounded-md bg-[#FAF8F3] px-1.5 py-0.5 text-[11px] text-[#57534E] border border-[#E9E4DA]">
+            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
               ปี {String(yearBe)}
             </span>
           ) : null}
         </div>
 
-        {/* Price */}
-        <div className="mt-auto pt-3 flex items-baseline justify-between gap-2">
+        {/* Large bold vermilion price */}
+        <div className="mt-auto pt-3">
           <span
-            className={`text-base font-bold tracking-tight ${
-              isSold ? "text-[#78716C] line-through" : "text-[#C84B31]"
+            className={`text-lg font-bold tracking-tight ${
+              isSold ? "text-slate-400 line-through" : "text-[#D4472C]"
             }`}
           >
             {listing.priceType === "call"
@@ -85,22 +90,20 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
               ? "พระโชว์"
               : formatThb(listing.priceThb)}
           </span>
-          <span className="text-[11px] text-[#78716C] shrink-0">
-            {formatRelativeThai(listing.lastBumpedAt)}
-          </span>
         </div>
 
-        {/* Seller trust & province row */}
-        <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#F1EDE4] pt-2 text-[11px] text-[#57534E]">
+        {/* Footer meta row: province + seller KYC + timestamp */}
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
           <span className="flex items-center gap-1 truncate">
             {seller.kycVerified ? (
               <BadgeCheck className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-            ) : null}
-            <span className="truncate">{seller.displayName}</span>
+            ) : (
+              <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
+            )}
+            <span className="truncate">{listing.province}</span>
           </span>
-          <span className="flex items-center gap-0.5 shrink-0 text-[#78716C]">
-            <MapPin className="h-3 w-3" />
-            {listing.province}
+          <span className="shrink-0 text-slate-400">
+            {formatRelativeThai(listing.lastBumpedAt)}
           </span>
         </div>
       </div>

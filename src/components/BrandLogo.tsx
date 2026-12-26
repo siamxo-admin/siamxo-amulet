@@ -1,16 +1,22 @@
 interface BrandLogoProps {
   size?: "sm" | "md";
+  theme?: "light" | "dark";
+  showDomain?: boolean;
 }
 
-export function BrandLogo({ size = "md" }: BrandLogoProps) {
-  const iconClass = size === "sm" ? "h-8 w-8" : "h-9 w-9";
+export function BrandLogo({
+  size = "md",
+  theme = "light",
+  showDomain = false,
+}: BrandLogoProps) {
+  const iconClass = size === "sm" ? "h-9 w-9" : "h-10 w-10";
   const textClass = size === "sm" ? "text-[22px]" : "text-[26px]";
 
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <svg
         viewBox="0 0 100 100"
-        className={`${iconClass} shrink-0`}
+        className={`${iconClass} shrink-0 drop-shadow-sm`}
         aria-hidden="true"
       >
         <rect width="100" height="100" rx="20" fill="#D4472C" />
@@ -32,12 +38,27 @@ export function BrandLogo({ size = "md" }: BrandLogoProps) {
         />
         <circle cx="85.8" cy="69.2" r="3.6" fill="#FFFFFF" />
       </svg>
-      <span
-        className={`${textClass} font-extrabold tracking-[-0.03em] leading-none`}
-        style={{ fontFamily: "var(--font-jakarta), ui-sans-serif, system-ui, sans-serif" }}
-      >
-        <span className="text-[#171715]">Siam</span>
-        <span className="text-[#D4472C]">XO</span>
+
+      <span className="flex flex-col leading-none">
+        <span
+          className={`${textClass} font-extrabold tracking-[-0.03em] leading-none`}
+          style={{ fontFamily: "var(--font-jakarta), ui-sans-serif, system-ui, sans-serif" }}
+        >
+          <span className={theme === "dark" ? "text-white" : "text-[#171715]"}>
+            Siam
+          </span>
+          <span className="text-[#D4472C]">XO</span>
+        </span>
+        {showDomain ? (
+          <span
+            className={`mt-0.5 text-[10px] tracking-wide ${
+              theme === "dark" ? "text-slate-400" : "text-slate-400"
+            }`}
+            style={{ fontFamily: "var(--font-jakarta), ui-sans-serif, system-ui, sans-serif" }}
+          >
+            siamxo.com
+          </span>
+        ) : null}
       </span>
     </span>
   );

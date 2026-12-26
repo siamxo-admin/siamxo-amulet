@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-brand: #c84b31;
-  --color-brand-dark: #a63b24;
-  --color-ink: #1a1a1a;
-  --color-ivory: #faf8f3;
+  --color-brand: #d4472c;
+  --color-brand-dark: #b83216;
+  --color-ink: #1e293b;
+  --color-slate-deep: #0f172a;
+  --color-canvas: #f8fafc;
   --color-surface: #ffffff;
-  --color-line: #e9e4da;
-  --color-gold: #c89b3c;
-  --font-sans: var(--font-noto-thai), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --color-line: #e2e8f0;
+  --color-gold: #d4a017;
+  --font-sans: var(--font-trirong), ui-serif, Georgia, serif;
 }
 
 :root {
@@ -16,12 +17,12 @@
 }
 
 body {
-  background-color: #faf8f3;
-  color: #1a1a1a;
-  font-family: var(--font-noto-thai), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-family: var(--font-trirong), ui-serif, Georgia, serif;
 }
 
-/* Smooth hide scrollbars on mobile pill bars */
+/* Smooth hide scrollbars on mobile/category pill strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
