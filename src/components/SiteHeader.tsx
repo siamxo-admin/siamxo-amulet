@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, Menu, Plus, Search, Sparkles, X } from "lucide-react";
 import type { VerticalConfig } from "@/types/collectible";
+import { BrandLogo } from "./BrandLogo";
 
 interface SiteHeaderProps {
   vertical: VerticalConfig;
@@ -31,12 +32,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         {/* Brand lockup */}
         <div className="flex items-center gap-3 shrink-0">
-          <Link href="/" className="flex items-center gap-2" aria-label="SiamXO หน้าแรก">
-            <img
-              src="/brand/siamxo-logo.svg"
-              alt="SiamXO"
-              className="h-8 w-auto sm:h-9"
-            />
+          <Link href="/" className="flex items-center" aria-label="SiamXO หน้าแรก">
+            <BrandLogo size="sm" />
           </Link>
           <span className="hidden lg:inline-flex items-center rounded-full border border-[#E9E4DA] bg-[#FAF8F3] px-2.5 py-0.5 text-xs font-medium text-[#57534E]">
             {vertical.nameTh}

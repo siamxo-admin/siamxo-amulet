@@ -1,10 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="SiamXO Icon">
-  <rect x="4" y="4" width="120" height="120" rx="24" fill="#C84B31"/>
-  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="26" y1="39" x2="56" y2="89" stroke-width="12"/>
-    <line x1="56" y1="39" x2="26" y2="89" stroke-width="12"/>
-    <circle cx="86" cy="64" r="22.5" stroke-width="10.5"/>
-    <path d="M 76 52 A 15 15 0 0 1 94 50" stroke-width="3.4" opacity="0.9"/>
-  </g>
-  <circle cx="108" cy="89" r="5.5" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="SiamXO Icon">
+  <rect width="100" height="100" rx="20" fill="#D4472C"/>
+  <!-- Crisp geometric X (flat horizontal caps, matches approved artwork) -->
+  <path fill="#FFFFFF" d="M12.2 31.5H21.6L28.5 43.3L35.4 31.5H44.8L33.2 50L45.1 68.5H35.6L28.5 56.5L21.4 68.5H11.9L23.8 50Z"/>
+  <!-- Crisp geometric O ring -->
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M66.2 30.8C76.7 30.8 84.8 38.9 84.8 50C84.8 61.1 76.7 69.2 66.2 69.2C55.7 69.2 47.6 61.1 47.6 50C47.6 38.9 55.7 30.8 66.2 30.8ZM66.2 38.2C59.9 38.2 55.4 43.1 55.4 50C55.4 56.9 59.9 61.8 66.2 61.8C72.5 61.8 77 56.9 77 50C77 43.1 72.5 38.2 66.2 38.2Z"/>
+  <!-- Subtle inner upper-right lens glint -->
+  <path d="M69.2 41.2A9.8 9.8 0 0 1 74.6 47.4" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/>
+  <!-- Detached scan dot -->
+  <circle cx="85.8" cy="69.2" r="3.6" fill="#FFFFFF"/>
 </svg>

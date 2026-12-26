@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { VerticalConfig } from "@/types/collectible";
+import { BrandLogo } from "./BrandLogo";
 
 interface SiteFooterProps {
   vertical: VerticalConfig;
@@ -13,8 +14,8 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-1 space-y-3">
-            <Link href="/" className="inline-flex items-center">
-              <img src="/brand/siamxo-logo.svg" alt="SiamXO" className="h-8 w-auto" />
+            <Link href="/" className="inline-flex items-center" aria-label="SiamXO หน้าแรก">
+              <BrandLogo size="sm" />
             </Link>
             <p className="text-sm text-[#57534E] leading-relaxed">
               {vertical.brandTagline} — แพลตฟอร์มลงประกาศฟรี ไม่มีโฆษณารก พร้อม AI ช่วยสแกนรุ่น เทียบราคากลาง และคัดกรองมิจฉาชีพ
