@@ -31,7 +31,7 @@ export function ListingGallery({ media }: ListingGalleryProps) {
                   : "border-transparent opacity-80 hover:opacity-100"
               }`}
             >
-              <AmuletVisual media={item} aspectClass="aspect-square" compact />
+              <AmuletVisual media={item} aspectClass="aspect-square" compact hideText />
             </button>
           ))}
         </div>

@@ -129,7 +129,7 @@ export default async function ListingDetailPage({
     .filter(Boolean) as { label: string; value: string }[];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 space-y-10">
+    <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 space-y-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
@@ -226,8 +226,8 @@ export default async function ListingDetailPage({
         </div>
 
         {/* Right: Sticky Purchase / Contact & Trust Panel */}
-        <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-          <div className="rounded-3xl border border-[#E9E4DA] bg-white p-6 space-y-5">
+        <div className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+          <div className="rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-5">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#78716C]">
                 <span className="rounded-full bg-[#FAF8F3] border border-[#E9E4DA] px-2.5 py-0.5 font-mono">
@@ -266,19 +266,19 @@ export default async function ListingDetailPage({
 
             {/* Direct 1-Click CTAs (beats Prapantip plain text & ENNXO missing LINE!) */}
             {!isSold ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <a
                   href={buildLineUrl(seller.lineId)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#06C755] px-4 py-3 text-sm font-bold text-white shadow-xs hover:brightness-95 transition"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#06C755] px-4 text-[13px] font-semibold text-white hover:brightness-95 transition"
                 >
                   <MessageCircle className="h-4 w-4" />
                   ทัก LINE ({seller.lineId})
                 </a>
                 <a
                   href={`tel:${seller.phone}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1A1A1A] px-4 py-3 text-sm font-bold text-white hover:bg-[#333] transition"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#141413] px-4 text-[13px] font-semibold text-white hover:bg-[#2C2C2A] transition"
                 >
                   <Phone className="h-4 w-4" />
                   โทร {seller.phone}
@@ -302,7 +302,7 @@ export default async function ListingDetailPage({
           </div>
 
           {/* Seller Trust Card (beats ENNXO missing ratings/history!) */}
-          <div className="rounded-3xl border border-[#E9E4DA] bg-white p-6 space-y-4">
+          <div className="rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4">
             <div className="flex items-start gap-3">
               <div
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white"

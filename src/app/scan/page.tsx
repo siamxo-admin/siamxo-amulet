@@ -74,25 +74,21 @@ export default function AiScanPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-8">
       {/* Header */}
-      <div className="text-center max-w-2xl mx-auto space-y-2.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C84B31]/10 px-3 py-1 text-xs font-semibold text-[#C84B31]">
-          <Sparkles className="h-3.5 w-3.5" />
-          เครื่องมือฟรี • ดึงข้อมูลด้วย Gemini Vision
-        </span>
-        <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#1A1A1A]">
-          {amuletVerticalConfig.aiScanTitle}
+      <div className="border-b border-[#E5E5E0] pb-6 space-y-2">
+        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
+          เช็กรุ่นและราคากลางจากรูปภาพ
         </h1>
-        <p className="text-sm text-[#57534E] leading-relaxed">
-          มีพระบ้านหรือพระตกทอดที่อยากรู้รุ่นและช่วงราคา? อัปโหลดรูปหน้า–หลังแล้วให้ AI ช่วยจัดหมวดหมู่ เทียบราคากลาง และพร้อมส่งต่อเป็นประกาศขายได้ใน 1 คลิก
+        <p className="text-sm text-[#666662] max-w-2xl leading-relaxed">
+          อัปโหลดรูปพระบ้านหรือพระที่ต้องการตรวจสอบเพื่อให้ AI ช่วยจับคู่รุ่นและช่วงราคาตลาดเบื้องต้น จากนั้นกดส่งต่อลงประกาศขายได้ทันที
         </p>
       </div>
 
       {/* Scanner form */}
       <form
         onSubmit={handleScan}
-        className="rounded-3xl border border-[#E9E4DA] bg-white p-6 sm:p-8 shadow-xs space-y-5"
+        className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-5"
       >
-        <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D6CEBF] bg-[#FAF8F3] px-6 py-10 text-center transition hover:border-[#C84B31] cursor-pointer">
+        <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-6 py-10 text-center transition hover:border-[#141413] cursor-pointer">
           {previewUrl ? (
             <img
               src={previewUrl}
@@ -160,7 +156,7 @@ export default function AiScanPage() {
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C84B31] py-3 text-sm font-bold text-white shadow-sm hover:bg-[#A63B24] transition cursor-pointer disabled:opacity-60"
+          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#D4472C] px-4 text-sm font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-60"
         >
           {loading ? (
             <>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Mail, MessageCircle, ShieldCheck } from "lucide-react";
 import type { VerticalConfig } from "@/types/collectible";
 import { BrandLogo } from "./BrandLogo";
 
@@ -11,27 +10,27 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
   const popular = vertical.entities.filter((e) => e.popular);
 
   return (
-    <footer className="mt-20 bg-[#0F172A] text-slate-300">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="space-y-4">
+    <footer className="mt-16 border-t border-[#E5E5E0] bg-[#FAFAFA]">
+      <div className="mx-auto max-w-[1320px] px-4 py-12 sm:px-6">
+        <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
+          <div className="space-y-3">
             <Link href="/" className="inline-flex items-center" aria-label="SiamXO หน้าแรก">
-              <BrandLogo size="md" theme="dark" showDomain />
+              <BrandLogo size="sm" />
             </Link>
-            <p className="text-sm text-slate-400 leading-relaxed">
-              {vertical.brandTagline} — ตลาดออนไลน์สะอาดตา ไม่มีโฆษณารก พร้อม AI ช่วยสแกนรุ่น เทียบราคากลาง และเตือนภัยมิจฉาชีพ
+            <p className="text-[13px] text-[#666662] leading-relaxed max-w-xs">
+              {vertical.brandTagline} ลงประกาศฟรี ไม่มีโฆษณาแบนเนอร์รบกวนสายตา
             </p>
-            <p className="text-xs text-slate-500">
-              * AI ให้ข้อมูลเทียบเคียงเบื้องต้น ไม่ใช่การรับรองพระแท้–เก๊ 100%
+            <p className="text-[11.5px] text-[#888882]">
+              ข้อมูลจาก AI ใช้เพื่อเทียบเคียงรุ่นและราคาเบื้องต้น ไม่ใช่การรับรองพระแท้–เก๊
             </p>
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-white mb-4">หมวดพระยอดนิยม</h3>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <h3 className="text-[13px] font-semibold text-[#141413] mb-3">หมวดยอดนิยม</h3>
+            <ul className="space-y-2 text-[13px] text-[#666662]">
               {popular.map((entity) => (
                 <li key={entity.slug}>
-                  <Link href={`${vertical.routeBase}/${entity.slug}`} className="hover:text-[#FF7D59] transition">
+                  <Link href={`${vertical.routeBase}/${entity.slug}`} className="hover:text-[#141413] transition">
                     {entity.nameTh}
                   </Link>
                 </li>
@@ -40,58 +39,46 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-white mb-4">ความปลอดภัย & ฟีเจอร์</h3>
-            <ul className="space-y-2.5 text-sm text-slate-400">
+            <h3 className="text-[13px] font-semibold text-[#141413] mb-3">บริการ</h3>
+            <ul className="space-y-2 text-[13px] text-[#666662]">
               <li>
-                <Link href="/scan" className="hover:text-[#FF7D59] transition">
-                  AI สแกนรูปเช็กรุ่น (ฟรี)
+                <Link href="/scan" className="hover:text-[#141413] transition">
+                  เช็กรุ่น & ราคาจากรูป (ฟรี)
                 </Link>
               </li>
               <li>
-                <Link href="/sell" className="hover:text-[#FF7D59] transition">
-                  ลงประกาศขายฟรีใน 15 วิ
+                <Link href="/sell" className="hover:text-[#141413] transition">
+                  ลงประกาศขายฟรี
                 </Link>
               </li>
               <li>
-                <Link href="/knowledge/how-to-buy-amulet-online-safely" className="hover:text-[#FF7D59] transition inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#D4472C]" />
-                  เช็กลิสต์เช่าพระปลอดภัย
-                </Link>
-              </li>
-              <li>
-                <Link href={`${vertical.routeBase}?includeSold=1`} className="hover:text-[#FF7D59] transition">
+                <Link href={`${vertical.routeBase}?includeSold=1`} className="hover:text-[#141413] transition">
                   คลังราคาปิดการขาย (Sold Archive)
+                </Link>
+              </li>
+              <li>
+                <Link href="/knowledge" className="hover:text-[#141413] transition">
+                  บทความและคู่มือ
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-white mb-4">ติดต่อ & เครือ SiamXO</h3>
-            <ul className="space-y-2.5 text-sm text-slate-400 mb-4">
-              <li className="flex items-center gap-2">
-                <MessageCircle className="h-4 w-4 text-[#D4472C]" />
-                <span>LINE OA: @siamxo</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-[#D4472C]" />
-                <span>hello@siamxo.com</span>
+            <h3 className="text-[13px] font-semibold text-[#141413] mb-3">ติดต่อ & เครือ SiamXO</h3>
+            <ul className="space-y-2 text-[13px] text-[#666662]">
+              <li>LINE OA: @siamxo</li>
+              <li>hello@siamxo.com</li>
+              <li className="pt-2 text-[12px] text-[#888882]">
+                สายของสะสมถัดไป: นาฬิกา · การ์ด · Art Toys
               </li>
             </ul>
-            <div className="flex flex-wrap gap-2">
-              <span className="inline-flex items-center rounded-full bg-[#D4472C]/20 border border-[#D4472C]/40 px-3 py-1 text-xs font-semibold text-[#FFAB94]">
-                พระเครื่อง (เปิดแล้ว)
-              </span>
-              <span className="inline-flex items-center rounded-full bg-slate-800 border border-slate-700 px-3 py-1 text-xs text-slate-400">
-                นาฬิกา / การ์ด (เร็วๆ นี้)
-              </span>
-            </div>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-800 pt-6 text-xs text-slate-500">
-          <span>© 2026 SiamXO (siamxo.com) — All rights reserved.</span>
-          <span>Clean UI • Zero Third-Party Clutter Ads</span>
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E5E5E0] pt-5 text-[12px] text-[#888882]">
+          <span>© 2026 SiamXO (siamxo.com)</span>
+          <span>ตลาดพระเครื่องและของสะสม · ไม่มีโฆษณารกตา</span>
         </div>
       </div>
     </footer>

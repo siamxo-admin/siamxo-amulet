@@ -104,22 +104,18 @@ function SellWizardInner() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
-      <div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-[#C84B31]/10 px-3 py-1 text-xs font-semibold text-[#C84B31]">
-          <Sparkles className="h-3.5 w-3.5" />
-          ลงประกาศฟรี ไม่มีวันหมดอายุ 15 วันเหมือนเว็บเก่า
-        </span>
-        <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
-          ลงขายพระเครื่องด้วย AI ใน 15 วินาที
+      <div className="border-b border-[#E5E5E0] pb-5">
+        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
+          ลงประกาศขายพระเครื่อง
         </h1>
-        <p className="mt-1 text-sm text-[#57534E]">
-          อัปโหลดรูปพระแล้วกดให้ AI ช่วยกรอกข้อมูลก่อนได้ทันที — ค่อยยืนยันตัวตน (LINE / Phone) ตอนกดโพสต์จริง
+        <p className="mt-1 text-sm text-[#666662]">
+          ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดรูปแล้วให้ AI ช่วยกรอกรายละเอียดก่อนยืนยันตัวตนได้ทันที
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-3xl border border-[#E9E4DA] bg-white p-6 sm:p-8 shadow-xs space-y-6"
+        className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-6"
       >
         {/* Step 1: Photo drop + AI Auto-Fill */}
         <div className="space-y-3">
@@ -151,7 +147,7 @@ function SellWizardInner() {
             type="button"
             onClick={runAiAutoFill}
             disabled={aiLoading}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#C84B31] bg-[#C84B31]/5 py-2.5 text-sm font-bold text-[#C84B31] hover:bg-[#C84B31]/10 transition cursor-pointer disabled:opacity-60"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#DCDCD6] bg-[#FAFAFA] text-[13px] font-semibold text-[#141413] hover:bg-[#F2F2EE] transition cursor-pointer disabled:opacity-60"
           >
             {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             ให้ AI ช่วยกรอกชื่อ หมวดหมู่ และคำบรรยายอัตโนมัติ
@@ -348,9 +344,9 @@ function SellWizardInner() {
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-[#C84B31] py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#A63B24] transition cursor-pointer"
+          className="h-10 w-full rounded-lg bg-[#D4472C] text-sm font-semibold text-white hover:bg-[#B63920] transition cursor-pointer"
         >
-          โพสต์ประกาศฟรีบน SiamXO
+          เผยแพร่ประกาศฟรี
         </button>
       </form>
     </div>

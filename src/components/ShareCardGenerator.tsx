@@ -161,15 +161,15 @@ export function ShareCardGenerator({ listing, seller }: ShareCardGeneratorProps)
       type="button"
       onClick={handleDownloadCard}
       disabled={generating}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#1A1A1A] bg-white px-4 py-2.5 text-sm font-semibold text-[#1A1A1A] hover:bg-[#FAF8F3] transition cursor-pointer disabled:opacity-60"
+      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#DCDCD6] bg-white px-4 text-[13px] font-medium text-[#141413] hover:bg-[#F7F7F5] transition cursor-pointer disabled:opacity-60"
     >
       {generating ? (
         <Loader2 className="h-4 w-4 animate-spin" />
       ) : (
-        <Download className="h-4 w-4 text-[#C84B31]" />
+        <Download className="h-4 w-4 text-[#666662]" />
       )}
-      <span>โหลดการ์ดพระพร้อมแชร์ลง FB / LINE (PNG + QR)</span>
-      <Share2 className="h-3.5 w-3.5 text-[#78716C]" />
+      <span>ดาวน์โหลดการ์ดพร้อมแชร์ (PNG + QR)</span>
+      <Share2 className="h-3.5 w-3.5 text-[#888882]" />
     </button>
   );
 }

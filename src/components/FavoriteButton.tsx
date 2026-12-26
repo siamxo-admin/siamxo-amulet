@@ -20,11 +20,11 @@ export function FavoriteButton({ listingId }: FavoriteButtonProps) {
         e.stopPropagation();
         setLiked((v) => !v);
       }}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur-sm transition hover:scale-105 cursor-pointer"
+      className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/90 border border-[#E5E5E0] transition hover:bg-white cursor-pointer"
     >
       <Heart
-        className={`h-4 w-4 transition ${
-          liked ? "fill-[#D4472C] text-[#D4472C]" : "text-slate-500"
+        className={`h-3.5 w-3.5 transition ${
+          liked ? "fill-[#D4472C] text-[#D4472C]" : "text-[#666662]"
         }`}
       />
     </button>

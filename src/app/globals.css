@@ -2,13 +2,12 @@
 
 @theme inline {
   --color-brand: #d4472c;
-  --color-brand-dark: #b83216;
-  --color-ink: #1e293b;
-  --color-slate-deep: #0f172a;
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-line: #e2e8f0;
-  --color-gold: #d4a017;
+  --color-brand-dark: #b63920;
+  --color-ink: #141413;
+  --color-muted: #666662;
+  --color-canvas: #ffffff;
+  --color-surface: #f7f7f5;
+  --color-line: #e5e5e0;
   --font-sans: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -17,14 +16,17 @@
 }
 
 body {
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: #ffffff;
+  color: #141413;
   font-family: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;
 }
 
-/* Smooth hide scrollbars on mobile/category pill strips */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

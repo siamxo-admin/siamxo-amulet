@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import type { Listing, Seller } from "@/types/collectible";
 import { formatRelativeThai, formatThb } from "@/lib/format";
 import { AmuletVisual } from "./AmuletVisual";
@@ -18,70 +18,51 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
   const material = listing.attributes.material;
   const isSold = listing.status === "sold";
 
+  const metaLine = [
+    material ? String(material) : "",
+    yearBe ? `ปี ${yearBe}` : "",
+    hasCert ? `บัตร${String(listing.attributes.certificateIssuer)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <Link
-      href={`/item/${listing.id}`}
-      className={`group flex flex-col overflow-hidden rounded-2xl border bg-white transition duration-200 hover:-translate-y-0.5 hover:border-[#D4472C] hover:shadow-lg hover:shadow-slate-900/5 ${
-        listing.isFeatured && !isSold
-          ? "border-[#D4A017]/70 ring-1 ring-[#D4A017]/15"
-          : "border-slate-200"
-      }`}
-    >
-      {/* 5:4 Flush Image Header (clean reference rhythm) */}
-      <div className="relative">
-        <AmuletVisual media={listing.media[0]} aspectClass="aspect-[5/4]" compact />
+    <Link href={`/item/${listing.id}`} className="group flex flex-col">
+      {/* Clean unbordered gallery image tile (Chrono24 / Mercari / Airbnb style!) */}
+      <div className="relative overflow-hidden rounded-lg border border-[#ECECE7] bg-[#F7F7F5] transition group-hover:border-[#C8C8C0]">
+        <AmuletVisual media={listing.media[0]} aspectClass="aspect-square" compact />
 
-        {/* Top-left solid pill badges */}
-        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
-          {isSold ? (
-            <span className="rounded-full bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-              ปิดการขายแล้ว
-            </span>
-          ) : listing.isFeatured ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#D4472C] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
-              <Sparkles className="h-3 w-3" />
-              แนะนำ
-            </span>
-          ) : null}
+        {/* Max 1 quiet badge on photo */}
+        {isSold ? (
+          <span className="absolute left-2 top-2 rounded bg-[#141413]/85 px-1.5 py-0.5 text-[10px] font-medium text-white">
+            ปิดการขายแล้ว
+          </span>
+        ) : listing.isFeatured ? (
+          <span className="absolute left-2 top-2 rounded bg-white/95 border border-[#E5E5E0] px-1.5 py-0.5 text-[10px] font-semibold text-[#141413]">
+            แนะนำ
+          </span>
+        ) : null}
 
-          {hasCert && !isSold ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-sm">
-              <ShieldCheck className="h-3 w-3" />
-              มีบัตรรับรอง
-            </span>
-          ) : null}
-        </div>
-
-        {/* Top-right favorite heart toggle */}
-        <div className="absolute right-2.5 top-2.5">
+        {/* Minimal heart toggle */}
+        <div className="absolute right-2 top-2">
           <FavoriteButton listingId={listing.id} />
         </div>
       </div>
 
-      {/* Card metadata */}
-      <div className="flex flex-1 flex-col p-3.5">
-        <h3 className="line-clamp-2 text-[14px] font-semibold text-[#1E293B] leading-snug group-hover:text-[#D4472C] transition min-h-[2.7em]">
+      {/* Tight, crisp, zero-clutter typographic metadata */}
+      <div className="flex flex-1 flex-col pt-2.5">
+        <h3 className="line-clamp-2 text-[13.5px] font-medium text-[#141413] leading-[1.4] group-hover:text-[#D4472C] transition min-h-[2.8em]">
           {listing.title}
         </h3>
 
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          {material ? (
-            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-              {String(material)}
-            </span>
-          ) : null}
-          {yearBe ? (
-            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
-              ปี {String(yearBe)}
-            </span>
-          ) : null}
-        </div>
+        {metaLine ? (
+          <p className="mt-1 truncate text-[12px] text-[#666662]">{metaLine}</p>
+        ) : null}
 
-        {/* Large bold vermilion price */}
-        <div className="mt-auto pt-3">
+        <div className="mt-1.5 flex items-baseline justify-between gap-2">
           <span
-            className={`text-lg font-bold tracking-tight ${
-              isSold ? "text-slate-400 line-through" : "text-[#D4472C]"
+            className={`text-[15px] font-semibold tabular-nums tracking-tight ${
+              isSold ? "text-[#888882] line-through" : "text-[#141413]"
             }`}
           >
             {listing.priceType === "call"
@@ -90,21 +71,18 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
               ? "พระโชว์"
               : formatThb(listing.priceThb)}
           </span>
-        </div>
-
-        {/* Footer meta row: province + seller KYC + timestamp */}
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500">
-          <span className="flex items-center gap-1 truncate">
-            {seller.kycVerified ? (
-              <BadgeCheck className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-            ) : (
-              <MapPin className="h-3 w-3 text-slate-400 shrink-0" />
-            )}
-            <span className="truncate">{listing.province}</span>
-          </span>
-          <span className="shrink-0 text-slate-400">
+          <span className="text-[11px] text-[#888882] shrink-0">
             {formatRelativeThai(listing.lastBumpedAt)}
           </span>
+        </div>
+
+        <div className="mt-1 flex items-center gap-1 text-[11.5px] text-[#666662] truncate">
+          {seller.kycVerified ? (
+            <BadgeCheck className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+          ) : null}
+          <span className="truncate">{seller.displayName}</span>
+          <span className="text-[#B8B8B2]">·</span>
+          <span className="shrink-0 text-[#888882]">{listing.province}</span>
         </div>
       </div>
     </Link>

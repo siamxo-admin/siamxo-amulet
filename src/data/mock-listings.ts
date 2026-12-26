@@ -490,6 +490,39 @@ export const MOCK_LISTINGS: Listing[] = [
     contactClickCount: 44,
     tags: ["หลวงปู่โต๊ะ", "จัมโบ้ 2", "Sold Archive"],
   },
+  {
+    id: "100013",
+    verticalSlug: "amulet",
+    entitySlug: "phra-somdej",
+    sellerId: "seller-south",
+    title: "พระสมเด็จบางขุนพรหม ปี 2509 พิมพ์ใหญ่ กรุใหม่ มีกล่องเดิม",
+    description:
+      "พระสมเด็จบางขุนพรหม ปี 2509 พิมพ์ใหญ่ สภาพสวยสมบูรณ์ ผิวผงแห้งธรรมชาติ เนื้อจัดดูง่าย พร้อมบัตรรับรองพระแท้สมาคมฯ",
+    priceThb: 38000,
+    priceType: "negotiable",
+    status: "active",
+    province: "สงขลา",
+    region: "ภาคใต้",
+    attributes: {
+      temple: "วัดใหม่อมตรส",
+      edition: "ปี 2509 พิมพ์ใหญ่",
+      yearBe: 2509,
+      material: "เนื้อผง",
+      casing: "กรอบเงิน",
+      certificateIssuer: "สมาคมฯ",
+      guarantee: "รับประกันแท้ตลอดชีพ",
+      hasBox: true,
+    },
+    media: [
+      { id: "m13-1", url: "", label: "ด้านหน้า", tone: "clay", stampText: "บางขุนพรหม", subText: "พิมพ์ใหญ่ ๒๕๐๙" },
+    ],
+    isFeatured: false,
+    lastBumpedAt: "2026-12-26T09:30:00+07:00",
+    createdAt: "2026-12-19T14:00:00+07:00",
+    viewCount: 685,
+    contactClickCount: 27,
+    tags: ["พระสมเด็จ", "บางขุนพรหม", "ปี 2509"],
+  },
 ];
 
 export function getSellerById(sellerId: string): Seller {

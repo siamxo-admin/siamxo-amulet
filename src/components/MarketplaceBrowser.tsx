@@ -342,7 +342,7 @@ export function MarketplaceBrowser({
     <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
       {/* Desktop filter sidebar */}
       <aside className="hidden lg:block">
-        <div className="sticky top-20 rounded-2xl border border-[#E9E4DA] bg-white p-5">
+        <div className="sticky top-28 rounded-lg border border-[#E5E5E0] bg-white p-4">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#1A1A1A] flex items-center gap-1.5">
               <Filter className="h-4 w-4 text-[#C84B31]" />
@@ -424,7 +424,7 @@ export function MarketplaceBrowser({
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortKey)}
             aria-label="เรียงลำดับ"
-            className="rounded-full border border-[#E0D9CC] bg-white px-3.5 py-1.5 text-xs font-medium text-[#1A1A1A] focus:border-[#C84B31] focus:outline-none"
+            className="h-8 rounded-lg border border-[#DCDCD6] bg-white px-3 text-xs font-medium text-[#141413] focus:border-[#141413] focus:outline-none"
           >
             <option value="recommended">เรียงตาม: แนะนำก่อน</option>
             <option value="newest">ใหม่ล่าสุด</option>

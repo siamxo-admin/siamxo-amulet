@@ -67,7 +67,7 @@ export default async function EntityLandingPage({
       : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 space-y-8">
+    <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 space-y-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       {faqLd ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
@@ -83,23 +83,23 @@ export default async function EntityLandingPage({
       </nav>
 
       {/* Entity Hero & Median Price Reference */}
-      <div className="flex flex-col gap-4 rounded-3xl border border-[#E9E4DA] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[#E5E5E0] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1A1A1A]">
-            ซื้อ ขาย {entity.nameTh} ราคากลางและรุ่นยอดนิยม
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
+            {entity.nameTh}
           </h1>
-          <p className="mt-1.5 text-sm text-[#57534E] max-w-2xl">{entity.seoSummary}</p>
+          <p className="mt-1 text-sm text-[#666662] max-w-2xl">{entity.seoSummary}</p>
         </div>
         {entity.medianPriceThb && entity.priceRangeThb ? (
-          <div className="shrink-0 rounded-2xl border border-[#EFECE4] bg-[#FAF8F3] px-5 py-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C84B31]">
-              <TrendingUp className="h-3.5 w-3.5" />
+          <div className="shrink-0 rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#666662]">
+              <TrendingUp className="h-3.5 w-3.5 text-[#D4472C]" />
               ราคากลางอ้างอิงเบื้องต้น
             </div>
-            <div className="mt-1 text-xl font-extrabold text-[#1A1A1A]">
+            <div className="mt-0.5 text-lg font-semibold tabular-nums text-[#141413]">
               {formatThb(entity.medianPriceThb)}
             </div>
-            <div className="text-[11px] text-[#78716C]">
+            <div className="text-[11px] tabular-nums text-[#888882]">
               ช่วงตลาด {formatThb(entity.priceRangeThb[0])} – {formatThb(entity.priceRangeThb[1])}
             </div>
           </div>

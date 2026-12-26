@@ -30,17 +30,17 @@ export default async function AmuletMarketPage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A1A1A]">
+      <div className="mb-6 border-b border-[#E5E5E0] pb-5">
+        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
           ตลาด{vertical.nameTh} SiamXO
         </h1>
-        <p className="mt-1 text-sm text-[#57534E]">
-          ไม่มีโฆษณารกตา • ค่าเริ่มต้นซ่อนพระที่ขายแล้วให้อัตโนมัติ (เปิดดู Sold Archive เพื่อเช็กราคาได้)
+        <p className="mt-1 text-[13.5px] text-[#666662]">
+          ไม่มีโฆษณาแบนเนอร์ · ค่าเริ่มต้นซ่อนพระที่ขายแล้วให้อัตโนมัติ (เปิดดู Sold Archive เพื่อเช็กราคาได้)
         </p>
       </div>
 
