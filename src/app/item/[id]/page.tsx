@@ -129,12 +129,12 @@ export default async function ListingDetailPage({
     .filter(Boolean) as { label: string; value: string }[];
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 space-y-10">
+    <div className="mx-auto max-w-[1320px] px-4 pt-3 pb-8 sm:px-6 sm:pt-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
       {/* Breadcrumbs */}
-      <nav className="flex flex-wrap items-center gap-1.5 text-sm text-[#666662]">
+      <nav className="mb-3 sm:mb-4 flex flex-wrap items-center gap-1.5 text-sm text-[#666662]">
         <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
         <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
         <Link href={vertical.routeBase} className="hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
@@ -152,7 +152,7 @@ export default async function ListingDetailPage({
 
       {/* Sold Archive Banner (keeps SEO value while protecting buyer UX) */}
       {isSold ? (
-        <div className="rounded-2xl border border-[#1A1A1A]/15 bg-[#1A1A1A] px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 rounded-2xl border border-[#1A1A1A]/15 bg-[#1A1A1A] px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-sm font-bold">รายการนี้ปิดการขายแล้ว (Sold Archive)</p>
             <p className="text-xs text-white/75 mt-0.5">
@@ -172,7 +172,7 @@ export default async function ListingDetailPage({
 
       {/* AI Price Anomaly Guardrail */}
       {anomalyWarning ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
+        <div className="mb-4 flex items-start gap-3 rounded-2xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
           <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-bold">AI แจ้งเตือนความเสี่ยงด้านราคา</p>
@@ -374,7 +374,7 @@ export default async function ListingDetailPage({
 
       {/* Related Active Listings */}
       {related.length > 0 ? (
-        <section>
+        <section className="mt-10">
           <h2 className="mb-4 text-xl font-bold text-[#1A1A1A]">รายการใกล้เคียงที่เปิดเช่าอยู่</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             {related.map((item) => (

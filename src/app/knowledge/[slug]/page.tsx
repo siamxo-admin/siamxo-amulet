@@ -55,7 +55,7 @@ export default async function KnowledgeArticlePage({
       : null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-10">
+    <div className="mx-auto max-w-4xl px-4 pt-3 pb-8 sm:px-6 sm:pt-4 space-y-4">
       {faqLd ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       ) : null}
