@@ -57,8 +57,18 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/report" className="hover:text-[#141413] transition">
+                  เช็กเครดิต / แจ้งมิจฉาชีพ
+                </Link>
+              </li>
+              <li>
                 <Link href="/knowledge" className="hover:text-[#141413] transition">
                   บทความและคู่มือ
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/seed" className="hover:text-[#141413] transition">
+                  เครื่องมือแอดมิน (Bulk Seed)
                 </Link>
               </li>
             </ul>

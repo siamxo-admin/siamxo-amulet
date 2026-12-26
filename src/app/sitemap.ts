@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
-import { MOCK_LISTINGS } from "@/data/mock-listings";
+import { MOCK_LISTINGS, MOCK_SELLERS } from "@/data/mock-listings";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://siamxo.com";
@@ -30,6 +30,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: l.status === "sold" ? 0.5 : 0.8,
   }));
 
+  const shopRoutes: MetadataRoute.Sitemap = MOCK_SELLERS.map((s) => ({
+    url: `${siteUrl}/shop/${s.shopSlug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.75,
+  }));
+
   const knowledgeRoutes: MetadataRoute.Sitemap = MOCK_KNOWLEDGE_ARTICLES.map((a) => ({
     url: `${siteUrl}/knowledge/${a.slug}`,
     lastModified: new Date(a.publishedAt),
@@ -37,5 +44,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.75,
   }));
 
-  return [...staticRoutes, ...entityRoutes, ...listingRoutes, ...knowledgeRoutes];
+  return [
+    ...staticRoutes,
+    { url: `${siteUrl}/report`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    ...entityRoutes,
+    ...shopRoutes,
+    ...listingRoutes,
+    ...knowledgeRoutes,
+  ];
 }

@@ -312,9 +312,12 @@ export default async function ListingDetailPage({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <h2 className="truncate text-base font-bold text-[#1A1A1A]">
+                  <Link
+                    href={`/shop/${seller.shopSlug}`}
+                    className="truncate text-base font-bold text-[#141413] hover:text-[#D4472C] transition"
+                  >
                     {seller.displayName}
-                  </h2>
+                  </Link>
                   {seller.kycVerified ? (
                     <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200">
                       <BadgeCheck className="h-3 w-3" />
@@ -359,14 +362,16 @@ export default async function ListingDetailPage({
             <p className="text-xs text-[#57534E] leading-relaxed">{seller.bio}</p>
 
             <div className="flex items-center justify-between border-t border-[#F1EDE4] pt-3 text-xs text-[#78716C]">
-              <span>ปลอดภัยไว้ก่อน: นัดรับหรือโอนเข้าชื่อตรงบัตร KYC เท่านั้น</span>
-              <a
-                href={`mailto:hello@siamxo.com?subject=${encodeURIComponent(`รายงานประกาศ #${listing.id}`)}`}
-                className="inline-flex shrink-0 items-center gap-1 text-[#78716C] hover:text-[#C84B31]"
+              <Link href={`/shop/${seller.shopSlug}`} className="font-medium text-[#141413] hover:text-[#D4472C]">
+                ดูพระทั้งหมดของร้านนี้ →
+              </Link>
+              <Link
+                href={`/report?listing=${listing.id}`}
+                className="inline-flex shrink-0 items-center gap-1 text-[#78716C] hover:text-[#D4472C]"
               >
                 <Flag className="h-3 w-3" />
                 รายงาน
-              </a>
+              </Link>
             </div>
           </div>
         </div>
