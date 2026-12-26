@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand: #c84b31;
+  --color-brand-dark: #a63b24;
+  --color-ink: #1a1a1a;
+  --color-ivory: #faf8f3;
+  --color-surface: #ffffff;
+  --color-line: #e9e4da;
+  --color-gold: #c89b3c;
+  --font-sans: var(--font-noto-thai), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: #faf8f3;
+  color: #1a1a1a;
+  font-family: var(--font-noto-thai), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Smooth hide scrollbars on mobile pill bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

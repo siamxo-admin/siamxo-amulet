@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="SiamXO Icon">
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="#C84B31"/>
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="26" y1="39" x2="56" y2="89" stroke-width="12"/>
+    <line x1="56" y1="39" x2="26" y2="89" stroke-width="12"/>
+    <circle cx="86" cy="64" r="22.5" stroke-width="10.5"/>
+    <path d="M 76 52 A 15 15 0 0 1 94 50" stroke-width="3.4" opacity="0.9"/>
+  </g>
+  <circle cx="108" cy="89" r="5.5" fill="#FFFFFF"/>
+</svg>

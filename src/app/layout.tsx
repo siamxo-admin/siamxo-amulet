@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import { Noto_Sans_Thai, Plus_Jakarta_Sans } from "next/font/google";
+import "./globals.css";
+import { getActiveVertical } from "@/config/verticals";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+  weight: ["500", "600", "700", "800"],
+});
+
+const notoThai = Noto_Sans_Thai({
+  subsets: ["thai", "latin"],
+  variable: "--font-noto-thai",
+  weight: ["400", "500", "600", "700"],
+});
+
+const vertical = getActiveVertical();
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://siamxo.com";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: vertical.seo.homeTitle,
+    template: "%s | SiamXO",
+  },
+  description: vertical.seo.homeDescription,
+  icons: {
+    icon: "/brand/siamxo-icon-square.svg",
+  },
+  openGraph: {
+    type: "website",
+    locale: "th_TH",
+    siteName: "SiamXO",
+    title: vertical.seo.homeTitle,
+    description: vertical.seo.homeDescription,
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="th" className={`${jakarta.variable} ${notoThai.variable}`}>
+      <body className="min-h-screen flex flex-col antialiased selection:bg-[#C84B31]/15 selection:text-[#1A1A1A]">
+        <SiteHeader vertical={vertical} />
+        <main className="flex-1">{children}</main>
+        <SiteFooter vertical={vertical} />
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" width="560" height="140" role="img" aria-label="SiamXO">
+  <!-- Rounded-square collector seal icon -->
+  <rect x="12" y="14" width="112" height="112" rx="22" fill="#C84B31"/>
+  <!-- Clean XO monogram inside icon -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <!-- X -->
+    <line x1="32" y1="47" x2="60" y2="93" stroke-width="11"/>
+    <line x1="60" y1="47" x2="32" y2="93" stroke-width="11"/>
+    <!-- O (lens ring) -->
+    <circle cx="88" cy="70" r="21" stroke-width="10"/>
+    <!-- Subtle glint inside O -->
+    <path d="M 79 59 A 14 14 0 0 1 95 57" stroke-width="3.2" opacity="0.9"/>
+  </g>
+  <!-- Subtle detached scan dot -->
+  <circle cx="109" cy="94" r="5" fill="#FFFFFF"/>
+
+  <!-- Wordmark: Siam (charcoal) + XO (vermilion-cinnabar) -->
+  <text x="152" y="96" font-family="'Plus Jakarta Sans', 'Inter', 'Segoe UI', Arial, sans-serif" font-size="78" font-weight="800" letter-spacing="-2.5">
+    <tspan fill="#1A1A1A">Siam</tspan><tspan fill="#C84B31">XO</tspan>
+  </text>
+</svg>
