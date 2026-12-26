@@ -15,9 +15,9 @@ export default function HomePage() {
   const priceTableEntities = vertical.entities.filter((e) => e.medianPriceThb).slice(0, 6);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 py-6 sm:px-6 sm:py-8 space-y-12">
+    <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pt-4 pb-10 sm:px-6 sm:pt-5 space-y-7">
       {/* Minimal editorial header strip — real listings start IMMEDIATELY above the fold! */}
-      <section className="flex flex-col gap-4 border-b border-[#E5E5E0] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <section className="flex flex-col gap-3 border-b border-[#E5E5E0] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
           <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
             ตลาดพระเครื่อง SiamXO
@@ -45,7 +45,7 @@ export default function HomePage() {
       </section>
 
       {/* Mobile horizontal category quick-links (desktop already has clean sub-nav bar!) */}
-      <div className="md:hidden -mt-7 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="md:hidden -mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {vertical.entities.slice(0, 8).map((entity) => (
           <Link
             key={entity.slug}
