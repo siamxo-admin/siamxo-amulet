@@ -9,7 +9,7 @@
   --color-surface: #ffffff;
   --color-line: #e2e8f0;
   --color-gold: #d4a017;
-  --font-sans: var(--font-trirong), ui-serif, Georgia, serif;
+  --font-sans: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -19,39 +19,9 @@
 body {
   background-color: #f8fafc;
   color: #1e293b;
-  font-family: var(--active-body-font, var(--font-trirong)), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Temporary Font Switcher presets (easy to clean up once font is locked) */
-html[data-font-preset="trirong"] {
-  --active-body-font: var(--font-trirong);
-  --active-heading-font: var(--font-trirong);
-}
-html[data-font-preset="noto"] {
-  --active-body-font: var(--font-noto-thai);
-  --active-heading-font: var(--font-noto-thai);
-}
-html[data-font-preset="ibm"] {
-  --active-body-font: var(--font-ibm-plex-thai);
-  --active-heading-font: var(--font-ibm-plex-thai);
-}
-html[data-font-preset="anuphan"] {
-  --active-body-font: var(--font-anuphan);
-  --active-heading-font: var(--font-anuphan);
-}
-html[data-font-preset="prompt"] {
-  --active-body-font: var(--font-prompt);
-  --active-heading-font: var(--font-prompt);
-}
-html[data-font-preset="trirong-noto"] {
-  --active-body-font: var(--font-noto-thai);
-  --active-heading-font: var(--font-trirong);
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--active-heading-font, var(--font-trirong)), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 /* Smooth hide scrollbars on mobile/category pill strips */
