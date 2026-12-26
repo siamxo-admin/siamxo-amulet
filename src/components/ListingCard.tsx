@@ -60,8 +60,11 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
         ) : null}
 
         <div className="mt-1.5 flex items-baseline justify-between gap-2">
+          <span className="text-[11px] text-[#888882] shrink-0">
+            {formatRelativeThai(listing.lastBumpedAt)}
+          </span>
           <span
-            className={`text-[15px] font-semibold tabular-nums tracking-tight ${
+            className={`text-[15.5px] font-semibold tabular-nums tracking-tight text-right ${
               isSold ? "text-[#888882] line-through" : "text-[#141413]"
             }`}
           >
@@ -70,9 +73,6 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
               : listing.priceType === "show"
               ? "พระโชว์"
               : formatThb(listing.priceThb)}
-          </span>
-          <span className="text-[11px] text-[#888882] shrink-0">
-            {formatRelativeThai(listing.lastBumpedAt)}
           </span>
         </div>
 
