@@ -74,12 +74,12 @@ export default async function EntityLandingPage({
       ) : null}
 
       {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1 text-xs text-[#78716C]">
-        <Link href="/" className="hover:text-[#C84B31]">หน้าแรก</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href={vertical.routeBase} className="hover:text-[#C84B31]">ตลาด{vertical.nameTh}</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="font-medium text-[#1A1A1A]">{entity.nameTh}</span>
+      <nav className="flex items-center gap-1.5 text-sm text-[#666662]">
+        <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
+        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+        <Link href={vertical.routeBase} className="hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
+        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+        <span className="font-medium text-[#141413]">{entity.nameTh}</span>
       </nav>
 
       {/* Entity Hero & Median Price Reference */}

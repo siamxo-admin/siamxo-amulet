@@ -36,7 +36,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
         {/* Clean restrained search bar (Mercari / Chrono24 style) */}
         <form
           onSubmit={handleSearch}
-          className="hidden md:flex flex-1 max-w-xl items-center h-9 rounded-lg border border-[#DCDCD6] bg-[#F7F7F5] px-3 transition focus-within:border-[#141413] focus-within:bg-white"
+          className="hidden md:flex flex-1 max-w-xl items-center h-10 rounded-lg border border-[#DCDCD6] bg-[#F7F7F5] px-3 transition focus-within:border-[#141413] focus-within:bg-white"
         >
           <Search className="h-4 w-4 text-[#888882] shrink-0" />
           <input
@@ -44,7 +44,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อพระ, เกจิ, วัด, ปี พ.ศ. เช่น ลพ.คูณ 36"
-            className="w-full bg-transparent px-2.5 text-[13.5px] text-[#141413] placeholder:text-[#888882] focus:outline-none"
+            className="w-full bg-transparent px-2.5 text-[14.5px] text-[#141413] placeholder:text-[#888882] focus:outline-none"
           />
           <Link
             href="/scan"
@@ -55,11 +55,11 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </Link>
         </form>
 
-        {/* Right nav — calm, flat, compact */}
+        {/* Right nav — calm, flat, readable */}
         <nav className="hidden md:flex items-center gap-1 shrink-0">
           <Link
             href={vertical.routeBase}
-            className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition ${
+            className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
               pathname === vertical.routeBase
                 ? "text-[#141413] bg-[#F7F7F5]"
                 : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
@@ -69,7 +69,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </Link>
           <Link
             href="/scan"
-            className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition ${
+            className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
               pathname === "/scan"
                 ? "text-[#141413] bg-[#F7F7F5]"
                 : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
@@ -79,7 +79,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </Link>
           <Link
             href="/knowledge"
-            className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition ${
+            className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
               pathname.startsWith("/knowledge")
                 ? "text-[#141413] bg-[#F7F7F5]"
                 : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
@@ -87,12 +87,12 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           >
             บทความ
           </Link>
-          <span className="mx-1.5 h-4 w-px bg-[#E5E5E0]" />
+          <span className="mx-1.5 h-5 w-px bg-[#E5E5E0]" />
           <Link
             href="/sell"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#D4472C] px-3.5 text-[13px] font-semibold text-white hover:bg-[#B63920] transition"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#D4472C] px-4 text-[14.5px] font-semibold text-white hover:bg-[#B63920] transition"
           >
-            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+            <Plus className="h-4 w-4 stroke-[2.5]" />
             ลงขายฟรี
           </Link>
         </nav>
@@ -124,9 +124,9 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
         </div>
       </div>
 
-      {/* Desktop Category Sub-Nav (real marketplace ergonomics — zero wasted space!) */}
+      {/* Desktop Category Sub-Nav (real marketplace ergonomics — crisp readable size) */}
       <div className="hidden md:block border-t border-[#F0F0EC] bg-white">
-        <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-5 overflow-x-auto no-scrollbar px-6 text-[13px]">
+        <div className="mx-auto flex h-11 max-w-[1320px] items-center gap-6 overflow-x-auto no-scrollbar px-6 text-[14.5px]">
           <Link
             href={vertical.routeBase}
             className={`shrink-0 h-full inline-flex items-center border-b-2 transition ${

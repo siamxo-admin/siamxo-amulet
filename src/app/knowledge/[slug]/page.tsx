@@ -60,12 +60,12 @@ export default async function KnowledgeArticlePage({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       ) : null}
 
-      <nav className="flex items-center gap-1 text-xs text-[#78716C]">
-        <Link href="/" className="hover:text-[#C84B31]">หน้าแรก</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href="/knowledge" className="hover:text-[#C84B31]">คลังความรู้</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="truncate max-w-[200px] text-[#1A1A1A] font-medium">{article.title}</span>
+      <nav className="flex items-center gap-1.5 text-sm text-[#666662]">
+        <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
+        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+        <Link href="/knowledge" className="hover:text-[#D4472C]">คลังความรู้</Link>
+        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+        <span className="truncate max-w-[300px] text-[#141413] font-medium">{article.title}</span>
       </nav>
 
       <article className="rounded-3xl border border-[#E9E4DA] bg-white p-6 sm:p-10 space-y-6">

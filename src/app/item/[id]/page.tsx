@@ -134,20 +134,20 @@ export default async function ListingDetailPage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
       {/* Breadcrumbs */}
-      <nav className="flex flex-wrap items-center gap-1 text-xs text-[#78716C]">
-        <Link href="/" className="hover:text-[#C84B31]">หน้าแรก</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link href={vertical.routeBase} className="hover:text-[#C84B31]">ตลาด{vertical.nameTh}</Link>
+      <nav className="flex flex-wrap items-center gap-1.5 text-sm text-[#666662]">
+        <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
+        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+        <Link href={vertical.routeBase} className="hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
         {entity ? (
           <>
-            <ChevronRight className="h-3.5 w-3.5" />
-            <Link href={`${vertical.routeBase}/${entity.slug}`} className="hover:text-[#C84B31]">
+            <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+            <Link href={`${vertical.routeBase}/${entity.slug}`} className="hover:text-[#D4472C]">
               {entity.nameTh}
             </Link>
           </>
         ) : null}
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="truncate max-w-[220px] text-[#1A1A1A] font-medium">{listing.title}</span>
+        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
+        <span className="truncate max-w-[340px] text-[#141413] font-medium">{listing.title}</span>
       </nav>
 
       {/* Sold Archive Banner (keeps SEO value while protecting buyer UX) */}
