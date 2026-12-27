@@ -63,6 +63,7 @@ function SellWizardInner() {
   const [photos, setPhotos] = useState<SellPhoto[]>([]);
   const [aiLoading, setAiLoading] = useState(false);
   const [prefilledNotice, setPrefilledNotice] = useState(false);
+  const [aiFilled, setAiFilled] = useState(false);
 
   const [title, setTitle] = useState(params.get("title") ?? "");
   const [entitySlug, setEntitySlug] = useState(
@@ -102,6 +103,7 @@ function SellWizardInner() {
       parts.push(`จุดสังเกตเบื้องต้น:\n- ${data.keyObservations.join("\n- ")}`);
     }
     if (parts.length > 0) setDescription(parts.join("\n\n"));
+    setAiFilled(true);
   }
 
   function addFiles(fileList: FileList | File[] | null) {
@@ -233,9 +235,12 @@ function SellWizardInner() {
       </div>
 
       {prefilledNotice ? (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] font-medium text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
-          <span>ดึงข้อมูล{photos.length > 0 ? `และรูปภาพทั้ง ${photos.length} รูป` : ""}จากหน้าสแกนมาให้ครบแล้ว — ตรวจสอบและใส่ราคาขายได้เลย!</span>
+        <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-[14px] leading-relaxed text-amber-950">
+          <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+          <span>
+            ดึงข้อมูล{photos.length > 0 ? `และรูปภาพทั้ง ${photos.length} รูป` : ""}จากหน้าสแกนมาให้ครบแล้ว —{" "}
+            <strong>กรุณาตรวจสอบชื่อรุ่นและปี พ.ศ. อีกครั้งก่อนเผยแพร่</strong> (ข้อมูลจาก AI อาจคลาดเคลื่อนได้ โดยเฉพาะเลขไทยตามขอบเหรียญ)
+          </span>
         </div>
       ) : null}
 
@@ -403,6 +408,11 @@ function SellWizardInner() {
                   placeholder="เช่น 2555"
                   className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3 text-[14.5px] focus:border-[#141413] focus:outline-none"
                 />
+                {aiFilled ? (
+                  <p className="mt-1 text-[12px] text-amber-800">
+                    * กรุณาตรวจสอบปี พ.ศ. กับองค์จริงอีกครั้ง
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">เนื้อพระ</label>

@@ -449,6 +449,14 @@ export default function AiScanPage() {
                   </div>
                 </dl>
 
+                {/* Explicit reminder to double-check year / edition (esp. curved Thai rim numerals) */}
+                <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-[13.5px] leading-relaxed text-amber-950">
+                  <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                  <p>
+                    <strong>หมายเหตุ:</strong> ชื่อรุ่นและปี พ.ศ. (โดยเฉพาะเลขไทยที่โค้งตามขอบเหรียญหรือมีแสงสะท้อน) อาจมีความผิดพลาดได้ กรุณาตรวจสอบจากองค์จริง กล่องเดิม หรือใบรายการจัดสร้างอีกครั้ง
+                  </p>
+                </div>
+
                 {/* Visible Collector Codes / Serial Numbers (ไทย/อารบิก/โค้ดตอก) */}
                 {result.visibleCodes && result.visibleCodes.length > 0 ? (
                   <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3 space-y-2">
