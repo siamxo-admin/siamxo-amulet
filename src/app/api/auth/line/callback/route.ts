@@ -2,7 +2,9 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   attachSessionCookie,
+  LINE_NEXT_COOKIE_NAME,
   LINE_STATE_COOKIE_NAME,
+  sanitizeNextPath,
 } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -107,8 +109,14 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const res = NextResponse.redirect(`${origin}/dashboard`);
+    const nextPath = sanitizeNextPath(req.cookies.get(LINE_NEXT_COOKIE_NAME)?.value);
+    const res = NextResponse.redirect(`${origin}${nextPath}`);
     res.cookies.set(LINE_STATE_COOKIE_NAME, "", {
+      httpOnly: true,
+      path: "/",
+      maxAge: 0,
+    });
+    res.cookies.set(LINE_NEXT_COOKIE_NAME, "", {
       httpOnly: true,
       path: "/",
       maxAge: 0,

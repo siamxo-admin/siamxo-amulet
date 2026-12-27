@@ -4,6 +4,12 @@ import type { NextResponse } from "next/server";
 
 export const SESSION_COOKIE_NAME = "siamxo_session";
 export const LINE_STATE_COOKIE_NAME = "siamxo_line_state";
+export const LINE_NEXT_COOKIE_NAME = "siamxo_line_next";
+
+export function sanitizeNextPath(raw: string | null | undefined): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+  return raw;
+}
 
 export interface SessionUser {
   userId: string;

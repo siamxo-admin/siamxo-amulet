@@ -10,6 +10,11 @@ function LoginFormInner() {
   const router = useRouter();
   const params = useSearchParams();
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const nextParam = params.get("next");
+  const safeNext =
+    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+      ? nextParam
+      : "/dashboard";
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,13 +27,13 @@ function LoginFormInner() {
       .then((r) => r.json())
       .then((data) => {
         if (data.user) {
-          router.replace("/dashboard");
+          router.replace(safeNext);
           return;
         }
         setLineConfigured(Boolean(data.lineConfigured));
       })
       .catch(() => {});
-  }, [router]);
+  }, [router, safeNext]);
 
   async function handleEmailSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,7 +50,7 @@ function LoginFormInner() {
         setError(data.error || "ดำเนินการไม่สำเร็จ");
         return;
       }
-      router.push("/dashboard");
+      router.push(safeNext);
       router.refresh();
     } catch {
       setError("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่");
@@ -56,31 +61,31 @@ function LoginFormInner() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-10 sm:py-14">
-      <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 sm:p-8 space-y-6">
+      <div className="card-float p-6 sm:p-8 space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex justify-center">
             <BrandLogo size="sm" />
           </div>
-          <h1 className="text-xl font-semibold text-[#141413]">
+          <h1 className="text-xl font-bold text-ink">
             {mode === "login" ? "เข้าสู่ระบบสมาชิก" : "สมัครสมาชิก SiamXO ฟรี"}
           </h1>
-          <p className="text-xs text-[#666662]">
-            จัดการประกาศพระเครื่อง หน้าร้านส่วนตัว รหัสสต็อก และประวัติการสแกน
+          <p className="text-[13px] text-[#666662]">
+            จัดการประกาศพระเครื่อง หน้าร้านส่วนตัว รหัสสต็อก และติดตามข่าวสารผ่าน LINE OA
           </p>
         </div>
 
-        {/* Primary CTA for Thai amulet users: LINE Login */}
+        {/* Primary CTA for Thai amulet users: LINE Login (+ linked LINE OA add-friend prompt) */}
         <div className="space-y-2">
           <a
-            href="/api/auth/line/login"
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#06C755] px-4 text-sm font-semibold text-white hover:brightness-95 transition"
+            href={`/api/auth/line/login?next=${encodeURIComponent(safeNext)}`}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#06C755] px-4 text-sm font-semibold text-white shadow-sm hover:brightness-95 transition"
           >
             <MessageCircle className="h-4 w-4" />
             เข้าสู่ระบบด้วย LINE
           </a>
           {!lineConfigured ? (
-            <p className="text-[11px] text-center text-[#888882]">
-              หมายเหตุ: ปุ่ม LINE Login พร้อมใช้งานทันทีหลังใส่ <code>LINE_CHANNEL_ID</code> และ{" "}
+            <p className="text-[11.5px] text-center text-[#787872] leading-relaxed">
+              พร้อมใช้งานทันทีหลังใส่ <code>LINE_CHANNEL_ID</code> และ{" "}
               <code>LINE_CHANNEL_SECRET</code> ใน Environment Variables
             </p>
           ) : null}
