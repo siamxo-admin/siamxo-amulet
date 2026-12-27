@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Camera, Menu, Plus, Search, User, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, ChevronDown, Menu, Plus, Search, User, X } from "lucide-react";
 import type { VerticalConfig } from "@/types/collectible";
 import { BrandLogo } from "./BrandLogo";
 
@@ -16,14 +16,31 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
   const [userName, setUserName] = useState<string | null>(null);
 
+  const primaryEntities = vertical.entities.slice(0, 10);
+  const moreEntities = vertical.entities.slice(10);
+  const isMoreActive = moreEntities.some((e) => pathname === `${vertical.routeBase}/${e.slug}`);
+
   useEffect(() => {
+    setMoreOpen(false);
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((data) => setUserName(data.user?.displayName ?? null))
       .catch(() => {});
   }, [pathname]);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -139,36 +156,80 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
         </div>
       </div>
 
-      {/* Desktop Category Sub-Nav (real marketplace ergonomics — crisp readable size) */}
+      {/* Desktop Category Sub-Nav (fits cleanly with "หมวดเพิ่มเติม" dropdown — zero clipping!) */}
       <div className="hidden md:block border-t border-[#F0F0EC] bg-white">
-        <div className="mx-auto flex h-11 max-w-[1320px] items-center gap-6 overflow-x-auto no-scrollbar px-6 text-[14.5px]">
-          <Link
-            href={vertical.routeBase}
-            className={`shrink-0 h-full inline-flex items-center border-b-2 transition ${
-              pathname === vertical.routeBase
-                ? "border-cerulean font-semibold text-cerulean"
-                : "border-transparent text-[#666662] hover:text-cerulean"
-            }`}
-          >
-            ทั้งหมด
-          </Link>
-          {vertical.entities.map((entity) => {
-            const href = `${vertical.routeBase}/${entity.slug}`;
-            const active = pathname === href;
-            return (
-              <Link
-                key={entity.slug}
-                href={href}
-                className={`shrink-0 h-full inline-flex items-center border-b-2 transition whitespace-nowrap ${
-                  active
+        <div className="mx-auto flex h-11 max-w-[1320px] items-center justify-between gap-4 px-6 text-[14.5px]">
+          <div className="flex h-full items-center gap-5 lg:gap-6 min-w-0">
+            <Link
+              href={vertical.routeBase}
+              className={`shrink-0 h-full inline-flex items-center border-b-2 transition ${
+                pathname === vertical.routeBase
+                  ? "border-cerulean font-semibold text-cerulean"
+                  : "border-transparent text-[#666662] hover:text-cerulean"
+              }`}
+            >
+              ทั้งหมด
+            </Link>
+            {primaryEntities.map((entity) => {
+              const href = `${vertical.routeBase}/${entity.slug}`;
+              const active = pathname === href;
+              return (
+                <Link
+                  key={entity.slug}
+                  href={href}
+                  className={`shrink-0 h-full inline-flex items-center border-b-2 transition whitespace-nowrap ${
+                    active
+                      ? "border-cerulean font-semibold text-cerulean"
+                      : "border-transparent text-[#666662] hover:text-cerulean"
+                  }`}
+                >
+                  {entity.nameTh}
+                </Link>
+              );
+            })}
+          </div>
+
+          {moreEntities.length > 0 ? (
+            <div ref={moreRef} className="relative h-full shrink-0 flex items-center">
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                className={`h-full inline-flex items-center gap-1 border-b-2 transition whitespace-nowrap cursor-pointer ${
+                  isMoreActive || moreOpen
                     ? "border-cerulean font-semibold text-cerulean"
-                    : "border-transparent text-[#666662] hover:text-cerulean"
+                    : "border-transparent text-[#555550] hover:text-cerulean"
                 }`}
               >
-                {entity.nameTh}
-              </Link>
-            );
-          })}
+                หมวดเพิ่มเติม
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {moreOpen ? (
+                <div className="absolute right-0 top-full z-50 mt-0.5 w-64 rounded-xl border border-[#E5E5E0] bg-white p-1.5 shadow-lg">
+                  {moreEntities.map((entity) => {
+                    const href = `${vertical.routeBase}/${entity.slug}`;
+                    const active = pathname === href;
+                    return (
+                      <Link
+                        key={entity.slug}
+                        href={href}
+                        onClick={() => setMoreOpen(false)}
+                        className={`block rounded-lg px-3 py-2 text-[14px] transition ${
+                          active
+                            ? "bg-cerulean-soft font-semibold text-cerulean"
+                            : "text-[#2E2E2B] hover:bg-cerulean-soft/60 hover:text-cerulean"
+                        }`}
+                      >
+                        {entity.nameTh}
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
 

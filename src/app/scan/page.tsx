@@ -398,7 +398,7 @@ export default function AiScanPage() {
           {result ? (
             <>
               {/* SECTION 1: Identification Summary */}
-              <section className="rounded-xl border border-cerulean-line border-t-[3px] border-t-cerulean bg-white p-5 sm:p-7 space-y-5">
+              <section className="rounded-xl border border-cerulean-line bg-white p-5 sm:p-7 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-cerulean-line/70 pb-4">
                   <div>
                     <p className="text-[13px] font-semibold text-cerulean">
