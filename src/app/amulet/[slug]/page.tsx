@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_LISTINGS, MOCK_SELLERS } from "@/data/mock-listings";
+import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { MarketplaceBrowser } from "@/components/MarketplaceBrowser";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   const vertical = getActiveVertical();
@@ -41,6 +43,7 @@ export default async function EntityLandingPage({
   const vertical = getActiveVertical();
   const entity = vertical.entities.find((e) => e.slug === slug);
   if (!entity) notFound();
+  const { listings, sellers } = await fetchListingsWithFallback();
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -92,8 +95,8 @@ export default async function EntityLandingPage({
       {/* Filtered marketplace */}
       <MarketplaceBrowser
         vertical={vertical}
-        listings={MOCK_LISTINGS}
-        sellers={MOCK_SELLERS}
+        listings={listings}
+        sellers={sellers}
         activeEntity={entity}
       />
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import {
   AlertTriangle,
@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { consumeScanHandoff } from "@/lib/scan-handoff";
+import { consumeSellDraft, saveSellDraft } from "@/lib/sell-draft-db";
 import { computeImageDHash, findDuplicateHashes } from "@/lib/image-hash";
 import {
   processImageVersions,
@@ -112,7 +113,10 @@ function stripGuessedYearFromTitle(raw: string): string {
 }
 
 function SellWizardInner() {
+  const router = useRouter();
   const params = useSearchParams();
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [resumedNotice, setResumedNotice] = useState(false);
   const [photos, setPhotos] = useState<SellPhoto[]>([]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -159,9 +163,53 @@ function SellWizardInner() {
   const [confirmChecked, setConfirmChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStep, setSaveStep] = useState(0);
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishedId, setPublishedId] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [generatingCard, setGeneratingCard] = useState(false);
+
+  // Check login state & restore IndexedDB draft if returning from LINE/Email login
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setIsLoggedIn(Boolean(data?.user)))
+      .catch(() => setIsLoggedIn(false));
+
+    if (params.get("resume") === "1") {
+      consumeSellDraft().then((draft) => {
+        if (!draft) return;
+        const f = draft.fields;
+        if (typeof f.title === "string") setTitle(f.title);
+        if (typeof f.entitySlug === "string") setEntitySlug(f.entitySlug);
+        if (typeof f.temple === "string") setTemple(f.temple);
+        if (typeof f.edition === "string") setEdition(f.edition);
+        if (typeof f.yearBe === "string") setYearBe(f.yearBe);
+        if (typeof f.material === "string") setMaterial(f.material);
+        if (typeof f.materialOther === "string") setMaterialOther(f.materialOther);
+        if (typeof f.casing === "string") setCasing(f.casing);
+        if (typeof f.casingOther === "string") setCasingOther(f.casingOther);
+        if (typeof f.certIssuer === "string") setCertIssuer(f.certIssuer);
+        if (typeof f.certIssuerOther === "string") setCertIssuerOther(f.certIssuerOther);
+        if (typeof f.guarantee === "string") setGuarantee(f.guarantee);
+        if (typeof f.guaranteeOther === "string") setGuaranteeOther(f.guaranteeOther);
+        if (typeof f.hasBox === "boolean") setHasBox(f.hasBox);
+        if (typeof f.stockCode === "string") setStockCode(f.stockCode);
+        if (Array.isArray(f.tags)) setTags(f.tags.map(String));
+        if (f.priceMode === "fixed" || f.priceMode === "call" || f.priceMode === "show") {
+          setPriceMode(f.priceMode);
+        }
+        if (typeof f.price === "string") setPrice(f.price);
+        if (typeof f.province === "string") setProvince(f.province);
+        if (typeof f.lineId === "string") setLineId(f.lineId);
+        if (typeof f.phone === "string") setPhone(f.phone);
+        if (typeof f.description === "string") setDescription(f.description);
+        if (draft.files.length > 0) addFiles(draft.files);
+        setResumedNotice(true);
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Load saved seller contact & default guarantee (localStorage first, then live logged-in profile)
   useEffect(() => {
@@ -493,23 +541,172 @@ function SellWizardInner() {
   async function handleConfirmPublish() {
     if (!confirmChecked) return;
     setConfirmOpen(false);
+    setPublishError(null);
+
+    // Require login (LINE primary / Email secondary) before persisting — draft & photos are saved in IndexedDB!
+    if (isLoggedIn === false) {
+      await saveSellDraft({
+        fields: {
+          title,
+          entitySlug,
+          temple,
+          edition,
+          yearBe,
+          material,
+          materialOther,
+          casing,
+          casingOther,
+          certIssuer,
+          certIssuerOther,
+          guarantee,
+          guaranteeOther,
+          hasBox,
+          stockCode,
+          tags,
+          priceMode,
+          price,
+          province,
+          lineId,
+          phone,
+          description,
+        },
+        files: photos.map((p) => p.file),
+      });
+      router.push("/login?next=%2Fsell%3Fresume%3D1");
+      return;
+    }
+
     setSaving(true);
     setSaveStep(0);
-    await new Promise((r) => setTimeout(r, 1000));
-    setSaveStep(1);
-    await new Promise((r) => setTimeout(r, 1000));
-    setSaveStep(2);
-    await new Promise((r) => setTimeout(r, 1000));
-    if (stockCode.trim()) {
-      try {
-        window.localStorage.setItem(LAST_STOCK_STORAGE_KEY, stockCode.trim());
-        setSuggestedStockCode(incrementStockCode(stockCode.trim()));
-      } catch {
-        // ignore
+    const startTime = Date.now();
+
+    try {
+      // Step 1: Optimize & upload all photos (Full + Thumb WebP) to Supabase Storage
+      const uploadedMedia: {
+        path: string;
+        fullUrl: string;
+        thumbUrl: string;
+        phash?: string;
+      }[] = [];
+
+      for (const photo of photos) {
+        const opt = photo.optimized ?? (await processImageVersions(photo.file));
+        const ext = opt.mimeType === "image/webp" ? "webp" : "jpg";
+        const fd = new FormData();
+        fd.append("full", new File([opt.fullBlob], `full.${ext}`, { type: opt.mimeType }));
+        fd.append("thumb", new File([opt.thumbBlob], `thumb.${ext}`, { type: opt.mimeType }));
+        fd.append("folder", "listings");
+
+        const upRes = await fetch("/api/upload", { method: "POST", body: fd });
+        const upData = await upRes.json();
+        if (!upRes.ok) {
+          throw new Error(upData.error || "อัปโหลดรูปภาพไม่สำเร็จ");
+        }
+        uploadedMedia.push({
+          path: upData.path,
+          fullUrl: upData.fullUrl || upData.publicUrl,
+          thumbUrl: upData.thumbUrl || upData.publicUrl,
+          phash: photo.dhash,
+        });
       }
+
+      setSaveStep(1);
+
+      // Step 2: Persist listing & media rows to Supabase
+      const yearNum = yearBe ? Number(yearBe) : undefined;
+      const createRes = await fetch("/api/listings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          entitySlug,
+          description,
+          priceType: priceMode,
+          priceThb: priceMode === "fixed" ? Number(price || 0) : 0,
+          province,
+          tags,
+          contactPhone: phone,
+          contactLineId: lineId,
+          attributes: {
+            temple: temple.trim() || undefined,
+            edition: edition.trim() || undefined,
+            yearBe: yearNum && yearNum >= 2400 && yearNum <= 2600 ? yearNum : undefined,
+            material: resolvedMaterial,
+            casing: resolvedCasing,
+            certificateIssuer: certIssuer === "อื่นๆ" ? resolvedCert : certIssuer,
+            guarantee: resolvedGuarantee,
+            hasBox,
+            stockCode: stockCode.trim() || undefined,
+          },
+          media: uploadedMedia,
+        }),
+      });
+      const createData = await createRes.json();
+
+      if (createRes.status === 401) {
+        await saveSellDraft({
+          fields: {
+            title,
+            entitySlug,
+            temple,
+            edition,
+            yearBe,
+            material,
+            materialOther,
+            casing,
+            casingOther,
+            certIssuer,
+            certIssuerOther,
+            guarantee,
+            guaranteeOther,
+            hasBox,
+            stockCode,
+            tags,
+            priceMode,
+            price,
+            province,
+            lineId,
+            phone,
+            description,
+          },
+          files: photos.map((p) => p.file),
+        });
+        setSaving(false);
+        router.push("/login?next=%2Fsell%3Fresume%3D1");
+        return;
+      }
+
+      if (!createRes.ok) {
+        throw new Error(createData.error || "บันทึกประกาศไม่สำเร็จ");
+      }
+
+      setSaveStep(2);
+
+      // Ensure smooth minimum ~2.5s progress presentation alongside sponsor slot
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 2500) {
+        await new Promise((r) => setTimeout(r, 2500 - elapsed));
+      }
+
+      if (stockCode.trim()) {
+        try {
+          window.localStorage.setItem(LAST_STOCK_STORAGE_KEY, stockCode.trim());
+          setSuggestedStockCode(incrementStockCode(stockCode.trim()));
+        } catch {
+          // ignore
+        }
+      }
+
+      setPublishedId(String(createData.id));
+      setSaving(false);
+      setSubmitted(true);
+    } catch (err) {
+      setSaving(false);
+      setPublishError(
+        err instanceof Error ? err.message : "เกิดข้อผิดพลาดในการบันทึกประกาศ กรุณาลองใหม่"
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
-    setSaving(false);
-    setSubmitted(true);
   }
 
   function handlePostAnother() {
@@ -527,6 +724,9 @@ function SellWizardInner() {
     setHasBox(false);
     setAiHints({ codes: [] });
     setPrefilledNotice(false);
+    setResumedNotice(false);
+    setPublishedId(null);
+    setPublishError(null);
     setSubmitted(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -661,7 +861,10 @@ function SellWizardInner() {
         ctx.fillText(tags.map((t) => `#${t}`).join("  ").slice(0, 48), 90, 1244);
       }
 
-      const qrDataUrl = await QRCode.toDataURL(`${window.location.origin}/amulet`, {
+      const qrTarget = publishedId
+        ? `${window.location.origin}/item/${publishedId}`
+        : `${window.location.origin}/amulet`;
+      const qrDataUrl = await QRCode.toDataURL(qrTarget, {
         width: 220,
         margin: 1,
         color: { dark: "#171715", light: "#FFFFFF" },
@@ -769,9 +972,9 @@ function SellWizardInner() {
             <CheckCircle2 className="h-9 w-9" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold text-ink">เตรียมประกาศเสร็จเรียบร้อย!</h1>
+            <h1 className="text-2xl font-bold text-ink">เผยแพร่ประกาศเรียบร้อยแล้ว!</h1>
             <p className="text-[13.5px] text-[#555550]">
-              (โหมดทดสอบระบบก่อนเปิดใช้งานจริง)
+              ประกาศของคุณขึ้นแสดงบน SiamXO ทันทีและพร้อมให้ผู้สนใจติดต่อโดยตรง
             </p>
           </div>
           <div className="mx-auto max-w-md rounded-xl bg-[#F5F5F3] p-4 text-left text-[14px] text-[#3B3B37] space-y-1.5">
@@ -785,6 +988,17 @@ function SellWizardInner() {
             {stockCode ? <p><strong>รหัสสต็อก:</strong> {stockCode}</p> : null}
             <p><strong>ราคา:</strong> {displayPrice} ({photos.length} รูป)</p>
           </div>
+
+          {publishedId ? (
+            <div className="pt-1">
+              <Link
+                href={`/item/${publishedId}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-sage-soft px-5 text-[14px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
+              >
+                เปิดดูหน้าประกาศจริงของคุณ →
+              </Link>
+            </div>
+          ) : null}
 
           {/* Growth Loop Actions */}
           <div className="grid gap-2.5 sm:grid-cols-3 pt-1">
@@ -800,7 +1014,10 @@ function SellWizardInner() {
             <button
               type="button"
               onClick={() => {
-                void navigator.clipboard?.writeText(window.location.origin + "/amulet");
+                const shareUrl = publishedId
+                  ? `${window.location.origin}/item/${publishedId}`
+                  : `${window.location.origin}/amulet`;
+                void navigator.clipboard?.writeText(shareUrl);
                 setCopiedLink(true);
                 setTimeout(() => setCopiedLink(false), 2000);
               }}
@@ -843,6 +1060,20 @@ function SellWizardInner() {
           ไปสแกนรู้รุ่นก่อน
         </Link>
       </div>
+
+      {resumedNotice ? (
+        <div className="flex items-center gap-2.5 rounded-2xl bg-sage-soft px-4 py-3 text-[13.5px] font-medium text-sage-dark">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>เข้าสู่ระบบเรียบร้อยแล้ว! กู้คืนข้อมูลและรูปภาพที่กรอกไว้ครบถ้วน — กด &ldquo;เผยแพร่ประกาศฟรี&rdquo; ได้เลยครับ</span>
+        </div>
+      ) : null}
+
+      {publishError ? (
+        <div className="flex items-start gap-2.5 rounded-2xl bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-700">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>{publishError}</span>
+        </div>
+      ) : null}
 
       {prefilledNotice ? (
         <div className="flex items-start gap-2.5 rounded-2xl bg-cerulean-soft px-4 py-3 text-[13.5px] leading-relaxed text-ink">
@@ -1566,7 +1797,9 @@ function SellWizardInner() {
                 disabled={!confirmChecked}
                 className="h-10 rounded-full bg-brand px-5 text-[14px] font-semibold text-white hover:bg-brand-dark transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                ยืนยันและเผยแพร่ประกาศ
+                {isLoggedIn === false
+                  ? "เข้าสู่ระบบด้วย LINE / อีเมล เพื่อเผยแพร่"
+                  : "ยืนยันและเผยแพร่ประกาศ"}
               </button>
             </div>
           </div>

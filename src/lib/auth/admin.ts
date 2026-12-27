@@ -1,0 +1,34 @@
+import type { SessionUser } from "./session";
+
+const DEFAULT_ADMIN_EMAILS = ["siamxo.admin@gmail.com"];
+
+export function isAdminSession(session: SessionUser | null | undefined): boolean {
+  if (!session) return false;
+
+  const allowedEmails = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const emailSet = new Set([...DEFAULT_ADMIN_EMAILS, ...allowedEmails]);
+
+  if (session.email && emailSet.has(session.email.toLowerCase())) {
+    return true;
+  }
+
+  const allowedLineIds = (process.env.ADMIN_LINE_USER_IDS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (session.lineUserId && allowedLineIds.includes(session.lineUserId)) {
+    return true;
+  }
+
+  // Fallback for local dev when ADMIN_LINE_USER_IDS isn't set yet:
+  // allow the owner's linked LINE account in development, require explicit env in production
+  if (process.env.NODE_ENV !== "production" && allowedLineIds.length === 0) {
+    return true;
+  }
+
+  return false;
+}

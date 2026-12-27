@@ -14,8 +14,11 @@ import {
   Truck,
 } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth/session";
+import { isAdminSession } from "@/lib/auth/admin";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
+import { fetchSellerListings } from "@/lib/supabase/data";
 import { LogoutButton } from "@/components/LogoutButton";
+import { DashboardListingsManager } from "@/components/DashboardListingsManager";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +28,11 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const { profile, listingCount, activeCount } = await loadSellerProfile(session);
+  const [{ profile, listingCount, activeCount }, myListings] = await Promise.all([
+    loadSellerProfile(session),
+    fetchSellerListings(session.userId),
+  ]);
+  const isAdmin = isAdminSession(session);
   const missingContact = !profile.phonePublic || !profile.lineIdPublic;
   const missingAddress = !profile.senderAddress;
 
@@ -119,7 +126,7 @@ export default async function DashboardPage() {
       {/* Distinct Clickable Action Buttons */}
       <section className="space-y-3">
         <h2 className="text-[14px] font-bold text-[#555550]">เมนูด่วน</h2>
-        <div className="grid gap-3.5 sm:grid-cols-3">
+        <div className={`grid gap-3.5 ${isAdmin ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           <Link
             href="/sell"
             className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-brand/15 hover:ring-brand/40"
@@ -164,29 +171,34 @@ export default async function DashboardPage() {
             </span>
           </Link>
 
-          <Link
-            href="/admin/seed"
-            className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-sage-dark/15 hover:ring-sage-dark/40"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-dark text-white shadow-sm">
-                <Store className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold text-ink group-hover:text-sage-dark transition">
-                  ลงทีละหลายองค์ &amp; สคริปต์
+          {isAdmin ? (
+            <Link
+              href="/admin/seed"
+              className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-sage-dark/15 hover:ring-sage-dark/40"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-dark text-white shadow-sm">
+                  <Store className="h-5 w-5" />
                 </div>
-                <p className="text-[12.5px] text-[#666662] truncate">
-                  นำเข้ารูปเป็นชุด + สร้างสคริปต์คลิปสั้น
-                </p>
+                <div className="min-w-0">
+                  <div className="text-[15px] font-bold text-ink group-hover:text-sage-dark transition">
+                    ลงทีละหลายองค์ &amp; สคริปต์
+                  </div>
+                  <p className="text-[12.5px] text-[#666662] truncate">
+                    นำเข้ารูปเป็นชุด + สร้างสคริปต์คลิปสั้น
+                  </p>
+                </div>
               </div>
-            </div>
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage-dark group-hover:bg-sage-dark group-hover:text-white transition">
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage-dark group-hover:bg-sage-dark group-hover:text-white transition">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </Link>
+          ) : null}
         </div>
       </section>
+
+      {/* Real Seller Listings Manager (Mark Sold, Bump, Delete, View) */}
+      <DashboardListingsManager initialListings={myListings} />
 
       {/* Calm Read-Only Profile Info Card + Gear Button to /dashboard/settings */}
       <section className="card-float p-6 space-y-5">

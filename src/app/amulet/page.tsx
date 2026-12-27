@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_LISTINGS, MOCK_SELLERS } from "@/data/mock-listings";
+import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { MarketplaceBrowser } from "@/components/MarketplaceBrowser";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "ตลาดพระเครื่องออนไลน์ กรองละเอียดตามเนื้อพระ บัตรรับรอง ราคา",
@@ -19,6 +21,7 @@ export default async function AmuletMarketPage({
 }) {
   const params = await searchParams;
   const vertical = getActiveVertical();
+  const { listings, sellers } = await fetchListingsWithFallback();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -46,8 +49,8 @@ export default async function AmuletMarketPage({
 
       <MarketplaceBrowser
         vertical={vertical}
-        listings={MOCK_LISTINGS}
-        sellers={MOCK_SELLERS}
+        listings={listings}
+        sellers={sellers}
         initialQuery={params.q ?? ""}
         initialProvince={params.province ?? ""}
         initialIncludeSold={params.includeSold === "1"}

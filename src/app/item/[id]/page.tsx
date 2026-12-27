@@ -14,7 +14,10 @@ import {
   Star,
 } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_LISTINGS, getListingById, getSellerById } from "@/data/mock-listings";
+import {
+  fetchListingByIdWithFallback,
+  fetchListingsWithFallback,
+} from "@/lib/supabase/data";
 import {
   buildLineUrl,
   formatRelativeThai,
@@ -25,9 +28,7 @@ import { ListingGallery } from "@/components/ListingGallery";
 import { ListingCard } from "@/components/ListingCard";
 import { ShareCardGenerator } from "@/components/ShareCardGenerator";
 
-export function generateStaticParams() {
-  return MOCK_LISTINGS.map((l) => ({ id: l.id }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -35,8 +36,9 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const listing = getListingById(id);
-  if (!listing) return {};
+  const data = await fetchListingByIdWithFallback(id);
+  if (!data) return {};
+  const { listing } = data;
 
   return {
     title: listing.title,
@@ -56,17 +58,26 @@ export default async function ListingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const listing = getListingById(id);
-  if (!listing) notFound();
+  const [detail, pool] = await Promise.all([
+    fetchListingByIdWithFallback(id),
+    fetchListingsWithFallback(),
+  ]);
+  if (!detail) notFound();
 
+  const { listing, seller } = detail;
   const vertical = getActiveVertical();
-  const seller = getSellerById(listing.sellerId);
   const entity = vertical.entities.find((e) => e.slug === listing.entitySlug);
   const anomalyWarning = getPriceAnomalyWarning(listing, entity, seller);
+  const sellerMap = new Map(pool.sellers.map((s) => [s.id, s]));
 
-  const related = MOCK_LISTINGS.filter(
-    (l) => l.id !== listing.id && l.status === "active" && (l.entitySlug === listing.entitySlug || l.region === listing.region)
-  ).slice(0, 4);
+  const related = pool.listings
+    .filter(
+      (l) =>
+        l.id !== listing.id &&
+        l.status === "active" &&
+        (l.entitySlug === listing.entitySlug || l.region === listing.region)
+    )
+    .slice(0, 4);
 
   const productJsonLd = {
     "@context": "https://schema.org",
@@ -383,7 +394,11 @@ export default async function ListingDetailPage({
           <h2 className="mb-4 text-xl font-bold text-[#1A1A1A]">รายการใกล้เคียงที่เปิดเช่าอยู่</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             {related.map((item) => (
-              <ListingCard key={item.id} listing={item} seller={getSellerById(item.sellerId)} />
+              <ListingCard
+                key={item.id}
+                listing={item}
+                seller={sellerMap.get(item.sellerId) ?? seller}
+              />
             ))}
           </div>
         </section>

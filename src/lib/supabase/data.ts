@@ -97,6 +97,102 @@ export async function syncVerticalEntitiesToSupabase() {
   };
 }
 
+const LISTING_SELECT = `
+  id, public_code, title, description, price_thb, price_type, status,
+  province, region, attributes, tags, is_featured, featured_until,
+  last_bumped_at, created_at, view_count, contact_click_count,
+  seller_id,
+  entity:catalog_entities(slug),
+  media:listing_media(id, r2_key, webp_urls, sort_order),
+  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio)
+`;
+
+function mapRowToListingAndSeller(
+  r: Record<string, unknown>,
+  preferThumb = false
+): { listing: Listing; seller: Seller } {
+  const sellerRaw = (r.seller ?? {}) as Record<string, unknown>;
+  const attrs = (r.attributes as Record<string, unknown>) ?? {};
+  const sellerId = String(sellerRaw.id ?? r.seller_id ?? "seller-siamxo");
+
+  const seller: Seller = {
+    id: sellerId,
+    shopSlug: String(sellerRaw.shop_slug ?? sellerId.slice(0, 8)),
+    displayName: String(sellerRaw.display_name ?? "ร้านค้า SiamXO"),
+    province: String(sellerRaw.province ?? r.province ?? "กรุงเทพมหานคร"),
+    kycVerified: sellerRaw.kyc_status === "verified",
+    joinedDate: String(sellerRaw.created_at ?? new Date().toISOString()).slice(0, 10),
+    ratingAvg: Number(sellerRaw.rating_avg ?? 0),
+    reviewCount: Number(sellerRaw.review_count ?? 0),
+    completedSales: Number(sellerRaw.completed_sales ?? 0),
+    responseRate: "ติดต่อได้โดยตรง",
+    phone: String(sellerRaw.phone_public ?? attrs.contactPhone ?? ""),
+    lineId: String(sellerRaw.line_id_public ?? attrs.contactLineId ?? ""),
+    bio: String(sellerRaw.bio ?? ""),
+    avatarColor: "#077187",
+  };
+
+  const mediaRows = Array.isArray(r.media) ? r.media : [];
+  const media: ListingMedia[] =
+    mediaRows.length > 0
+      ? [...mediaRows]
+          .sort(
+            (a: { sort_order?: number }, b: { sort_order?: number }) =>
+              (a.sort_order ?? 0) - (b.sort_order ?? 0)
+          )
+          .map(
+            (
+              m: { id: string; webp_urls?: { public?: string; full?: string; thumb?: string } },
+              idx: number
+            ) => ({
+              id: String(m.id),
+              url: String(
+                preferThumb
+                  ? m.webp_urls?.thumb || m.webp_urls?.full || m.webp_urls?.public || ""
+                  : m.webp_urls?.full || m.webp_urls?.public || m.webp_urls?.thumb || ""
+              ),
+              label: idx === 0 ? "รูปปก" : `รูปที่ ${idx + 1}`,
+              tone: "clay" as const,
+              stampText: String(r.title ?? "").slice(0, 18),
+            })
+          )
+      : [
+          {
+            id: `fallback-${String(r.id)}`,
+            url: "",
+            label: "รูปปก",
+            tone: "clay",
+            stampText: String(r.title ?? "").slice(0, 18),
+          },
+        ];
+
+  const entityRaw = (r.entity ?? {}) as { slug?: string };
+  const listing: Listing = {
+    id: String(r.public_code ?? r.id),
+    verticalSlug: "amulet",
+    entitySlug: String(entityRaw.slug ?? "rian-kanajarn"),
+    sellerId,
+    title: String(r.title ?? ""),
+    description: String(r.description ?? ""),
+    priceThb: Number(r.price_thb ?? 0),
+    priceType: (r.price_type as Listing["priceType"]) ?? "fixed",
+    status: (r.status as Listing["status"]) ?? "active",
+    province: String(r.province ?? "กรุงเทพมหานคร"),
+    region: String(r.region ?? "ภาคกลาง"),
+    attributes: attrs as Listing["attributes"],
+    media,
+    isFeatured: Boolean(r.is_featured),
+    featuredUntil: r.featured_until ? String(r.featured_until) : undefined,
+    lastBumpedAt: String(r.last_bumped_at ?? r.created_at ?? new Date().toISOString()),
+    createdAt: String(r.created_at ?? new Date().toISOString()),
+    viewCount: Number(r.view_count ?? 0),
+    contactClickCount: Number(r.contact_click_count ?? 0),
+    tags: Array.isArray(r.tags) ? r.tags.map(String) : [],
+  };
+
+  return { listing, seller };
+}
+
 /**
  * Fetches live listings from Supabase (falls back cleanly to mock data when DB has none yet).
  */
@@ -113,95 +209,25 @@ export async function fetchListingsWithFallback(): Promise<{
   try {
     const { data: rows, error } = await supabase
       .from("listings")
-      .select(
-        `
-        id, public_code, title, description, price_thb, price_type, status,
-        province, region, attributes, tags, is_featured, featured_until,
-        last_bumped_at, created_at, view_count, contact_click_count,
-        seller_id,
-        entity:catalog_entities(slug),
-        media:listing_media(id, r2_key, webp_urls, sort_order),
-        seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio)
-      `
-      )
+      .select(LISTING_SELECT)
       .in("status", ["active", "sold"])
       .order("is_featured", { ascending: false })
       .order("last_bumped_at", { ascending: false })
-      .limit(100);
+      .limit(300);
 
     if (error || !rows || rows.length === 0) {
       return { source: "mock", listings: MOCK_LISTINGS, sellers: MOCK_SELLERS };
     }
 
     const sellerMap = new Map<string, Seller>();
-    const listings: Listing[] = rows.map((r: Record<string, unknown>) => {
-      const sellerRaw = (r.seller ?? {}) as Record<string, unknown>;
-      const sellerId = String(sellerRaw.id ?? r.seller_id ?? "seller-siamxo");
-      if (!sellerMap.has(sellerId)) {
-        sellerMap.set(sellerId, {
-          id: sellerId,
-          shopSlug: String(sellerRaw.shop_slug ?? sellerId.slice(0, 8)),
-          displayName: String(sellerRaw.display_name ?? "ร้านค้า SiamXO"),
-          province: String(sellerRaw.province ?? r.province ?? "กรุงเทพมหานคร"),
-          kycVerified: sellerRaw.kyc_status === "verified",
-          joinedDate: String(sellerRaw.created_at ?? new Date().toISOString()).slice(0, 10),
-          ratingAvg: Number(sellerRaw.rating_avg ?? 0),
-          reviewCount: Number(sellerRaw.review_count ?? 0),
-          completedSales: Number(sellerRaw.completed_sales ?? 0),
-          responseRate: "ติดต่อได้โดยตรง",
-          phone: String(sellerRaw.phone_public ?? ""),
-          lineId: String(sellerRaw.line_id_public ?? ""),
-          bio: String(sellerRaw.bio ?? ""),
-          avatarColor: "#D4472C",
-        });
+    const listings: Listing[] = [];
+    for (const row of rows as Record<string, unknown>[]) {
+      const mapped = mapRowToListingAndSeller(row, true);
+      if (!sellerMap.has(mapped.seller.id)) {
+        sellerMap.set(mapped.seller.id, mapped.seller);
       }
-
-      const mediaRows = Array.isArray(r.media) ? r.media : [];
-      const media: ListingMedia[] =
-        mediaRows.length > 0
-          ? mediaRows
-              .sort((a: { sort_order?: number }, b: { sort_order?: number }) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-              .map((m: { id: string; webp_urls?: { public?: string } }) => ({
-                id: String(m.id),
-                url: String(m.webp_urls?.public ?? ""),
-                label: "รูปถ่ายจริง",
-                tone: "clay" as const,
-                stampText: String(r.title ?? "").slice(0, 18),
-              }))
-          : [
-              {
-                id: `fallback-${String(r.id)}`,
-                url: "",
-                label: "ด้านหน้า",
-                tone: "clay",
-                stampText: String(r.title ?? "").slice(0, 18),
-              },
-            ];
-
-      const entityRaw = (r.entity ?? {}) as { slug?: string };
-      return {
-        id: String(r.public_code ?? r.id),
-        verticalSlug: "amulet",
-        entitySlug: String(entityRaw.slug ?? "phra-somdej"),
-        sellerId,
-        title: String(r.title ?? ""),
-        description: String(r.description ?? ""),
-        priceThb: Number(r.price_thb ?? 0),
-        priceType: (r.price_type as Listing["priceType"]) ?? "fixed",
-        status: (r.status as Listing["status"]) ?? "active",
-        province: String(r.province ?? "กรุงเทพมหานคร"),
-        region: String(r.region ?? "ภาคกลาง"),
-        attributes: (r.attributes as Listing["attributes"]) ?? {},
-        media,
-        isFeatured: Boolean(r.is_featured),
-        featuredUntil: r.featured_until ? String(r.featured_until) : undefined,
-        lastBumpedAt: String(r.last_bumped_at ?? r.created_at ?? new Date().toISOString()),
-        createdAt: String(r.created_at ?? new Date().toISOString()),
-        viewCount: Number(r.view_count ?? 0),
-        contactClickCount: Number(r.contact_click_count ?? 0),
-        tags: Array.isArray(r.tags) ? r.tags.map(String) : [],
-      };
-    });
+      listings.push(mapped.listing);
+    }
 
     return {
       source: "supabase",
@@ -212,4 +238,122 @@ export async function fetchListingsWithFallback(): Promise<{
     console.error("Supabase listings fetch error:", err);
     return { source: "mock", listings: MOCK_LISTINGS, sellers: MOCK_SELLERS };
   }
+}
+
+/**
+ * Fetches a single listing by public_code, UUID, or mock id.
+ */
+export async function fetchListingByIdWithFallback(id: string): Promise<{
+  listing: Listing;
+  seller: Seller;
+  source: "supabase" | "mock";
+} | null> {
+  const supabase = createSupabaseAdminClient();
+  if (supabase) {
+    try {
+      const isNumeric = /^\d+$/.test(id);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      if (isNumeric || isUuid) {
+        const q = supabase.from("listings").select(LISTING_SELECT);
+        const { data, error } = isNumeric
+          ? await q.eq("public_code", Number(id)).maybeSingle()
+          : await q.eq("id", id).maybeSingle();
+
+        if (!error && data) {
+          const mapped = mapRowToListingAndSeller(data as Record<string, unknown>, false);
+          return { ...mapped, source: "supabase" };
+        }
+      }
+    } catch (err) {
+      console.error("fetchListingByIdWithFallback error:", err);
+    }
+  }
+
+  const mockListing = MOCK_LISTINGS.find((l) => l.id === id);
+  if (!mockListing) return null;
+  const mockSeller =
+    MOCK_SELLERS.find((s) => s.id === mockListing.sellerId) ?? MOCK_SELLERS[0];
+  return { listing: mockListing, seller: mockSeller, source: "mock" };
+}
+
+/**
+ * Fetches a shop storefront by shop_slug (live Supabase first, mock fallback).
+ */
+export async function fetchShopBySlugWithFallback(slug: string): Promise<{
+  seller: Seller;
+  listings: Listing[];
+  source: "supabase" | "mock";
+} | null> {
+  const supabase = createSupabaseAdminClient();
+  if (supabase) {
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select(
+          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio"
+        )
+        .eq("shop_slug", slug)
+        .maybeSingle();
+
+      if (profile) {
+        const { data: rows } = await supabase
+          .from("listings")
+          .select(LISTING_SELECT)
+          .eq("seller_id", profile.id)
+          .in("status", ["active", "sold"])
+          .order("last_bumped_at", { ascending: false })
+          .limit(200);
+
+        const seller: Seller = {
+          id: String(profile.id),
+          shopSlug: String(profile.shop_slug ?? slug),
+          displayName: String(profile.display_name ?? "ร้านค้า SiamXO"),
+          province: String(profile.province ?? "กรุงเทพมหานคร"),
+          kycVerified: profile.kyc_status === "verified",
+          joinedDate: String(profile.created_at ?? new Date().toISOString()).slice(0, 10),
+          ratingAvg: Number(profile.rating_avg ?? 0),
+          reviewCount: Number(profile.review_count ?? 0),
+          completedSales: Number(profile.completed_sales ?? 0),
+          responseRate: "ติดต่อได้โดยตรง",
+          phone: String(profile.phone_public ?? ""),
+          lineId: String(profile.line_id_public ?? ""),
+          bio: String(profile.bio ?? ""),
+          avatarColor: "#077187",
+        };
+
+        const listings = (rows ?? []).map(
+          (row) => mapRowToListingAndSeller(row as Record<string, unknown>, true).listing
+        );
+
+        return { seller, listings, source: "supabase" };
+      }
+    } catch (err) {
+      console.error("fetchShopBySlugWithFallback error:", err);
+    }
+  }
+
+  const mockSeller = MOCK_SELLERS.find((s) => s.shopSlug === slug);
+  if (!mockSeller) return null;
+  const mockListings = MOCK_LISTINGS.filter((l) => l.sellerId === mockSeller.id);
+  return { seller: mockSeller, listings: mockListings, source: "mock" };
+}
+
+/**
+ * Fetches all listings owned by a logged-in seller (for /dashboard management).
+ */
+export async function fetchSellerListings(sellerId: string): Promise<Listing[]> {
+  const supabase = createSupabaseAdminClient();
+  if (!supabase || sellerId.startsWith("line:")) return [];
+
+  const { data: rows, error } = await supabase
+    .from("listings")
+    .select(LISTING_SELECT)
+    .eq("seller_id", sellerId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+
+  if (error || !rows) return [];
+  return (rows as Record<string, unknown>[]).map(
+    (row) => mapRowToListingAndSeller(row, true).listing
+  );
 }

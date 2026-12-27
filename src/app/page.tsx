@@ -12,9 +12,11 @@ import {
 } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
-import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
+import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
 import { AmuletVisual } from "@/components/AmuletVisual";
+
+export const dynamic = "force-dynamic";
 
 const CATEGORY_ICON_COLORS = [
   "text-brand",
@@ -32,9 +34,13 @@ const CATEGORY_TINTS = [
   "bg-[#F6F2EC]",
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
   const vertical = getActiveVertical();
-  const activeListings = MOCK_LISTINGS.filter((l) => l.status === "active");
+  const { listings, sellers } = await fetchListingsWithFallback();
+  const sellerMap = new Map(sellers.map((s) => [s.id, s]));
+  const getSeller = (id: string) => sellerMap.get(id) ?? sellers[0];
+
+  const activeListings = listings.filter((l) => l.status === "active");
   const featuredListings = activeListings.filter((l) => l.isFeatured).slice(0, 4);
   const featuredIds = new Set(featuredListings.map((l) => l.id));
   const latestListings = activeListings.filter((l) => !featuredIds.has(l.id)).slice(0, 8);
@@ -216,7 +222,7 @@ export default function HomePage() {
           {popularCards.map((entity, idx) => {
             const sample =
               activeListings.find((l) => l.entitySlug === entity.slug) ??
-              activeListings[idx % activeListings.length];
+              activeListings[idx % Math.max(1, activeListings.length)];
             return (
               <Link
                 key={entity.slug}
@@ -227,7 +233,9 @@ export default function HomePage() {
               >
                 <div className="w-20 h-20 overflow-hidden rounded-xl bg-white p-1 shadow-sm group-hover:scale-[1.03] transition">
                   <div className="w-full h-full overflow-hidden rounded-lg">
-                    <AmuletVisual media={sample.media[0]} aspectClass="aspect-square" compact hideText />
+                    {sample ? (
+                      <AmuletVisual media={sample.media[0]} aspectClass="aspect-square" compact hideText />
+                    ) : null}
                   </div>
                 </div>
                 <span className="mt-3 text-[14.5px] font-bold text-ink group-hover:text-cerulean transition">
@@ -302,7 +310,7 @@ export default function HomePage() {
             <ListingCard
               key={listing.id}
               listing={listing}
-              seller={getSellerById(listing.sellerId)}
+              seller={getSeller(listing.sellerId)}
             />
           ))}
         </div>
@@ -326,7 +334,7 @@ export default function HomePage() {
             <ListingCard
               key={listing.id}
               listing={listing}
-              seller={getSellerById(listing.sellerId)}
+              seller={getSeller(listing.sellerId)}
             />
           ))}
         </div>

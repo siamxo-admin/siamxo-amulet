@@ -9,14 +9,12 @@ import {
   Phone,
   Star,
 } from "lucide-react";
-import { MOCK_LISTINGS, MOCK_SELLERS } from "@/data/mock-listings";
 import { MOCK_REVIEWS } from "@/data/mock-trust";
+import { fetchShopBySlugWithFallback } from "@/lib/supabase/data";
 import { buildLineUrl } from "@/lib/format";
 import { ListingCard } from "@/components/ListingCard";
 
-export function generateStaticParams() {
-  return MOCK_SELLERS.map((s) => ({ slug: s.shopSlug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -24,12 +22,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const seller = MOCK_SELLERS.find((s) => s.shopSlug === slug);
-  if (!seller) return {};
+  const data = await fetchShopBySlugWithFallback(slug);
+  if (!data) return {};
+  const { seller } = data;
 
   return {
     title: `ร้าน${seller.displayName} (${seller.province})`,
-    description: seller.bio,
+    description: seller.bio || `รวมประกาศพระเครื่องจากร้าน ${seller.displayName} บน SiamXO`,
     alternates: { canonical: `/shop/${seller.shopSlug}` },
   };
 }
@@ -40,10 +39,10 @@ export default async function ShopStorefrontPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const seller = MOCK_SELLERS.find((s) => s.shopSlug === slug);
-  if (!seller) notFound();
+  const data = await fetchShopBySlugWithFallback(slug);
+  if (!data) notFound();
 
-  const shopListings = MOCK_LISTINGS.filter((l) => l.sellerId === seller.id);
+  const { seller, listings: shopListings } = data;
   const activeListings = shopListings.filter((l) => l.status === "active");
   const soldListings = shopListings.filter((l) => l.status === "sold");
   const reviews = MOCK_REVIEWS.filter((r) => r.sellerId === seller.id);
