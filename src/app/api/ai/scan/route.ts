@@ -1,29 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
 import { analyzeCollectibleWithAi } from "@/lib/ai-scan";
 
+const MAX_FILES = 4;
+const MAX_BYTES_PER_FILE = 6 * 1024 * 1024;
+
 export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") ?? "";
     let hintText = "";
     let fileName = "";
-    let imageBase64: string | undefined;
-    let imageMimeType: string | undefined;
+    const images: { base64: string; mimeType: string }[] = [];
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       hintText = String(formData.get("hint") ?? "");
-      const file = formData.get("image");
-      if (file instanceof File && file.size > 0) {
-        if (file.size > 6 * 1024 * 1024) {
+
+      const multiFiles = formData.getAll("images");
+      const singleFile = formData.get("image");
+      const allEntries = multiFiles.length > 0 ? multiFiles : singleFile ? [singleFile] : [];
+      const files = allEntries.filter((f): f is File => f instanceof File && f.size > 0).slice(0, MAX_FILES);
+
+      for (const file of files) {
+        if (file.size > MAX_BYTES_PER_FILE) {
           return NextResponse.json(
-            { error: "ไฟล์รูปใหญ่เกินไป (รองรับสูงสุด 6 MB)" },
+            { error: `ไฟล์ ${file.name} ใหญ่เกินไป (รองรับสูงสุด 6 MB/รูป)` },
             { status: 400 }
           );
         }
-        fileName = file.name;
-        imageMimeType = file.type || "image/jpeg";
+        if (!fileName) fileName = file.name;
         const buf = Buffer.from(await file.arrayBuffer());
-        imageBase64 = buf.toString("base64");
+        images.push({
+          base64: buf.toString("base64"),
+          mimeType: file.type || "image/jpeg",
+        });
       }
     } else {
       const body = await req.json().catch(() => ({}));
@@ -32,8 +41,7 @@ export async function POST(req: NextRequest) {
     }
 
     const result = await analyzeCollectibleWithAi({
-      imageBase64,
-      imageMimeType,
+      images,
       hintText,
       fileName,
     });

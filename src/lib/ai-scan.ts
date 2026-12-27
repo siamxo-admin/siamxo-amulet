@@ -4,6 +4,7 @@ import { normalizeThaiQuery } from "@/lib/format";
 import type { AiScanResult } from "@/types/collectible";
 
 export async function analyzeCollectibleWithAi(input: {
+  images?: { base64: string; mimeType: string }[];
   imageBase64?: string;
   imageMimeType?: string;
   hintText?: string;
@@ -12,7 +13,14 @@ export async function analyzeCollectibleWithAi(input: {
   const vertical = getActiveVertical();
   const apiKey = process.env.GEMINI_API_KEY;
 
-  if (apiKey && input.imageBase64) {
+  const normalizedImages =
+    input.images && input.images.length > 0
+      ? input.images
+      : input.imageBase64
+      ? [{ base64: input.imageBase64, mimeType: input.imageMimeType || "image/jpeg" }]
+      : [];
+
+  if (apiKey && normalizedImages.length > 0) {
     try {
       const ai = new GoogleGenAI({ apiKey });
       const entityList = vertical.entities
@@ -29,6 +37,7 @@ export async function analyzeCollectibleWithAi(input: {
               {
                 text: `${vertical.aiSystemPrompt}
 หมวดหมู่ที่มีในระบบ: ${entityList}
+จำนวนรูปที่ผู้ใช้ส่งมา: ${normalizedImages.length} รูป (อาจรวมด้านหน้า ด้านหลัง ขอบตัด ใต้ฐาน กล่องเดิม หรือบัตรรับรอง — ให้สังเกตรวมทุกภาพ!)
 คำใบ้จากผู้ใช้: ${input.hintText || "ไม่มี"}
 
 กฎสำคัญที่สุด (ต้องทำตามอย่างเคร่งครัด):
@@ -39,20 +48,20 @@ export async function analyzeCollectibleWithAi(input: {
    - พระบูชา → "phra-bucha"
    - เครื่องราง (ตะกรุด, เบี้ยแก้, มีดหมอ, เสือ, ท้าวเวสสุวรรณ) → "kruang-rang"
 2. **ห้ามเดาหรือฟันธงปี พ.ศ. แบบลอยๆ เด็ดขาด:**
-   - ใส่ค่า yearBe เป็นตัวเลขปี พ.ศ. **เฉพาะเมื่อเห็นตัวเลขปี พ.ศ. พิมพ์ชัดเจนอยู่บนเหรียญ/พระ/กล่องเท่านั้น**
-   - ถ้าไม่เห็นตัวเลขปี พ.ศ. ชัดเจนในภาพ → ให้คืน yearBe = 0 และ yearLabel = "ไม่ระบุ / รอตรวจสอบจากกล่องเดิมหรือใบรายการจัดสร้าง"
+   - ใส่ค่า yearBe เป็นตัวเลขปี พ.ศ. **เฉพาะเมื่อเห็นตัวเลขปี พ.ศ. พิมพ์ชัดเจนอยู่บนเหรียญ/พระ/กล่อง/บัตรรับรองเท่านั้น**
+   - ถ้าไม่เห็นตัวเลขปี พ.ศ. ชัดเจนในภาพใดเลย → ให้คืน yearBe = 0 และ yearLabel = "ไม่ระบุ / รอตรวจสอบจากกล่องเดิมหรือใบรายการจัดสร้าง"
 3. **อ่านโค้ดและเลขรันอย่างละเอียด (จุดที่คนเล่นพระดูอันดับแรก):**
-   - ส่องหาเลขโค้ดไทย/อารบิก (เช่น ๑๖, ๙๙, 128), โค้ดตอก/อักษรย่อ (เช่น ก.ง, นะ, ฆ), สัญลักษณ์โค้ด (เช่น โค้ดรัศมี, ดอกจัน, ใบโพธิ์), ตะกรุด, และสีลงยา/ขอบรุ้งที่เห็นจริง
+   - ส่องหาเลขโค้ดไทย/อารบิก (เช่น ๑๖, ๙๙, 128), โค้ดตอก/อักษรย่อ (เช่น ก.ง, นะ, ฆ), สัญลักษณ์โค้ด (เช่น โค้ดรัศมี, ดอกจัน, ใบโพธิ์), ตะกรุด, และสีลงยา/ขอบรุ้งที่เห็นจริงจากทุกภาพ
    - ใส่ไว้ใน visibleCodes เป็นรายการสั้นๆ ชัดๆ และอธิบายตำแหน่งที่พบใน keyObservations
 4. **ห้ามประเมินหรือตั้งราคากลางเอง**
 5. ระบุ monkName (เช่น "หลวงปู่อิ่ม ปัญญาวุโธ") แยกออกมาชัดเจนถ้ามองเห็น`,
               },
-              {
+              ...normalizedImages.map((img) => ({
                 inlineData: {
-                  mimeType: input.imageMimeType || "image/jpeg",
-                  data: input.imageBase64,
+                  mimeType: img.mimeType,
+                  data: img.base64,
                 },
-              },
+              })),
             ],
           },
         ],

@@ -9,18 +9,28 @@ import {
   Camera,
   CheckCircle2,
   Loader2,
+  Plus,
   ShieldAlert,
   Sparkles,
   Upload,
+  X,
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
 import type { AiScanResult } from "@/types/collectible";
 import { ListingCard } from "@/components/ListingCard";
 
+const MAX_PHOTOS = 4;
+const PHOTO_LABELS = ["ด้านหน้า", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
+
+interface SelectedPhoto {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
 export default function AiScanPage() {
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [hint, setHint] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,19 +38,37 @@ export default function AiScanPage() {
   const [alertContact, setAlertContact] = useState("");
   const [alertSaved, setAlertSaved] = useState(false);
 
-  function handleFileChange(nextFile: File | null) {
-    setFile(nextFile);
+  function addFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    setError(null);
     setResult(null);
     setAlertSaved(false);
-    setError(null);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setPreviewUrl(nextFile ? URL.createObjectURL(nextFile) : null);
+    const incoming = Array.from(fileList);
+    setPhotos((prev) => {
+      const remaining = MAX_PHOTOS - prev.length;
+      if (remaining <= 0) return prev;
+      const added = incoming.slice(0, remaining).map((file) => ({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        previewUrl: URL.createObjectURL(file),
+      }));
+      return [...prev, ...added];
+    });
+  }
+
+  function removePhoto(id: string) {
+    setPhotos((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((p) => p.id !== id);
+    });
+    setResult(null);
   }
 
   async function handleScan(e: React.FormEvent) {
     e.preventDefault();
-    if (!file && !hint.trim()) {
-      setError("กรุณาอัปโหลดรูปพระ หรือพิมพ์คำใบ้สั้นๆ อย่างน้อย 1 อย่าง");
+    if (photos.length === 0 && !hint.trim()) {
+      setError("กรุณาอัปโหลดรูปพระอย่างน้อย 1 รูป หรือพิมพ์คำใบ้สั้นๆ");
       return;
     }
 
@@ -49,7 +77,9 @@ export default function AiScanPage() {
     setAlertSaved(false);
     try {
       const formData = new FormData();
-      if (file) formData.append("image", file);
+      for (const p of photos) {
+        formData.append("images", p.file);
+      }
       formData.append("hint", hint);
 
       const res = await fetch("/api/ai/scan", {
@@ -125,31 +155,98 @@ export default function AiScanPage() {
           onSubmit={handleScan}
           className="lg:sticky lg:top-28 rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4"
         >
-          <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-6 text-center transition hover:border-[#141413] cursor-pointer">
-            {previewUrl ? (
-              <img
-                src={previewUrl}
-                alt="ตัวอย่างรูปพระที่อัปโหลด"
-                className="max-h-72 w-full rounded-lg object-contain mb-3"
-              />
-            ) : (
+          {photos.length === 0 ? (
+            <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-8 text-center transition hover:border-[#141413] cursor-pointer">
               <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#F0F0EC] text-[#141413] mb-3">
                 <Camera className="h-7 w-7" />
               </div>
-            )}
-            <span className="text-[15.5px] font-semibold text-[#141413]">
-              {file ? file.name : "คลิกเลือกรูปพระ หรือถ่ายจากมือถือ"}
-            </span>
-            <span className="mt-1 text-[13.5px] text-[#555550]">
-              รองรับ JPG, PNG, WebP (สูงสุด 6 MB)
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-            />
-          </label>
+              <span className="text-[15.5px] font-semibold text-[#141413]">
+                เลือกรูปพระ (ใส่ได้สูงสุด {MAX_PHOTOS} รูปพร้อมกัน)
+              </span>
+              <span className="mt-1 text-[13.5px] text-[#555550]">
+                แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิมหรือบัตรรับรอง
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  addFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          ) : (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-[13.5px]">
+                <span className="font-semibold text-[#141413]">
+                  รูปที่เลือก ({photos.length}/{MAX_PHOTOS})
+                </span>
+                {photos.length < MAX_PHOTOS ? (
+                  <label className="inline-flex items-center gap-1 font-medium text-[#D4472C] hover:underline cursor-pointer">
+                    <Plus className="h-4 w-4" />
+                    เพิ่มรูป
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        addFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {photos.map((photo, idx) => (
+                  <div
+                    key={photo.id}
+                    className="relative overflow-hidden rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] aspect-square"
+                  >
+                    <img
+                      src={photo.previewUrl}
+                      alt={photo.file.name}
+                      className="h-full w-full object-contain p-1"
+                    />
+                    <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white">
+                      {PHOTO_LABELS[idx] ?? `รูป ${idx + 1}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(photo.id)}
+                      aria-label="ลบรูป"
+                      className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 border border-[#E5E5E0] text-[#444440] hover:text-red-600 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+
+                {photos.length < MAX_PHOTOS ? (
+                  <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] aspect-square text-center hover:border-[#141413] transition cursor-pointer">
+                    <Plus className="h-6 w-6 text-[#666662]" />
+                    <span className="mt-1 text-[13px] font-medium text-[#4B4B47]">
+                      เพิ่ม{PHOTO_LABELS[photos.length] ?? "รูป"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        addFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                ) : null}
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="mb-1.5 block text-[14.5px] font-semibold text-[#2E2E2B]">
