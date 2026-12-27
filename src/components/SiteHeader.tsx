@@ -6,10 +6,13 @@ import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   ChevronDown,
+  LayoutDashboard,
   LayoutGrid,
+  LogOut,
   Menu,
   Plus,
   Search,
+  Settings,
   ShieldCheck,
   User,
   X,
@@ -27,14 +30,21 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   const [query, setQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const catRef = useRef<HTMLDivElement>(null);
-  const [userName, setUserName] = useState<string | null>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const [sessionUser, setSessionUser] = useState<{
+    displayName: string;
+    avatarUrl?: string;
+    shopSlug?: string;
+  } | null>(null);
 
   useEffect(() => {
     setCatOpen(false);
+    setProfileOpen(false);
     fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((data) => setUserName(data.user?.displayName ?? null))
+      .then((data) => setSessionUser(data.user ?? null))
       .catch(() => {});
   }, [pathname]);
 
@@ -43,10 +53,22 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
       if (catRef.current && !catRef.current.contains(e.target as Node)) {
         setCatOpen(false);
       }
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
     }
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
+
+  async function handleLogout() {
+    setProfileOpen(false);
+    setMobileMenuOpen(false);
+    await fetch("/api/auth/logout", { method: "POST" });
+    setSessionUser(null);
+    router.push("/");
+    router.refresh();
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -183,13 +205,81 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           >
             <ShieldCheck className="h-[18px] w-[18px]" />
           </Link>
-          <Link
-            href={userName ? "/dashboard" : "/login"}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-3 text-[13.5px] font-medium text-ink hover:bg-[#EAEAE6] transition max-w-[136px]"
-          >
-            <User className="h-4 w-4 text-[#555550] shrink-0" />
-            <span className="truncate">{userName || "เข้าสู่ระบบ"}</span>
-          </Link>
+          {sessionUser ? (
+            <div ref={profileRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileOpen((v) => !v)}
+                className={`inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-3 text-[13.5px] font-medium transition cursor-pointer max-w-[172px] ${
+                  profileOpen || pathname.startsWith("/dashboard")
+                    ? "bg-cerulean-soft text-cerulean"
+                    : "bg-[#F3F3F0] text-ink hover:bg-[#EAEAE6]"
+                }`}
+              >
+                {sessionUser.avatarUrl ? (
+                  <img
+                    src={sessionUser.avatarUrl}
+                    alt={sessionUser.displayName}
+                    className="h-7 w-7 rounded-full object-cover ring-1 ring-black/10 shrink-0"
+                  />
+                ) : (
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-[12px] font-bold text-white shrink-0">
+                    {sessionUser.displayName.slice(0, 1)}
+                  </span>
+                )}
+                <span className="truncate">{sessionUser.displayName}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 shrink-0 transition-transform ${profileOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {profileOpen ? (
+                <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl bg-white p-1.5 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06]">
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setProfileOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                      pathname === "/dashboard"
+                        ? "bg-cerulean-soft text-cerulean font-semibold"
+                        : "text-ink hover:bg-[#F5F5F3]"
+                    }`}
+                  >
+                    <LayoutDashboard className="h-4 w-4 text-cerulean" />
+                    บัญชีและร้านของฉัน
+                  </Link>
+                  <Link
+                    href="/dashboard/settings"
+                    onClick={() => setProfileOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                      pathname === "/dashboard/settings"
+                        ? "bg-cerulean-soft text-cerulean font-semibold"
+                        : "text-ink hover:bg-[#F5F5F3]"
+                    }`}
+                  >
+                    <Settings className="h-4 w-4 text-[#666662]" />
+                    ตั้งค่าข้อมูลผู้ขาย
+                  </Link>
+                  <div className="my-1 border-t border-black/[0.06]" />
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-medium text-[#555550] hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    ออกจากระบบ
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-3.5 text-[13.5px] font-medium text-ink hover:bg-[#EAEAE6] transition"
+            >
+              <User className="h-4 w-4 text-[#555550] shrink-0" />
+              <span>เข้าสู่ระบบ</span>
+            </Link>
+          )}
           <Link
             href="/sell"
             className="ml-1 inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
@@ -261,13 +351,46 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           <Link href="/sell" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-brand hover:bg-brand-soft">
             ลงประกาศขายฟรี
           </Link>
-          <Link
-            href={userName ? "/dashboard" : "/login"}
-            onClick={() => setMobileMenuOpen(false)}
-            className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3] border-t border-black/[0.06] mt-1 pt-3"
-          >
-            {userName ? `บัญชีของฉัน (${userName})` : "เข้าสู่ระบบ / สมัครด้วย LINE"}
-          </Link>
+          {sessionUser ? (
+            <div className="border-t border-black/[0.06] mt-1 pt-2 flex flex-col gap-0.5">
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]"
+              >
+                {sessionUser.avatarUrl ? (
+                  <img
+                    src={sessionUser.avatarUrl}
+                    alt={sessionUser.displayName}
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
+                ) : null}
+                <span>บัญชีและร้านของฉัน ({sessionUser.displayName})</span>
+              </Link>
+              <Link
+                href="/dashboard/settings"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]"
+              >
+                ตั้งค่าข้อมูลผู้ขาย
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-xl px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+              >
+                ออกจากระบบ
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3] border-t border-black/[0.06] mt-1 pt-3"
+            >
+              เข้าสู่ระบบ / สมัครด้วย LINE
+            </Link>
+          )}
         </div>
       ) : null}
     </header>

@@ -4,9 +4,8 @@ import {
   ArrowRight,
   BadgeCheck,
   Camera,
-  Package,
+  ExternalLink,
   Phone,
-  Plus,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -17,7 +16,6 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
 import { fetchSellerListings } from "@/lib/supabase/data";
-import { LogoutButton } from "@/components/LogoutButton";
 import { DashboardListingsManager } from "@/components/DashboardListingsManager";
 
 export const dynamic = "force-dynamic";
@@ -77,14 +75,7 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/sell"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
-            >
-              <Plus className="h-4 w-4" />
-              ลงประกาศใหม่
-            </Link>
+          <div className="flex items-center gap-2 self-end sm:self-center">
             <Link
               href="/dashboard/settings"
               title="ตั้งค่าข้อมูลผู้ขาย"
@@ -93,7 +84,6 @@ export default async function DashboardPage() {
             >
               <Settings className="h-[18px] w-[18px]" />
             </Link>
-            <LogoutButton />
           </div>
         </div>
 
@@ -123,32 +113,10 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Distinct Clickable Action Buttons */}
+      {/* Distinct Clickable Action Buttons (no duplicate Sell buttons!) */}
       <section className="space-y-3">
         <h2 className="text-[14px] font-bold text-[#555550]">เมนูด่วน</h2>
         <div className={`grid gap-3.5 ${isAdmin ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-          <Link
-            href="/sell"
-            className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-brand/15 hover:ring-brand/40"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm">
-                <Package className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold text-ink group-hover:text-brand transition">
-                  ลงขายพระเครื่อง
-                </div>
-                <p className="text-[12.5px] text-[#666662] truncate">
-                  ลงฟรีพร้อมแต่งรูปและช่วยร่างคำบรรยาย
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand group-hover:bg-brand group-hover:text-white transition">
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
-
           <Link
             href="/scan"
             className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-cerulean/15 hover:ring-cerulean/40"
@@ -167,6 +135,28 @@ export default async function DashboardPage() {
               </div>
             </div>
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cerulean-soft text-cerulean group-hover:bg-cerulean group-hover:text-white transition">
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </Link>
+
+          <Link
+            href={`/shop/${session.shopSlug || "my-shop"}`}
+            className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-black/[0.06] hover:ring-ink/30"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ink text-white shadow-sm">
+                <ExternalLink className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[15px] font-bold text-ink transition">
+                  ดูหน้าร้านสาธารณะ
+                </div>
+                <p className="text-[12.5px] text-[#666662] truncate">
+                  /shop/{session.shopSlug || "my-shop"}
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-ink group-hover:text-white transition">
               <ArrowRight className="h-4 w-4" />
             </span>
           </Link>
