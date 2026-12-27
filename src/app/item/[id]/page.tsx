@@ -211,13 +211,12 @@ export default async function ListingDetailPage({
                     const b = getBlessingById(id);
                     if (!b) return null;
                     return (
-                      <Link
+                      <span
                         key={id}
-                        href="/match"
-                        className="rounded-full bg-brand-soft px-3 py-1 text-[12.5px] font-semibold text-brand hover:bg-brand hover:text-white transition"
+                        className="rounded-full bg-brand-soft px-3 py-1 text-[12.5px] font-semibold text-brand"
                       >
                         {b.label}
-                      </Link>
+                      </span>
                     );
                   }
                 )}

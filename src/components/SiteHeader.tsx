@@ -225,16 +225,6 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             สแกนพระ
           </Link>
           <Link
-            href="/match"
-            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
-              pathname === "/match"
-                ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
-            }`}
-          >
-            พระมงคลวันเกิด
-          </Link>
-          <Link
             href="/knowledge"
             className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
               pathname.startsWith("/knowledge")
@@ -387,9 +377,6 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </Link>
           <Link href="/scan" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-cerulean hover:bg-cerulean-soft">
             สแกนรูปเช็กรุ่น (ฟรี)
-          </Link>
-          <Link href="/match" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            เช็กพระมงคลประจำวันเกิด &amp; ราศี
           </Link>
           <Link href="/knowledge" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
             บทความ & คู่มือ

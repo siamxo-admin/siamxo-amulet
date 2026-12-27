@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
-  CalendarHeart,
   Camera,
   ChevronRight,
   ShieldCheck,
@@ -232,15 +231,15 @@ export default async function HomePage() {
             <div className="text-[12px] text-[#666662]">แยกสถาบัน เนื้อ กรอบ ปี</div>
           </div>
         </div>
-        <Link href="/match" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-brand-soft group-hover:text-brand transition">
-            <CalendarHeart className="h-5 w-5" />
+        <Link href="/scan" className="group flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-cerulean-soft group-hover:text-cerulean transition">
+            <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-[14px] font-bold text-ink group-hover:text-brand transition">
-              พระมงคลวันเกิด
+            <div className="text-[14px] font-bold text-ink group-hover:text-cerulean transition">
+              AI สแกนรุ่นฟรี
             </div>
-            <div className="text-[12px] text-[#666662]">เช็กตามราศีและนักษัตร</div>
+            <div className="text-[12px] text-[#666662]">ช่วยดูชื่อรุ่นและจุดสังเกต</div>
           </div>
         </Link>
       </section>
