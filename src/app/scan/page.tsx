@@ -150,10 +150,10 @@ export default function AiScanPage() {
 
       {/* 2-Column Side-by-Side Workspace (Desktop) */}
       <div className="grid gap-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
-        {/* LEFT COLUMN: Sticky Upload Form + Photo */}
+        {/* LEFT COLUMN: Compact Upload Form + Photo (never clips button on any screen) */}
         <form
           onSubmit={handleScan}
-          className="lg:sticky lg:top-28 rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4"
+          className="lg:sticky lg:top-28 lg:self-start rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-3.5"
         >
           {photos.length === 0 ? (
             <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-8 text-center transition hover:border-[#141413] cursor-pointer">
@@ -205,7 +205,7 @@ export default function AiScanPage() {
                 {photos.map((photo, idx) => (
                   <div
                     key={photo.id}
-                    className="relative overflow-hidden rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] aspect-square"
+                    className="relative overflow-hidden rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] h-36"
                   >
                     <img
                       src={photo.previewUrl}
@@ -225,26 +225,24 @@ export default function AiScanPage() {
                     </button>
                   </div>
                 ))}
-
-                {photos.length < MAX_PHOTOS ? (
-                  <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] aspect-square text-center hover:border-[#141413] transition cursor-pointer">
-                    <Plus className="h-6 w-6 text-[#666662]" />
-                    <span className="mt-1 text-[13px] font-medium text-[#4B4B47]">
-                      เพิ่ม{PHOTO_LABELS[photos.length] ?? "รูป"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      onChange={(e) => {
-                        addFiles(e.target.files);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                ) : null}
               </div>
+
+              {photos.length < MAX_PHOTOS ? (
+                <label className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] text-[13.5px] font-medium text-[#4B4B47] hover:border-[#141413] hover:text-[#141413] transition cursor-pointer">
+                  <Plus className="h-4 w-4" />
+                  <span>เพิ่มรูป{PHOTO_LABELS[photos.length] ? ` (${PHOTO_LABELS[photos.length]})` : ""}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      addFiles(e.target.files);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              ) : null}
             </div>
           )}
 
@@ -304,7 +302,7 @@ export default function AiScanPage() {
             )}
           </button>
 
-          <div className="flex items-start gap-2.5 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3.5 text-[13.5px] leading-relaxed text-[#4B4B47]">
+          <div className="flex items-start gap-2 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3 text-[13px] leading-relaxed text-[#4B4B47]">
             <ShieldAlert className="h-4 w-4 text-[#D4472C] shrink-0 mt-0.5" />
             <p>{amuletVerticalConfig.aiScanDisclaimer}</p>
           </div>
