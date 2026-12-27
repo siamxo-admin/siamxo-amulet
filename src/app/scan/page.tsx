@@ -179,11 +179,11 @@ export default function AiScanPage() {
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-5">
       {/* Header */}
-      <div className="border-b border-[#E5E5E0] pb-4 space-y-1">
-        <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[#141413]">
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink">
           สแกนรูปพระเครื่องด้วย AI (ฟรี)
         </h1>
-        <p className="text-[15.5px] sm:text-base text-[#4B4B47]">
+        <p className="text-[15px] sm:text-[15.5px] text-[#555550]">
           อัปโหลดรูปเพื่อดูข้อมูลรุ่น วัด ปี เนื้อ และจุดสังเกตเบื้องต้น เทียบข้างรูปพระได้ทันที
         </p>
       </div>
@@ -193,7 +193,7 @@ export default function AiScanPage() {
         {/* LEFT COLUMN: Compact Upload Form + Photo (never clips button on any screen) */}
         <form
           onSubmit={handleScan}
-          className="lg:sticky lg:top-28 lg:self-start rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-3.5"
+          className="lg:sticky lg:top-20 lg:self-start card-float p-5 space-y-3.5"
         >
           {photos.length === 0 ? (
             <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-8 text-center transition hover:border-[#141413] cursor-pointer">
@@ -358,20 +358,20 @@ export default function AiScanPage() {
         {/* RIGHT COLUMN: Live AI Results (Visible Right Beside Photo!) */}
         <div className="min-w-0 space-y-6">
           {!result && !loading ? (
-            <div className="rounded-xl border border-[#E5E5E0] bg-[#FAFAFA] p-6 sm:p-8 space-y-4">
-              <h2 className="text-xl font-semibold text-[#141413]">
+            <div className="card-float p-6 sm:p-8 space-y-4">
+              <h2 className="text-xl font-bold text-ink">
                 สิ่งที่จะแสดงหลังจากกดวิเคราะห์
               </h2>
               <div className="grid gap-3 sm:grid-cols-2 text-[15px] text-[#3B3B37]">
-                <div className="rounded-lg border border-[#E5E5E0] bg-white p-4">
-                  <div className="font-semibold text-[#141413]">ส่วนที่ 1 · สรุปข้อมูลพระ</div>
-                  <p className="mt-1 text-[14px] text-[#555550] leading-relaxed">
+                <div className="rounded-xl bg-cerulean-soft/75 p-4">
+                  <div className="font-bold text-cerulean-dark">ส่วนที่ 1 · สรุปข้อมูลพระ</div>
+                  <p className="mt-1 text-[14px] text-[#4B4B47] leading-relaxed">
                     ชื่อรุ่นที่คาดว่าใกล้เคียง วัด/สำนัก ปี พ.ศ. เนื้อพระ และจุดสังเกตเบื้องต้น 3–4 ข้อ
                   </p>
                 </div>
-                <div className="rounded-lg border border-[#E5E5E0] bg-white p-4">
-                  <div className="font-semibold text-[#141413]">ส่วนที่ 2 · สินค้าใกล้เคียง</div>
-                  <p className="mt-1 text-[14px] text-[#555550] leading-relaxed">
+                <div className="rounded-xl bg-sage-soft/80 p-4">
+                  <div className="font-bold text-sage-dark">ส่วนที่ 2 · สินค้าใกล้เคียง</div>
+                  <p className="mt-1 text-[14px] text-[#4B4B47] leading-relaxed">
                     ดึงรายการพระที่เปิดเช่าอยู่จริงบน SiamXO มาให้เทียบดู (ไม่ปั้นราคากลางเอง)
                   </p>
                 </div>
@@ -398,8 +398,8 @@ export default function AiScanPage() {
           {result ? (
             <>
               {/* SECTION 1: Identification Summary */}
-              <section className="rounded-xl border border-cerulean-line bg-white p-5 sm:p-7 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-cerulean-line/70 pb-4">
+              <section className="card-float p-5 sm:p-7 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-black/[0.06] pb-4">
                   <div>
                     <p className="text-[13px] font-semibold text-cerulean">
                       ส่วนที่ 1 · สรุปข้อมูลเบื้องต้น
@@ -408,14 +408,14 @@ export default function AiScanPage() {
                       {result.suggestedTitle}
                     </h2>
                   </div>
-                  <span className="rounded-md bg-cerulean px-3 py-1 text-[13px] font-semibold text-white">
+                  <span className="rounded-full bg-cerulean px-3.5 py-1 text-[12.5px] font-semibold text-white">
                     {result.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต MVP"}
                   </span>
                 </div>
 
-                {/* Big, Clear Fact Grid */}
+                {/* Big, Clear Soft Fact Grid (no harsh nested borders!) */}
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                  <div className="rounded-xl bg-cerulean-soft/75 px-4 py-3.5">
                     <dt className="text-[13px] font-medium text-cerulean-dark">หมวด / เกจิที่ใกล้เคียง</dt>
                     <dd className="mt-0.5 text-[17px] font-bold text-ink">
                       <Link
@@ -426,13 +426,13 @@ export default function AiScanPage() {
                       </Link>
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                  <div className="rounded-xl bg-cerulean-soft/75 px-4 py-3.5">
                     <dt className="text-[13px] font-medium text-cerulean-dark">วัด / สำนัก</dt>
                     <dd className="mt-0.5 text-[17px] font-bold text-ink">
                       {String(result.extractedAttributes.temple || "ตรวจสอบจากองค์จริง")}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                  <div className="rounded-xl bg-cerulean-soft/75 px-4 py-3.5">
                     <dt className="text-[13px] font-medium text-cerulean-dark">ปี พ.ศ.</dt>
                     <dd className="mt-0.5 text-[16px] font-bold tabular-nums text-ink">
                       {result.yearLabel ||
@@ -441,7 +441,7 @@ export default function AiScanPage() {
                           : "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม")}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                  <div className="rounded-xl bg-cerulean-soft/75 px-4 py-3.5">
                     <dt className="text-[13px] font-medium text-cerulean-dark">เนื้อพระ</dt>
                     <dd className="mt-0.5 text-[17px] font-bold text-ink">
                       {String(result.extractedAttributes.material || "ตรวจสอบจากองค์จริง")}

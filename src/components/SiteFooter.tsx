@@ -10,7 +10,7 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
   const popular = vertical.entities.filter((e) => e.popular);
 
   return (
-    <footer className="mt-16 border-t-2 border-t-cerulean/25 bg-cerulean-soft/40">
+    <footer className="mt-14 border-t border-black/[0.06] bg-white">
       <div className="mx-auto max-w-[1320px] px-4 py-12 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-4">
           <div className="space-y-3">

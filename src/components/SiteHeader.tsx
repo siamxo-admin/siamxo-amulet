@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Camera, ChevronDown, Menu, Plus, Search, User, X } from "lucide-react";
+import {
+  Camera,
+  ChevronDown,
+  LayoutGrid,
+  Menu,
+  Plus,
+  Search,
+  ShieldCheck,
+  User,
+  X,
+} from "lucide-react";
 import type { VerticalConfig } from "@/types/collectible";
 import { BrandLogo } from "./BrandLogo";
 
@@ -16,16 +26,12 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreRef = useRef<HTMLDivElement>(null);
+  const [catOpen, setCatOpen] = useState(false);
+  const catRef = useRef<HTMLDivElement>(null);
   const [userName, setUserName] = useState<string | null>(null);
 
-  const primaryEntities = vertical.entities.slice(0, 10);
-  const moreEntities = vertical.entities.slice(10);
-  const isMoreActive = moreEntities.some((e) => pathname === `${vertical.routeBase}/${e.slug}`);
-
   useEffect(() => {
-    setMoreOpen(false);
+    setCatOpen(false);
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((data) => setUserName(data.user?.displayName ?? null))
@@ -34,8 +40,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) {
-        setMoreOpen(false);
+      if (catRef.current && !catRef.current.contains(e.target as Node)) {
+        setCatOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutside);
@@ -50,79 +56,143 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-t-[3px] border-t-cerulean border-b border-[#E5E5E0]">
-      {/* Primary Utility Bar */}
-      <div className="mx-auto flex h-14 sm:h-15 max-w-[1320px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-black/[0.06]">
+      {/* Single clean airy Shopio-style header row */}
+      <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6">
         {/* Brand */}
         <Link href="/" className="shrink-0 flex items-center" aria-label="SiamXO หน้าแรก">
           <BrandLogo size="sm" />
         </Link>
 
-        {/* Clean restrained search bar (Mercari / Chrono24 style) */}
-        <form
-          onSubmit={handleSearch}
-          className="hidden md:flex flex-1 max-w-xl items-center h-10 rounded-lg border border-[#DCDCD6] bg-[#F7F7F5] px-3 transition focus-within:border-[#141413] focus-within:bg-white"
-        >
-          <Search className="h-4 w-4 text-[#888882] shrink-0" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อพระ, เกจิ, วัด, ปี พ.ศ. เช่น ลพ.คูณ 36"
-            className="w-full bg-transparent px-2.5 text-[14.5px] text-[#141413] placeholder:text-[#888882] focus:outline-none"
-          />
-          <Link
-            href="/scan"
-            title="ค้นหาด้วยรูปภาพ"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-cerulean hover:bg-cerulean-soft transition shrink-0"
+        {/* Center soft search bar + Categories dropdown */}
+        <div className="hidden md:flex flex-1 max-w-2xl items-center gap-2.5 min-w-0">
+          <form
+            onSubmit={handleSearch}
+            className="flex flex-1 items-center h-10 rounded-full bg-[#F3F3F0] px-4 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-cerulean/25"
           >
-            <Camera className="h-4 w-4" />
-          </Link>
-        </form>
+            <Search className="h-4 w-4 text-[#787872] shrink-0" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ค้นหาชื่อพระ, เกจิ, วัด, ปี พ.ศ. เช่น ลพ.คูณ 36"
+              className="w-full bg-transparent px-2.5 text-[14.5px] text-ink placeholder:text-[#888882] focus:outline-none"
+            />
+            <Link
+              href="/scan"
+              title="สแกนค้นหาด้วยรูปภาพ"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-cerulean hover:bg-cerulean-soft transition shrink-0"
+            >
+              <Camera className="h-4 w-4" />
+            </Link>
+          </form>
 
-        {/* Right nav — calm, flat, readable */}
+          {/* All 16 categories popover — never overflows right edge! */}
+          <div ref={catRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setCatOpen((v) => !v)}
+              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium transition cursor-pointer ${
+                catOpen || pathname.startsWith(`${vertical.routeBase}/`)
+                  ? "bg-cerulean-soft text-cerulean"
+                  : "bg-[#F3F3F0] text-ink hover:bg-[#EAEAE6]"
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4 shrink-0" />
+              <span>หมวดพระ</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${catOpen ? "rotate-180" : ""}`}
+              />
+            </button>
+
+            {catOpen ? (
+              <div className="absolute right-0 top-full z-50 mt-2 w-[420px] rounded-2xl bg-white p-3 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06]">
+                <div className="mb-2 flex items-center justify-between px-2">
+                  <span className="text-[12.5px] font-semibold text-[#666662]">
+                    หมวดพระเครื่องทั้งหมด ({vertical.entities.length})
+                  </span>
+                  <Link
+                    href={vertical.routeBase}
+                    onClick={() => setCatOpen(false)}
+                    className="text-[12.5px] font-semibold text-cerulean hover:underline"
+                  >
+                    ดูทั้งหมด →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-2 gap-1">
+                  {vertical.entities.map((entity) => {
+                    const href = `${vertical.routeBase}/${entity.slug}`;
+                    const active = pathname === href;
+                    return (
+                      <Link
+                        key={entity.slug}
+                        href={href}
+                        onClick={() => setCatOpen(false)}
+                        className={`rounded-xl px-3 py-2 text-[13.5px] transition truncate ${
+                          active
+                            ? "bg-cerulean-soft font-semibold text-cerulean"
+                            : "text-ink hover:bg-[#F5F5F3] hover:text-cerulean"
+                        }`}
+                      >
+                        {entity.nameTh}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Right navigation — clean, restrained, Shopio ergonomics */}
         <nav className="hidden md:flex items-center gap-1 shrink-0">
           <Link
             href={vertical.routeBase}
-            className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
+            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
               pathname === vertical.routeBase
                 ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-cerulean hover:bg-cerulean-soft/60"
+                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
             }`}
           >
             ตลาดพระ
           </Link>
           <Link
             href="/scan"
-            className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
+            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
               pathname === "/scan"
                 ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-cerulean hover:bg-cerulean-soft/60"
+                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
             }`}
           >
-            สแกนรู้จักพระ
+            สแกนพระ
           </Link>
           <Link
             href="/knowledge"
-            className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
+            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
               pathname.startsWith("/knowledge")
                 ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-cerulean hover:bg-cerulean-soft/60"
+                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
             }`}
           >
             บทความ
           </Link>
-          <span className="mx-1.5 h-5 w-px bg-[#E5E5E0]" />
+          <Link
+            href="/report"
+            title="ตรวจสอบรายชื่อร้องเรียน"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#555550] hover:bg-[#F3F3F0] hover:text-cerulean transition"
+          >
+            <ShieldCheck className="h-[18px] w-[18px]" />
+          </Link>
           <Link
             href={userName ? "/dashboard" : "/login"}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14px] font-medium text-[#141413] hover:bg-[#F7F7F5] transition max-w-[140px]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-3 text-[13.5px] font-medium text-ink hover:bg-[#EAEAE6] transition max-w-[136px]"
           >
-            <User className="h-4 w-4 text-[#666662] shrink-0" />
+            <User className="h-4 w-4 text-[#555550] shrink-0" />
             <span className="truncate">{userName || "เข้าสู่ระบบ"}</span>
           </Link>
           <Link
             href="/sell"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#D4472C] px-4 text-[14.5px] font-semibold text-white hover:bg-[#B63920] transition"
+            className="ml-1 inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             ลงขายฟรี
@@ -134,13 +204,13 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           <Link
             href="/scan"
             aria-label="ค้นหาด้วยรูป"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E5E0] text-[#444440]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F3F0] text-cerulean"
           >
             <Camera className="h-4 w-4" />
           </Link>
           <Link
             href="/sell"
-            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#D4472C] px-2.5 text-xs font-semibold text-white"
+            className="inline-flex h-9 items-center gap-1 rounded-full bg-brand px-3 text-xs font-semibold text-white"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
             ลงขาย
@@ -149,126 +219,52 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="เมนู"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E5E0] text-[#444440]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F3F0] text-ink"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
 
-      {/* Desktop Category Sub-Nav (fits cleanly with "หมวดเพิ่มเติม" dropdown — zero clipping!) */}
-      <div className="hidden md:block border-t border-[#F0F0EC] bg-white">
-        <div className="mx-auto flex h-11 max-w-[1320px] items-center justify-between gap-4 px-6 text-[14.5px]">
-          <div className="flex h-full items-center gap-5 lg:gap-6 min-w-0">
-            <Link
-              href={vertical.routeBase}
-              className={`shrink-0 h-full inline-flex items-center border-b-2 transition ${
-                pathname === vertical.routeBase
-                  ? "border-cerulean font-semibold text-cerulean"
-                  : "border-transparent text-[#666662] hover:text-cerulean"
-              }`}
-            >
-              ทั้งหมด
-            </Link>
-            {primaryEntities.map((entity) => {
-              const href = `${vertical.routeBase}/${entity.slug}`;
-              const active = pathname === href;
-              return (
-                <Link
-                  key={entity.slug}
-                  href={href}
-                  className={`shrink-0 h-full inline-flex items-center border-b-2 transition whitespace-nowrap ${
-                    active
-                      ? "border-cerulean font-semibold text-cerulean"
-                      : "border-transparent text-[#666662] hover:text-cerulean"
-                  }`}
-                >
-                  {entity.nameTh}
-                </Link>
-              );
-            })}
-          </div>
-
-          {moreEntities.length > 0 ? (
-            <div ref={moreRef} className="relative h-full shrink-0 flex items-center">
-              <button
-                type="button"
-                onClick={() => setMoreOpen((v) => !v)}
-                className={`h-full inline-flex items-center gap-1 border-b-2 transition whitespace-nowrap cursor-pointer ${
-                  isMoreActive || moreOpen
-                    ? "border-cerulean font-semibold text-cerulean"
-                    : "border-transparent text-[#555550] hover:text-cerulean"
-                }`}
-              >
-                หมวดเพิ่มเติม
-                <ChevronDown
-                  className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-
-              {moreOpen ? (
-                <div className="absolute right-0 top-full z-50 mt-0.5 w-64 rounded-xl border border-[#E5E5E0] bg-white p-1.5 shadow-lg">
-                  {moreEntities.map((entity) => {
-                    const href = `${vertical.routeBase}/${entity.slug}`;
-                    const active = pathname === href;
-                    return (
-                      <Link
-                        key={entity.slug}
-                        href={href}
-                        onClick={() => setMoreOpen(false)}
-                        className={`block rounded-lg px-3 py-2 text-[14px] transition ${
-                          active
-                            ? "bg-cerulean-soft font-semibold text-cerulean"
-                            : "text-[#2E2E2B] hover:bg-cerulean-soft/60 hover:text-cerulean"
-                        }`}
-                      >
-                        {entity.nameTh}
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-
       {/* Mobile search bar */}
-      <div className="md:hidden border-t border-[#F0F0EC] px-4 py-2 bg-white">
+      <div className="md:hidden px-4 pb-2.5 bg-white">
         <form
           onSubmit={handleSearch}
-          className="flex h-9 items-center gap-2 rounded-lg border border-[#DCDCD6] bg-[#F7F7F5] px-3"
+          className="flex h-10 items-center gap-2 rounded-full bg-[#F3F3F0] px-3.5"
         >
-          <Search className="h-3.5 w-3.5 text-[#888882] shrink-0" />
+          <Search className="h-4 w-4 text-[#787872] shrink-0" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อพระ, เกจิ, ปี พ.ศ..."
-            className="w-full bg-transparent text-[13px] text-[#141413] placeholder:text-[#888882] focus:outline-none"
+            className="w-full bg-transparent text-[13.5px] text-ink placeholder:text-[#888882] focus:outline-none"
           />
         </form>
       </div>
 
       {/* Mobile menu drawer */}
       {mobileMenuOpen ? (
-        <div className="md:hidden border-t border-[#E5E5E0] bg-white px-4 py-2.5 flex flex-col gap-0.5 text-[14px]">
-          <Link href={vertical.routeBase} onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2.5 py-2 font-medium text-[#141413] hover:bg-[#F7F7F5]">
+        <div className="md:hidden border-t border-black/[0.06] bg-white px-4 py-3 flex flex-col gap-1 text-[14.5px]">
+          <Link href={vertical.routeBase} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
             ตลาดพระเครื่องทั้งหมด
           </Link>
-          <Link href="/scan" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2.5 py-2 font-medium text-[#D4472C] hover:bg-[#F7F7F5]">
-            เช็กรุ่น & ราคาจากรูป (ฟรี)
+          <Link href="/scan" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-cerulean hover:bg-cerulean-soft">
+            สแกนรูปเช็กรุ่น (ฟรี)
           </Link>
-          <Link href="/knowledge" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2.5 py-2 font-medium text-[#141413] hover:bg-[#F7F7F5]">
-            บทความ & ราคากลาง
+          <Link href="/knowledge" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
+            บทความ & คู่มือ
           </Link>
-          <Link href="/sell" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2.5 py-2 font-medium text-[#141413] hover:bg-[#F7F7F5]">
+          <Link href="/report" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
+            ตรวจสอบรายชื่อร้องเรียน
+          </Link>
+          <Link href="/sell" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-brand hover:bg-brand-soft">
             ลงประกาศขายฟรี
           </Link>
           <Link
             href={userName ? "/dashboard" : "/login"}
             onClick={() => setMobileMenuOpen(false)}
-            className="rounded-md px-2.5 py-2 font-medium text-[#141413] hover:bg-[#F7F7F5] border-t border-[#F0F0EC] mt-1 pt-2.5"
+            className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3] border-t border-black/[0.06] mt-1 pt-3"
           >
             {userName ? `บัญชีของฉัน (${userName})` : "เข้าสู่ระบบ / สมัครด้วย LINE"}
           </Link>

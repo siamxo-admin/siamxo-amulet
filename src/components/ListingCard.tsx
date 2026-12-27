@@ -27,18 +27,21 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
     .join(" · ");
 
   return (
-    <Link href={`/item/${listing.id}`} className="group flex flex-col">
-      {/* Clean unbordered gallery image tile (Chrono24 / Mercari / Airbnb style!) */}
-      <div className="relative overflow-hidden rounded-lg border border-[#ECECE7] bg-[#F7F7F5] transition group-hover:border-[#C8C8C0]">
+    <Link
+      href={`/item/${listing.id}`}
+      className="group card-float card-float-hover flex flex-col p-2.5"
+    >
+      {/* Clean borderless gallery image tile inside soft floating card */}
+      <div className="relative overflow-hidden rounded-xl bg-[#F4F4F1]">
         <AmuletVisual media={listing.media[0]} aspectClass="aspect-square" compact />
 
         {/* Max 1 quiet badge on photo */}
         {isSold ? (
-          <span className="absolute left-2 top-2 rounded bg-[#141413]/85 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-ink/85 px-2.5 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-sm">
             ปิดการขายแล้ว
           </span>
         ) : listing.isFeatured ? (
-          <span className="absolute left-2 top-2 rounded bg-sage-dark px-2 py-0.5 text-[10.5px] font-semibold text-white">
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-sage-dark px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm">
             แนะนำ
           </span>
         ) : null}
@@ -50,22 +53,22 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
       </div>
 
       {/* Clear, readable typographic metadata for all ages */}
-      <div className="flex flex-1 flex-col pt-3">
-        <h3 className="line-clamp-2 text-[15.5px] font-semibold text-[#141413] leading-[1.42] group-hover:text-[#D4472C] transition min-h-[2.85em]">
+      <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
+        <h3 className="line-clamp-2 text-[15px] font-semibold text-ink leading-[1.42] group-hover:text-brand transition min-h-[2.85em]">
           {listing.title}
         </h3>
 
         {metaLine ? (
-          <p className="mt-1 truncate text-[13.5px] text-[#4B4B47]">{metaLine}</p>
+          <p className="mt-1 truncate text-[13px] text-[#555550]">{metaLine}</p>
         ) : null}
 
-        <div className="mt-2 flex items-baseline justify-between gap-2">
-          <span className="text-[12.5px] text-[#666662] shrink-0">
+        <div className="mt-2.5 flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-[#787872] shrink-0">
             {formatRelativeThai(listing.lastBumpedAt)}
           </span>
           <span
             className={`text-[17.5px] font-bold tabular-nums tracking-tight text-right ${
-              isSold ? "text-[#787872] line-through" : "text-[#141413]"
+              isSold ? "text-[#888882] line-through" : "text-ink"
             }`}
           >
             {listing.priceType === "call"
@@ -76,13 +79,13 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
           </span>
         </div>
 
-        <div className="mt-1.5 flex items-center gap-1 text-[13px] text-[#4B4B47] truncate">
+        <div className="mt-2 flex items-center gap-1.5 border-t border-black/[0.05] pt-2 text-[12.5px] text-[#555550] truncate">
           {seller.kycVerified ? (
-            <BadgeCheck className="h-4 w-4 text-cerulean shrink-0" />
+            <BadgeCheck className="h-3.5 w-3.5 text-cerulean shrink-0" />
           ) : null}
-          <span className="truncate">{seller.displayName}</span>
-          <span className="text-[#A8A8A0]">·</span>
-          <span className="shrink-0 text-[#666662]">{listing.province}</span>
+          <span className="truncate font-medium">{seller.displayName}</span>
+          <span className="text-[#C0C0B8]">·</span>
+          <span className="shrink-0 text-[#787872]">{listing.province}</span>
         </div>
       </div>
     </Link>

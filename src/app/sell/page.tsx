@@ -1,29 +1,62 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import QRCode from "qrcode";
 import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   Camera,
   CheckCircle2,
+  Copy,
+  Download,
   Loader2,
+  Package,
   Plus,
   ShieldAlert,
   Sparkles,
+  Star,
+  Tag,
+  Wand2,
   X,
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { consumeScanHandoff } from "@/lib/scan-handoff";
+import { computeImageDHash, findDuplicateHashes } from "@/lib/image-hash";
+import {
+  formatBytes,
+  processImageVersions,
+  type OptimizedImageVersions,
+} from "@/lib/image-optimize";
 import { AdSlot } from "@/components/AdSlot";
+import { SellPhotoEditorModal } from "@/components/SellPhotoEditorModal";
 import type { AiScanResult } from "@/types/collectible";
 
 const MAX_PHOTOS = 4;
-const PHOTO_LABELS = ["ด้านหน้า", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
+const MAX_TAGS = 8;
+const MAX_TAG_LEN = 30;
+const PHOTO_LABELS = ["ด้านหน้า (ปก)", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
+const CONTACT_STORAGE_KEY = "siamxo-seller-contact-v1";
+
+type PriceMode = "fixed" | "call" | "show";
 
 interface SellPhoto {
   id: string;
+  originalFile: File;
   file: File;
   previewUrl: string;
+  editNote?: string;
+  dhash?: string;
+  optimized?: OptimizedImageVersions;
+}
+
+interface AiHints {
+  yearLabel?: string;
+  yearBe?: number;
+  edition?: string;
+  codes: string[];
 }
 
 function matchMaterialOption(raw: string): string {
@@ -59,18 +92,29 @@ function matchCasingOption(raw: string): string {
   return "ไม่เลี่ยม";
 }
 
+function stripGuessedYearFromTitle(raw: string): string {
+  return raw
+    .replace(/\s*ปี\s*(?:พ\.ศ\.\s*)?(?:24|25|๒๔|๒๕)[0-9๐-๙]{2}\s*(?:\([^)]*\))?/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function SellWizardInner() {
   const params = useSearchParams();
   const [photos, setPhotos] = useState<SellPhoto[]>([]);
+  const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [prefilledNotice, setPrefilledNotice] = useState(false);
-  const [aiFilled, setAiFilled] = useState(false);
+  const [aiHints, setAiHints] = useState<AiHints>({ codes: [] });
 
+  // Core listing fields
   const [title, setTitle] = useState(params.get("title") ?? "");
   const [entitySlug, setEntitySlug] = useState(
     params.get("entity") ?? amuletVerticalConfig.entities[0].slug
   );
   const [temple, setTemple] = useState("");
+  const [edition, setEdition] = useState("");
   const [yearBe, setYearBe] = useState("");
   const [material, setMaterial] = useState("เนื้อผง");
   const [materialOther, setMaterialOther] = useState("");
@@ -79,62 +123,136 @@ function SellWizardInner() {
   const [certIssuerOther, setCertIssuerOther] = useState("");
   const [guarantee, setGuarantee] = useState("รับประกันแท้ 30 วัน");
   const [guaranteeOther, setGuaranteeOther] = useState("");
+  const [hasBox, setHasBox] = useState(false);
+  const [stockCode, setStockCode] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
+  const [tagDraft, setTagDraft] = useState("");
+
+  // Price modes
+  const [priceMode, setPriceMode] = useState<PriceMode>("fixed");
   const [price, setPrice] = useState(params.get("price") ?? "");
+
+  // Seller contact (auto-remembered in localStorage)
   const [province, setProvince] = useState("กรุงเทพมหานคร");
   const [lineId, setLineId] = useState("");
   const [phone, setPhone] = useState("");
   const [description, setDescription] = useState("");
+
+  // Confirmation / Save / Success state
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmChecked, setConfirmChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveStep, setSaveStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [generatingCard, setGeneratingCard] = useState(false);
 
+  // Load saved seller contact info on mount
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CONTACT_STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { phone?: string; lineId?: string; province?: string };
+        if (saved.phone) setPhone(saved.phone);
+        if (saved.lineId) setLineId(saved.lineId);
+        if (saved.province) setProvince(saved.province);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Persist contact info quietly for fast bulk posting (e.g. 300 amulets)
+  useEffect(() => {
+    if (!phone && !lineId) return;
+    try {
+      window.localStorage.setItem(
+        CONTACT_STORAGE_KEY,
+        JSON.stringify({ phone, lineId, province })
+      );
+    } catch {
+      // ignore
+    }
+  }, [phone, lineId, province]);
+
+  // Helper: apply safe AI fields ONLY — NEVER auto-fill yearBe, edition, or codes!
   function applyAiResult(data: AiScanResult) {
-    if (data.suggestedTitle) setTitle(data.suggestedTitle);
+    if (data.suggestedTitle) {
+      setTitle(stripGuessedYearFromTitle(data.suggestedTitle));
+    }
     if (data.categoryEntitySlug) setEntitySlug(data.categoryEntitySlug);
     if (data.extractedAttributes.temple) setTemple(String(data.extractedAttributes.temple));
-    if (data.extractedAttributes.yearBe) setYearBe(String(data.extractedAttributes.yearBe));
+
     if (data.extractedAttributes.material) {
       const rawMaterial = String(data.extractedAttributes.material).trim();
       const matched = matchMaterialOption(rawMaterial);
       setMaterial(matched);
-      if (matched === "อื่นๆ" && rawMaterial && rawMaterial !== "อื่นๆ") {
-        setMaterialOther(rawMaterial);
-      } else {
-        setMaterialOther("");
-      }
+      setMaterialOther(matched === "อื่นๆ" && rawMaterial !== "อื่นๆ" ? rawMaterial : "");
     }
     if (data.extractedAttributes.casing) {
       setCasing(matchCasingOption(String(data.extractedAttributes.casing)));
     }
+    if (data.suggestedDescription) {
+      setDescription(data.suggestedDescription);
+    }
 
-    const parts: string[] = [];
-    if (data.suggestedDescription) parts.push(data.suggestedDescription);
-    if (data.visibleCodes && data.visibleCodes.length > 0) {
-      parts.push(`โค้ด/เลขรันที่มองเห็น: ${data.visibleCodes.join(", ")}`);
+    // Store risky fields (year / edition / codes) ONLY as clickable reference hints
+    setAiHints({
+      yearBe: data.extractedAttributes.yearBe
+        ? Number(data.extractedAttributes.yearBe)
+        : undefined,
+      yearLabel: data.yearLabel,
+      edition: data.extractedAttributes.edition
+        ? String(data.extractedAttributes.edition)
+        : undefined,
+      codes: Array.isArray(data.visibleCodes) ? data.visibleCodes : [],
+    });
+  }
+
+  async function enrichPhoto(photoId: string, file: File) {
+    try {
+      const [dhash, optimized] = await Promise.all([
+        computeImageDHash(file).catch(() => ""),
+        processImageVersions(file).catch(() => undefined),
+      ]);
+      setPhotos((prev) =>
+        prev.map((p) => (p.id === photoId ? { ...p, dhash, optimized } : p))
+      );
+    } catch {
+      // ignore enrichment error
     }
-    if (data.keyObservations && data.keyObservations.length > 0) {
-      parts.push(`จุดสังเกตเบื้องต้น:\n- ${data.keyObservations.join("\n- ")}`);
-    }
-    if (parts.length > 0) setDescription(parts.join("\n\n"));
-    setAiFilled(true);
   }
 
   function addFiles(fileList: FileList | File[] | null) {
     if (!fileList) return;
-    const incoming = Array.from(fileList);
+    const incoming = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
     if (incoming.length === 0) return;
+    setPhotoError(null);
+
+    const added: SellPhoto[] = [];
     setPhotos((prev) => {
       const remaining = MAX_PHOTOS - prev.length;
       if (remaining <= 0) return prev;
-      const added = incoming.slice(0, remaining).map((file, idx) => ({
-        id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`,
-        file,
-        previewUrl: URL.createObjectURL(file),
-      }));
+      for (let i = 0; i < Math.min(remaining, incoming.length); i++) {
+        const file = incoming[i];
+        const id = `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`;
+        const entry: SellPhoto = {
+          id,
+          originalFile: file,
+          file,
+          previewUrl: URL.createObjectURL(file),
+        };
+        added.push(entry);
+      }
       return [...prev, ...added];
     });
+
+    // Run dHash + WebP 2-version compression asynchronously per photo
+    setTimeout(() => {
+      for (const item of added) {
+        void enrichPhoto(item.id, item.file);
+      }
+    }, 0);
   }
 
   function removePhoto(id: string) {
@@ -145,7 +263,64 @@ function SellWizardInner() {
     });
   }
 
-  // Hydrate ALL scanned photos & metadata passed from /scan!
+  function setCoverPhoto(id: string) {
+    setPhotos((prev) => {
+      const idx = prev.findIndex((p) => p.id === id);
+      if (idx <= 0) return prev;
+      const next = [...prev];
+      const [item] = next.splice(idx, 1);
+      next.unshift(item);
+      return next;
+    });
+  }
+
+  function movePhoto(id: string, dir: -1 | 1) {
+    setPhotos((prev) => {
+      const idx = prev.findIndex((p) => p.id === id);
+      const targetIdx = idx + dir;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[targetIdx]] = [next[targetIdx], next[idx]];
+      return next;
+    });
+  }
+
+  function handleSaveEditedPhoto(id: string, editedFile: File, note: string) {
+    setPhotos((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        URL.revokeObjectURL(p.previewUrl);
+        return {
+          ...p,
+          file: editedFile,
+          previewUrl: URL.createObjectURL(editedFile),
+          editNote: note,
+        };
+      })
+    );
+    setEditingPhotoId(null);
+    void enrichPhoto(id, editedFile);
+  }
+
+  function handleResetPhoto(id: string) {
+    setPhotos((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        URL.revokeObjectURL(p.previewUrl);
+        return {
+          ...p,
+          file: p.originalFile,
+          previewUrl: URL.createObjectURL(p.originalFile),
+          editNote: undefined,
+        };
+      })
+    );
+    setEditingPhotoId(null);
+    const target = photos.find((p) => p.id === id);
+    if (target) void enrichPhoto(id, target.originalFile);
+  }
+
+  // Hydrate scanned data & photos handed off from /scan
   useEffect(() => {
     const handoff = consumeScanHandoff();
     if (!handoff) return;
@@ -154,11 +329,14 @@ function SellWizardInner() {
       addFiles(handoff.files);
     }
     setPrefilledNotice(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Support Ctrl+V pasting images directly
   useEffect(() => {
     function handlePaste(e: ClipboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
       const items = e.clipboardData?.items;
       if (!items) return;
       const imageFiles: File[] = [];
@@ -174,7 +352,41 @@ function SellWizardInner() {
     }
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const duplicateMatches = useMemo(() => {
+    return findDuplicateHashes(
+      photos.map((p, idx) => ({
+        label: PHOTO_LABELS[idx] ?? `รูป ${idx + 1}`,
+        hash: p.dhash ?? "",
+      }))
+    );
+  }, [photos]);
+
+  const storageStats = useMemo(() => {
+    const done = photos.filter((p) => p.optimized);
+    if (done.length === 0) return null;
+    const orig = done.reduce((acc, p) => acc + (p.optimized?.originalBytes ?? 0), 0);
+    const full = done.reduce((acc, p) => acc + (p.optimized?.fullBlob.size ?? 0), 0);
+    const thumb = done.reduce((acc, p) => acc + (p.optimized?.thumbBlob.size ?? 0), 0);
+    const pct = orig > 0 ? Math.max(0, Math.round(((orig - (full + thumb)) / orig) * 100)) : 0;
+    return { orig, full, thumb, pct, count: done.length };
+  }, [photos]);
+
+  function addTag(raw: string) {
+    const clean = raw.replace(/[,#]+/g, " ").trim().slice(0, MAX_TAG_LEN);
+    if (!clean) return;
+    setTags((prev) => {
+      if (prev.length >= MAX_TAGS || prev.includes(clean)) return prev;
+      return [...prev, clean];
+    });
+    setTagDraft("");
+  }
+
+  function removeTag(tag: string) {
+    setTags((prev) => prev.filter((t) => t !== tag));
+  }
 
   async function runAiAutoFill() {
     setAiLoading(true);
@@ -195,6 +407,12 @@ function SellWizardInner() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (photos.length === 0) {
+      setPhotoError("กรุณาอัปโหลดรูปพระจริงอย่างน้อย 1 รูปก่อนเผยแพร่ครับ");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setPhotoError(null);
     setConfirmChecked(false);
     setConfirmOpen(true);
   }
@@ -204,14 +422,184 @@ function SellWizardInner() {
     setConfirmOpen(false);
     setSaving(true);
     setSaveStep(0);
-    // Smooth minimum save duration (~3.2s) so save steps and sponsor slot render cleanly
-    await new Promise((r) => setTimeout(r, 1100));
+    await new Promise((r) => setTimeout(r, 1000));
     setSaveStep(1);
-    await new Promise((r) => setTimeout(r, 1100));
+    await new Promise((r) => setTimeout(r, 1000));
     setSaveStep(2);
     await new Promise((r) => setTimeout(r, 1000));
     setSaving(false);
     setSubmitted(true);
+  }
+
+  function handlePostAnother() {
+    for (const p of photos) URL.revokeObjectURL(p.previewUrl);
+    setPhotos([]);
+    setTitle("");
+    setEdition("");
+    setYearBe("");
+    setTemple("");
+    setStockCode("");
+    setTags([]);
+    setTagDraft("");
+    setDescription("");
+    setPrice("");
+    setHasBox(false);
+    setAiHints({ codes: [] });
+    setPrefilledNotice(false);
+    setSubmitted(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function handleDownloadPairedShareCard() {
+    setGeneratingCard(true);
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      ctx.fillStyle = "#F5F5F3";
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Top Brand Header
+      ctx.fillStyle = "#171715";
+      ctx.fillRect(0, 0, 1080, 112);
+      ctx.fillStyle = "#D4472C";
+      ctx.beginPath();
+      ctx.roundRect(52, 24, 64, 64, 14);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("XO", 84, 66);
+
+      ctx.textAlign = "left";
+      ctx.font = "800 40px sans-serif";
+      ctx.fillText("Siam", 134, 70);
+      ctx.fillStyle = "#D4472C";
+      ctx.fillText("XO", 232, 70);
+
+      if (stockCode.trim()) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 26px sans-serif";
+        ctx.fillText(`รหัส: ${stockCode.trim()}`, 1028, 66);
+      } else {
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#D6D3D1";
+        ctx.font = "500 22px sans-serif";
+        ctx.fillText("siamxo.com", 1028, 66);
+      }
+
+      // Paired Front & Back photo area
+      const drawPhotoBox = async (photo: SellPhoto | undefined, x: number, w: number, label: string) => {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.roundRect(x, 148, w, 660, 24);
+        ctx.fill();
+        if (photo) {
+          const img = new Image();
+          await new Promise<void>((res) => {
+            img.onload = () => res();
+            img.onerror = () => res();
+            img.src = photo.previewUrl;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(x + 12, 160, w - 24, 636, 16);
+          ctx.clip();
+          const scale = Math.min((w - 24) / img.naturalWidth, 636 / img.naturalHeight);
+          const dw = img.naturalWidth * scale;
+          const dh = img.naturalHeight * scale;
+          ctx.fillStyle = "#F5F5F3";
+          ctx.fillRect(x + 12, 160, w - 24, 636);
+          ctx.drawImage(img, x + 12 + (w - 24 - dw) / 2, 160 + (636 - dh) / 2, dw, dh);
+          ctx.restore();
+        }
+        ctx.fillStyle = "rgba(23,23,21,0.72)";
+        ctx.beginPath();
+        ctx.roundRect(x + 24, 740, 120, 38, 10);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.textAlign = "center";
+        ctx.font = "600 18px sans-serif";
+        ctx.fillText(label, x + 84, 766);
+      };
+
+      if (photos.length >= 2) {
+        await drawPhotoBox(photos[0], 52, 476, "ด้านหน้า");
+        await drawPhotoBox(photos[1], 552, 476, "ด้านหลัง");
+      } else {
+        await drawPhotoBox(photos[0], 52, 976, "รูปพระจริง");
+      }
+
+      // Details card
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.roundRect(52, 840, 976, 456, 28);
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#171715";
+      ctx.font = "700 38px sans-serif";
+      const displayTitle = title.length > 32 ? `${title.slice(0, 32)}…` : title || "พระเครื่อง SiamXO";
+      ctx.fillText(displayTitle, 90, 916);
+
+      ctx.fillStyle = "#555550";
+      ctx.font = "500 26px sans-serif";
+      const line2 = [
+        resolvedMaterial,
+        yearBe ? `ปี ${yearBe}` : "",
+        hasBox ? "กล่องเดิม" : "",
+      ]
+        .filter(Boolean)
+        .join("  •  ");
+      ctx.fillText(line2 || province, 90, 968);
+
+      ctx.fillStyle = "#D4472C";
+      ctx.font = "800 66px sans-serif";
+      const priceText =
+        priceMode === "call"
+          ? "โทรสอบถาม"
+          : priceMode === "show"
+          ? "พระโชว์"
+          : `฿${Number(price || 0).toLocaleString("th-TH")}`;
+      ctx.fillText(priceText, 90, 1068);
+
+      ctx.fillStyle = "#3B3B37";
+      ctx.font = "600 26px sans-serif";
+      ctx.fillText(`ติดต่อ: ${phone || "-"}  |  LINE: ${lineId || "-"}`, 90, 1146);
+      ctx.fillStyle = "#077187";
+      ctx.font = "500 23px sans-serif";
+      ctx.fillText(`${province}  •  สแกน QR ดูรูปชัดบน siamxo.com`, 90, 1196);
+
+      if (tags.length > 0) {
+        ctx.fillStyle = "#666662";
+        ctx.font = "500 21px sans-serif";
+        ctx.fillText(tags.map((t) => `#${t}`).join("  ").slice(0, 48), 90, 1244);
+      }
+
+      const qrDataUrl = await QRCode.toDataURL(`${window.location.origin}/amulet`, {
+        width: 220,
+        margin: 1,
+        color: { dark: "#171715", light: "#FFFFFF" },
+      });
+      const qrImg = new Image();
+      await new Promise<void>((res) => {
+        qrImg.onload = () => res();
+        qrImg.onerror = () => res();
+        qrImg.src = qrDataUrl;
+      });
+      ctx.drawImage(qrImg, 780, 1040, 200, 200);
+
+      const link = document.createElement("a");
+      link.download = `siamxo-${stockCode.trim() || "share"}-card.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } finally {
+      setGeneratingCard(false);
+    }
   }
 
   const materialOptions =
@@ -233,16 +621,25 @@ function SellWizardInner() {
       : certOptions.find((o) => o.value === certIssuer)?.label ?? certIssuer;
   const resolvedGuarantee =
     guarantee === "อื่นๆ" ? guaranteeOther.trim() || "ตามข้อตกลงกับผู้ขาย" : guarantee;
+  const displayPrice =
+    priceMode === "call"
+      ? "โทรสอบถาม"
+      : priceMode === "show"
+      ? "พระโชว์"
+      : `฿${Number(price || 0).toLocaleString("th-TH")}`;
+
+  const editingPhoto = editingPhotoId ? photos.find((p) => p.id === editingPhotoId) : null;
+  const editingPhotoIndex = editingPhoto ? photos.findIndex((p) => p.id === editingPhoto.id) : -1;
 
   if (saving) {
     const steps = [
-      "กำลังตรวจสอบรูปภาพและขนาดไฟล์...",
-      "กำลังจัดเตรียมข้อมูลประกาศและแท็กค้นหา...",
+      "กำลังตรวจสอบรูปภาพและแปลงไฟล์ WebP...",
+      "กำลังจัดเตรียมแท็กค้นหาและข้อมูลประกาศ...",
       "กำลังบันทึกและเผยแพร่ประกาศ...",
     ];
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 space-y-5">
-        <div className="rounded-xl border border-cerulean-line bg-white p-8 sm:p-10 text-center space-y-4">
+        <div className="card-float p-8 sm:p-10 text-center space-y-4">
           <Loader2 className="mx-auto h-9 w-9 animate-spin text-cerulean" />
           <div className="space-y-1">
             <h1 className="text-xl font-bold text-ink">กำลังบันทึกประกาศของคุณ...</h1>
@@ -274,7 +671,6 @@ function SellWizardInner() {
             ))}
           </div>
         </div>
-        {/* Policy-safe non-blocking sponsor / AdSense slot during save */}
         <AdSlot label="ผู้สนับสนุน" />
       </div>
     );
@@ -282,62 +678,94 @@ function SellWizardInner() {
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12 space-y-6">
-        <div className="rounded-xl border border-sage-line bg-white p-8 text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sage-soft border border-sage-line text-sage-dark">
+      <div className="mx-auto max-w-2xl px-4 py-12 space-y-5">
+        <div className="card-float p-7 sm:p-9 text-center space-y-5">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sage-soft text-sage-dark">
             <CheckCircle2 className="h-9 w-9" />
           </div>
-          <h1 className="text-2xl font-bold text-ink">
-            เตรียมประกาศเสร็จเรียบร้อย! (MVP Preview)
-          </h1>
-          <div className="mx-auto max-w-md rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-4 text-left text-[14px] text-[#3B3B37] space-y-1.5">
-            <p><strong>หัวข้อ:</strong> {title}</p>
-            <p><strong>หมวด:</strong> {selectedEntityName} {yearBe ? `· ปี ${yearBe}` : ""}</p>
-            <p><strong>เนื้อพระ:</strong> {resolvedMaterial} · <strong>การรับประกัน:</strong> {resolvedGuarantee}</p>
-            <p><strong>ราคาเช่า:</strong> ฿{Number(price || 0).toLocaleString("th-TH")} ({photos.length} รูป)</p>
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold text-ink">เตรียมประกาศเสร็จเรียบร้อย!</h1>
+            <p className="text-[13.5px] text-[#555550]">
+              (MVP Preview — พร้อมเชื่อมต่อบันทึกลง Supabase + Cloudflare R2 ในเฟส 3)
+            </p>
           </div>
-          <p className="text-[13px] text-[#555550] leading-relaxed">
-            พร้อมเชื่อมต่อการบันทึกลง Supabase + อัปโหลดเข้า <code>siamxo-media</code> ครับ
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
+          <div className="mx-auto max-w-md rounded-xl bg-[#F5F5F3] p-4 text-left text-[14px] text-[#3B3B37] space-y-1.5">
+            <p><strong>หัวข้อ:</strong> {title}</p>
+            <p>
+              <strong>หมวด:</strong> {selectedEntityName}
+              {edition ? ` · ${edition}` : ""}
+              {yearBe ? ` · ปี ${yearBe}` : ""}
+            </p>
+            <p><strong>เนื้อพระ:</strong> {resolvedMaterial} · <strong>ประกัน:</strong> {resolvedGuarantee}</p>
+            {stockCode ? <p><strong>รหัสสต็อก:</strong> {stockCode}</p> : null}
+            <p><strong>ราคา:</strong> {displayPrice} ({photos.length} รูป)</p>
+          </div>
+
+          {/* Growth Loop Actions */}
+          <div className="grid gap-2.5 sm:grid-cols-3 pt-1">
             <button
               type="button"
-              onClick={() => setSubmitted(false)}
-              className="h-10 rounded-lg border border-ink px-5 text-sm font-semibold text-ink hover:bg-[#F7F7F5] transition cursor-pointer"
+              onClick={handleDownloadPairedShareCard}
+              disabled={generatingCard}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-cerulean px-4 text-[13.5px] font-semibold text-white hover:bg-cerulean-dark transition cursor-pointer disabled:opacity-60"
             >
-              แก้ไข / ลงเพิ่มอีกองค์
+              {generatingCard ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              การ์ดแชร์ (หน้า–หลัง)
             </button>
-            <Link
-              href="/amulet"
-              className="inline-flex h-10 items-center rounded-lg bg-[#D4472C] px-5 text-sm font-semibold text-white hover:bg-[#B63920] transition"
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard?.writeText(window.location.origin + "/amulet");
+                setCopiedLink(true);
+                setTimeout(() => setCopiedLink(false), 2000);
+              }}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13.5px] font-semibold text-ink hover:bg-[#E7E7E2] transition cursor-pointer"
             >
-              กลับไปหน้าตลาดพระ
-            </Link>
+              <Copy className="h-4 w-4" />
+              {copiedLink ? "คัดลอกแล้ว!" : "คัดลอกลิงก์"}
+            </button>
+            <button
+              type="button"
+              onClick={handlePostAnother}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-semibold text-white hover:bg-brand-dark transition cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              ลงองค์ถัดไป
+            </button>
           </div>
         </div>
-        {/* Persistent AdSense / Sponsor slot after save */}
         <AdSlot label="ผู้สนับสนุน" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-5">
-      <div className="border-b border-[#E5E5E0] pb-4">
-        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#141413]">
-          ลงประกาศขายพระเครื่อง
-        </h1>
-        <p className="mt-1 text-[15px] text-[#4B4B47]">
-          ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดได้สูงสุด 4 รูป (กด <strong>Ctrl+V</strong> วางรูปได้) ให้ AI กรอกข้อมูลอัตโนมัติ
-        </p>
+    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-ink">
+            ลงประกาศขายพระเครื่อง
+          </h1>
+          <p className="text-[14.5px] text-[#555550]">
+            ลงฟรีไม่มีค่าธรรมเนียม · ระบบย่อ WebP อัตโนมัติ (สายฟรีสูงสุด 4 รูป/องค์ · Pro Shop 8–10 รูป)
+          </p>
+        </div>
+        <Link
+          href="/scan"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          ไปสแกนรู้รุ่นก่อน
+        </Link>
       </div>
 
       {prefilledNotice ? (
-        <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-[14px] leading-relaxed text-amber-950">
-          <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 rounded-2xl bg-cerulean-soft px-4 py-3 text-[13.5px] leading-relaxed text-ink">
+          <ShieldAlert className="h-4 w-4 text-cerulean shrink-0 mt-0.5" />
           <span>
-            ดึงข้อมูล{photos.length > 0 ? `และรูปภาพทั้ง ${photos.length} รูป` : ""}จากหน้าสแกนมาให้ครบแล้ว —{" "}
-            <strong>กรุณาตรวจสอบชื่อรุ่นและปี พ.ศ. อีกครั้งก่อนเผยแพร่</strong> (ข้อมูลจาก AI อาจคลาดเคลื่อนได้ โดยเฉพาะเลขไทยตามขอบเหรียญ)
+            ดึงรูป{photos.length > 0 ? `ทั้ง ${photos.length} รูป` : ""}และข้อมูลพื้นฐานมาจากหน้าสแกนแล้ว —{" "}
+            <strong>ช่องรุ่น, ปี พ.ศ. และโค้ด/เลขรัน จะไม่กรอกให้อัตโนมัติ</strong>{" "}
+            เพื่อให้คุณยืนยันจากองค์จริง (มีปุ่มคำใบ้สีเทาให้กดใช้ได้ครับ)
           </span>
         </div>
       ) : null}
@@ -346,22 +774,45 @@ function SellWizardInner() {
         onSubmit={handleSubmit}
         className="grid gap-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start"
       >
-        {/* LEFT COLUMN: Multi-photo upload + AI Auto-Fill */}
-        <div className="lg:sticky lg:top-28 lg:self-start rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-3.5">
-          <div className="flex items-center justify-between">
-            <label className="text-[15px] font-bold text-[#141413]">
-              1. รูปถ่ายพระจริง ({photos.length}/{MAX_PHOTOS})
+        {/* LEFT COLUMN: Photo Manager + Studio + dHash + WebP Stats */}
+        <div className="lg:sticky lg:top-20 lg:self-start card-float p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-[15px] font-bold text-ink">
+              1. รูปถ่ายพระจริง ({photos.length}/{MAX_PHOTOS}) *
             </label>
+            {storageStats ? (
+              <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-sage-dark tabular-nums">
+                WebP ลด {storageStats.pct}% ({formatBytes(storageStats.full + storageStats.thumb)})
+              </span>
+            ) : null}
           </div>
 
-          {photos.length === 0 ? (
-            <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-8 text-center cursor-pointer hover:border-[#141413] transition">
-              <Camera className="h-8 w-8 text-[#D4472C] mb-2" />
-              <span className="text-[15px] font-semibold text-[#141413]">
-                เลือกรูปถ่ายพระจริง (สูงสุด {MAX_PHOTOS} รูป)
+          {photoError ? (
+            <div className="flex items-center gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-red-700">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              {photoError}
+            </div>
+          ) : null}
+
+          {duplicateMatches.length > 0 ? (
+            <div className="flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">
+              <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+              <span>
+                ตรวจพบภาพใกล้เคียงกันมาก ({duplicateMatches[0].label} กับ {duplicateMatches[0].duplicateOfLabel}) — แนะนำใช้รูปคนละมุมเพื่อให้ผู้ซื้อพิจารณาได้ครบ
               </span>
-              <span className="mt-1 text-[13px] text-[#555550]">
-                หรือกด <strong>Ctrl+V</strong> วางรูปจาก Clipboard ได้เลย
+            </div>
+          ) : null}
+
+          {photos.length === 0 ? (
+            <label className="flex flex-col items-center justify-center rounded-2xl bg-[#F5F5F3] px-4 py-10 text-center cursor-pointer ring-1 ring-dashed ring-[#C8C8C0] hover:ring-cerulean transition">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm text-brand mb-3">
+                <Camera className="h-6 w-6" />
+              </div>
+              <span className="text-[15px] font-semibold text-ink">
+                เลือกรูปพระจริง (อย่างน้อย 1 · สูงสุด {MAX_PHOTOS} รูป)
+              </span>
+              <span className="mt-1 text-[12.5px] text-[#666662]">
+                กด <strong>Ctrl+V</strong> วางรูปได้ · ย่อเป็น WebP 2 ขนาดอัตโนมัติ
               </span>
               <input
                 type="file"
@@ -380,29 +831,91 @@ function SellWizardInner() {
                 {photos.map((photo, idx) => (
                   <div
                     key={photo.id}
-                    className="relative overflow-hidden rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] h-36"
+                    className={`group relative overflow-hidden rounded-xl bg-[#F5F5F3] ${
+                      idx === 0 ? "ring-2 ring-cerulean" : "ring-1 ring-black/[0.06]"
+                    }`}
                   >
-                    <img
-                      src={photo.previewUrl}
-                      alt={photo.file.name}
-                      className="h-full w-full object-contain p-1"
-                    />
-                    <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white">
-                      {PHOTO_LABELS[idx] ?? `รูป ${idx + 1}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removePhoto(photo.id)}
-                      aria-label="ลบรูป"
-                      className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 border border-[#E5E5E0] text-[#444440] hover:text-red-600 cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="relative h-36 w-full">
+                      <img
+                        src={photo.previewUrl}
+                        alt={photo.file.name}
+                        className="h-full w-full object-contain p-1"
+                      />
+                      <span
+                        className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-white ${
+                          idx === 0 ? "bg-cerulean" : "bg-black/65"
+                        }`}
+                      >
+                        {idx === 0 ? "รูปปก" : PHOTO_LABELS[idx] ?? `รูป ${idx + 1}`}
+                      </span>
+                      {photo.editNote ? (
+                        <span className="absolute left-1.5 top-1.5 rounded-full bg-sage-dark/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          {photo.editNote}
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(photo.id)}
+                        aria-label="ลบรูป"
+                        className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 shadow-sm text-[#444440] hover:text-red-600 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Photo Controls Bar: Cover / Move / Studio */}
+                    <div className="flex items-center justify-between gap-1 bg-white px-2 py-1.5 text-[11px] border-t border-black/[0.05]">
+                      <div className="flex items-center gap-0.5">
+                        {idx > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setCoverPhoto(photo.id)}
+                            title="ตั้งเป็นรูปปก"
+                            className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-semibold text-cerulean hover:bg-cerulean-soft cursor-pointer"
+                          >
+                            <Star className="h-3 w-3" />
+                            ตั้งปก
+                          </button>
+                        ) : (
+                          <span className="px-1 font-medium text-[#787872]">รูปแรก</span>
+                        )}
+                        {idx > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => movePhoto(photo.id, -1)}
+                            title="เลื่อนซ้าย"
+                            className="rounded p-0.5 text-[#666662] hover:bg-[#F3F3F0] cursor-pointer"
+                          >
+                            <ArrowLeft className="h-3 w-3" />
+                          </button>
+                        ) : null}
+                        {idx < photos.length - 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => movePhoto(photo.id, 1)}
+                            title="เลื่อนขวา"
+                            className="rounded p-0.5 text-[#666662] hover:bg-[#F3F3F0] cursor-pointer"
+                          >
+                            <ArrowRight className="h-3 w-3" />
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setEditingPhotoId(photo.id)}
+                        className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-semibold text-ink hover:bg-[#F3F3F0] cursor-pointer"
+                      >
+                        <Wand2 className="h-3 w-3 text-cerulean" />
+                        แต่งรูป
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
+
               {photos.length < MAX_PHOTOS ? (
-                <label className="flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] text-[13.5px] font-medium text-[#4B4B47] hover:border-[#141413] cursor-pointer">
+                <label className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F5F5F3] text-[13px] font-medium text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean transition cursor-pointer">
                   <Plus className="h-4 w-4" />
                   <span>เพิ่มรูป{PHOTO_LABELS[photos.length] ? ` (${PHOTO_LABELS[photos.length]})` : ""}</span>
                   <input
@@ -423,47 +936,60 @@ function SellWizardInner() {
           <button
             type="button"
             onClick={runAiAutoFill}
-            disabled={aiLoading}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#DCDCD6] bg-[#FAFAFA] text-[14.5px] font-semibold text-[#141413] hover:bg-[#F2F2EE] transition cursor-pointer disabled:opacity-60"
+            disabled={aiLoading || photos.length === 0}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-cerulean-soft text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition cursor-pointer disabled:opacity-50"
           >
-            {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-[#D4472C]" />}
-            ให้ AI ช่วยกรอกชื่อ หมวดหมู่ และคำบรรยายอัตโนมัติ
+            {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            ให้ AI ช่วยร่างหมวดหมู่และคำบรรยาย (ไม่แตะปี/รุ่น/โค้ด)
           </button>
 
-          <div className="flex items-start gap-2 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3 text-[13px] text-[#4B4B47] leading-relaxed">
-            <ShieldAlert className="h-4 w-4 text-[#D4472C] shrink-0 mt-0.5" />
-            <p>
-              ห้ามลงรูปพระของผู้อื่นโดยไม่ได้รับอนุญาต ระบบมี AI ตรวจจับรูปซ้ำ (pHash) และแจ้งเตือนความเสี่ยงอัตโนมัติ
-            </p>
-          </div>
+          <p className="text-[12px] text-[#666662] leading-relaxed px-1">
+            ระบบตรวจรูปซ้ำ (dHash) ทำงานในเครื่องของคุณทันที · แนะนำแต่งพื้นหลังเฉพาะรูปปก แล้วเก็บภาพที่ 2–4 แบบดิบไว้ส่องตำหนิ
+          </p>
         </div>
 
-        {/* RIGHT COLUMN: Listing Details + Contact + Submit */}
-        <div className="min-w-0 rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-6">
+        {/* RIGHT COLUMN: Form Fields */}
+        <div className="min-w-0 card-float p-5 sm:p-7 space-y-6">
           <div className="space-y-4">
-            <h2 className="text-[16px] font-bold text-[#141413]">2. ตรวจสอบข้อมูลและตั้งราคา</h2>
+            <h2 className="text-[17px] font-bold text-ink">2. ข้อมูลพระเครื่องและราคา</h2>
 
-            <div>
-              <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">หัวข้อประกาศ *</label>
-              <input
-                required
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="เช่น เหรียญหลวงพ่อคูณ รุ่นเจริญพรล่าง เนื้อทองแดง ปี 2536"
-                className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3.5 text-[15px] focus:border-[#141413] focus:outline-none"
-              />
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_160px]">
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">หัวข้อประกาศ *</label>
+                <input
+                  required
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="เช่น เหรียญหลวงพ่อคูณ รุ่นเศรษฐี เนื้อทองแดงรมดำ"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 flex items-center gap-1 text-[13px] font-semibold text-[#3B3B37]">
+                  <Package className="h-3.5 w-3.5 text-[#787872]" />
+                  รหัสสต็อก (ถ้ามี)
+                </label>
+                <input
+                  type="text"
+                  value={stockCode}
+                  onChange={(e) => setStockCode(e.target.value)}
+                  placeholder="เช่น A-001"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink tabular-nums focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                />
+              </div>
             </div>
 
+            {/* Category + Price Mode */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
                   {amuletVerticalConfig.entityLabel} *
                 </label>
                 <select
                   value={entitySlug}
                   onChange={(e) => setEntitySlug(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-white px-3 text-[15px] focus:border-[#141413] focus:outline-none"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 >
                   {amuletVerticalConfig.entities.map((e) => (
                     <option key={e.slug} value={e.slug}>
@@ -473,7 +999,35 @@ function SellWizardInner() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">ราคาเช่า (บาท) *</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">รูปแบบราคา</label>
+                <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F5F5F3] p-1">
+                  {(
+                    [
+                      { id: "fixed", label: "ตั้งราคา" },
+                      { id: "call", label: "โทรถาม" },
+                      { id: "show", label: "พระโชว์" },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setPriceMode(m.id)}
+                      className={`h-8 rounded-lg text-[13px] font-semibold transition cursor-pointer ${
+                        priceMode === m.id
+                          ? "bg-white text-ink shadow-sm"
+                          : "text-[#666662] hover:text-ink"
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {priceMode === "fixed" ? (
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">ราคาเช่า (บาท) *</label>
                 <input
                   required
                   type="number"
@@ -481,43 +1035,76 @@ function SellWizardInner() {
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="เช่น 8900"
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3.5 text-[15px] focus:border-[#141413] focus:outline-none"
+                  className="h-11 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] font-bold tabular-nums text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
+                {price && Number(price) > 0 ? (
+                  <p className="mt-1 text-[12.5px] font-semibold text-brand tabular-nums">
+                    แสดงบนเว็บ: ฿{Number(price).toLocaleString("th-TH")}
+                  </p>
+                ) : null}
               </div>
-            </div>
+            ) : null}
 
+            {/* Temple / Edition / Year (Seller enters Edition & Year manually!) */}
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">วัด / สำนัก</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">วัด / สำนัก</label>
                 <input
                   type="text"
                   value={temple}
                   onChange={(e) => setTemple(e.target.value)}
                   placeholder="เช่น วัดบ้านไร่"
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3 text-[14.5px] focus:border-[#141413] focus:outline-none"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">ปี พ.ศ.</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">รุ่น / พิมพ์ (กรอกเอง)</label>
+                <input
+                  type="text"
+                  value={edition}
+                  onChange={(e) => setEdition(e.target.value)}
+                  placeholder="เช่น เศรษฐี, เจริญพรล่าง"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                />
+                {aiHints.edition ? (
+                  <button
+                    type="button"
+                    onClick={() => setEdition(aiHints.edition!)}
+                    className="mt-1 text-left text-[11.5px] text-[#787872] hover:text-cerulean cursor-pointer"
+                  >
+                    คำใบ้ AI: <span className="underline">{aiHints.edition}</span> (กดเพื่อใช้)
+                  </button>
+                ) : null}
+              </div>
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">ปี พ.ศ. (กรอกเอง)</label>
                 <input
                   type="number"
                   value={yearBe}
                   onChange={(e) => setYearBe(e.target.value)}
                   placeholder="เช่น 2555"
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3 text-[14.5px] focus:border-[#141413] focus:outline-none"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] tabular-nums focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
-                {aiFilled ? (
-                  <p className="mt-1 text-[12px] text-amber-800">
-                    * กรุณาตรวจสอบปี พ.ศ. กับองค์จริงอีกครั้ง
-                  </p>
+                {aiHints.yearBe ? (
+                  <button
+                    type="button"
+                    onClick={() => setYearBe(String(aiHints.yearBe))}
+                    className="mt-1 text-left text-[11.5px] text-[#787872] hover:text-cerulean cursor-pointer"
+                  >
+                    คำใบ้ AI: <span className="underline">{aiHints.yearLabel || aiHints.yearBe}</span> (โปรดตรวจกับองค์จริง)
+                  </button>
                 ) : null}
               </div>
+            </div>
+
+            {/* Material / Casing / Cert / Guarantee */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">เนื้อพระ</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">เนื้อพระ</label>
                 <select
                   value={material}
                   onChange={(e) => setMaterial(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px]"
                 >
                   {materialOptions.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -531,20 +1118,17 @@ function SellWizardInner() {
                     type="text"
                     value={materialOther}
                     onChange={(e) => setMaterialOther(e.target.value)}
-                    placeholder="ระบุเนื้อพระ เช่น เนื้อโลหะลงยา"
-                    className="mt-2 h-9 w-full rounded-lg border border-cerulean/50 bg-cerulean-soft/40 px-3 text-[13.5px] text-ink focus:border-cerulean focus:bg-white focus:outline-none"
+                    placeholder="ระบุเนื้อพระ"
+                    className="mt-2 h-9 w-full rounded-xl bg-cerulean-soft/60 px-3 text-[13px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                   />
                 ) : null}
               </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">กรอบ / เลี่ยม</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">กรอบ / เลี่ยม</label>
                 <select
                   value={casing}
                   onChange={(e) => setCasing(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px]"
                 >
                   {casingOptions.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -554,11 +1138,11 @@ function SellWizardInner() {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">บัตรรับรอง</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">บัตรรับรอง</label>
                 <select
                   value={certIssuer}
                   onChange={(e) => setCertIssuer(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px]"
                 >
                   {certOptions.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -572,17 +1156,17 @@ function SellWizardInner() {
                     type="text"
                     value={certIssuerOther}
                     onChange={(e) => setCertIssuerOther(e.target.value)}
-                    placeholder="ระบุชื่อสถาบันออกบัตร"
-                    className="mt-2 h-9 w-full rounded-lg border border-cerulean/50 bg-cerulean-soft/40 px-3 text-[13.5px] text-ink focus:border-cerulean focus:bg-white focus:outline-none"
+                    placeholder="ระบุชื่อสถาบัน"
+                    className="mt-2 h-9 w-full rounded-xl bg-cerulean-soft/60 px-3 text-[13px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                   />
                 ) : null}
               </div>
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">การรับประกัน</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">การรับประกัน</label>
                 <select
                   value={guarantee}
                   onChange={(e) => setGuarantee(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px]"
                 >
                   <option value="รับประกันแท้ตลอดชีพ">รับประกันแท้ตลอดชีพ</option>
                   <option value="รับประกันแท้ 30 วัน">รับประกันแท้ 30 วัน</option>
@@ -595,55 +1179,133 @@ function SellWizardInner() {
                     type="text"
                     value={guaranteeOther}
                     onChange={(e) => setGuaranteeOther(e.target.value)}
-                    placeholder="เช่น ประกันแท้ 7 วัน หัก 20%"
-                    className="mt-2 h-9 w-full rounded-lg border border-cerulean/50 bg-cerulean-soft/40 px-3 text-[13.5px] text-ink focus:border-cerulean focus:bg-white focus:outline-none"
+                    placeholder="เช่น ประกัน 7 วัน หัก 20%"
+                    className="mt-2 h-9 w-full rounded-xl bg-cerulean-soft/60 px-3 text-[13px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                   />
                 ) : null}
               </div>
             </div>
 
+            {/* Original Box Checkbox */}
+            <label className="inline-flex items-center gap-2 rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[13.5px] font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hasBox}
+                onChange={(e) => setHasBox(e.target.checked)}
+                className="h-4 w-4 rounded accent-[#077187]"
+              />
+              <span>มีกล่องเดิมจากวัด</span>
+            </label>
+
+            {/* Tags (Codes / Serial / Highlights) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-1.5 text-[13px] font-semibold text-[#3B3B37]">
+                  <Tag className="h-3.5 w-3.5 text-cerulean" />
+                  แท็กโค้ด / เลขรัน / จุดเด่น ({tags.length}/{MAX_TAGS})
+                </label>
+                <span className="text-[11.5px] text-[#787872]">พิมพ์แล้วกด Enter หรือ ,</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-[#F5F5F3] p-2.5">
+                {tags.map((t) => (
+                  <span
+                    key={t}
+                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12.5px] font-semibold text-cerulean shadow-sm"
+                  >
+                    #{t}
+                    <button
+                      type="button"
+                      onClick={() => removeTag(t)}
+                      aria-label={`ลบแท็ก ${t}`}
+                      className="text-[#888882] hover:text-red-600 cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+                {tags.length < MAX_TAGS ? (
+                  <input
+                    type="text"
+                    value={tagDraft}
+                    maxLength={MAX_TAG_LEN}
+                    onChange={(e) => setTagDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        addTag(tagDraft);
+                      }
+                    }}
+                    onBlur={() => {
+                      if (tagDraft.trim()) addTag(tagDraft);
+                    }}
+                    placeholder={tags.length === 0 ? "เช่น โค้ด ก.ง, เลข ๑๖, ขอบรุ้ง, ลงยาแดง" : "เพิ่มแท็ก..."}
+                    className="flex-1 min-w-[160px] bg-transparent px-1.5 py-1 text-[13.5px] text-ink placeholder:text-[#888882] focus:outline-none"
+                  />
+                ) : null}
+              </div>
+
+              {aiHints.codes.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-[#787872]">
+                  <span>คำใบ้โค้ดจาก AI (กดเพื่อเพิ่มเป็นแท็ก):</span>
+                  {aiHints.codes.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => addTag(code)}
+                      className="rounded-full bg-white px-2.5 py-0.5 text-[12px] font-medium text-[#555550] ring-1 ring-black/[0.08] hover:text-cerulean hover:ring-cerulean/40 cursor-pointer"
+                    >
+                      + {code}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
             <div>
-              <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">คำบรรยาย</label>
+              <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">คำบรรยาย</label>
               <textarea
-                rows={5}
+                rows={4}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="สภาพองค์พระ จุดสังเกต โค้ด/เลขรัน กล่องเดิม เงื่อนไขนัดรับหรือส่งพัสดุ..."
-                className="w-full rounded-lg border border-[#DCDCD6] px-3.5 py-2.5 text-[15px] leading-relaxed focus:border-[#141413] focus:outline-none"
+                placeholder="สภาพองค์พระ จุดสังเกต เงื่อนไขนัดรับหรือส่งพัสดุ..."
+                className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[14.5px] leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="space-y-4 border-t border-[#EFEFEA] pt-5">
-            <h2 className="text-[16px] font-bold text-[#141413]">3. ช่องทางติดต่อ (กดโทร / แอด LINE 1-Click)</h2>
+          <div className="space-y-4 border-t border-black/[0.06] pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-bold text-ink">3. ช่องทางติดต่อ (กดโทร / แอด LINE)</h2>
+              <span className="text-[12px] text-sage-dark font-medium">ระบบจำไว้ให้สำหรับองค์ถัดไป</span>
+            </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">เบอร์โทรศัพท์ *</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">เบอร์โทรศัพท์ *</label>
                 <input
                   required
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="08xxxxxxxx"
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">LINE ID</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">LINE ID</label>
                 <input
                   type="text"
                   value={lineId}
                   onChange={(e) => setLineId(e.target.value)}
                   placeholder="เช่น @shopname"
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">จังหวัด</label>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">จังหวัด</label>
                 <select
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14.5px]"
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px]"
                 >
                   {amuletVerticalConfig.provinces.map((p) => (
                     <option key={p} value={p}>
@@ -655,37 +1317,48 @@ function SellWizardInner() {
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-[13.5px] leading-relaxed text-amber-950">
+          <div className="flex items-start gap-2.5 rounded-2xl bg-amber-50/90 px-4 py-3 text-[13px] leading-relaxed text-amber-950">
             <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
             <p>
-              <strong>ความรับผิดชอบของผู้ขาย:</strong> รายละเอียดความถูกต้องของข้อมูลทั้งหมด (ชื่อรุ่น วัด ปี พ.ศ. เนื้อพระ รูปภาพ บัตรรับรอง เงื่อนไขการรับประกัน และราคา) เป็นความรับผิดชอบของผู้ขายแต่เพียงผู้เดียว — SiamXO เป็นเพียงพื้นที่ลงประกาศ ไม่ใช่ผู้ตรวจสอบหรือรับรองพระแท้
+              <strong>ความรับผิดชอบของผู้ขาย:</strong> รายละเอียดความถูกต้องของข้อมูลทั้งหมด (ชื่อรุ่น วัด ปี พ.ศ. เนื้อพระ รูปภาพ บัตรรับรอง แท็กโค้ด เงื่อนไขการรับประกัน และราคา) เป็นความรับผิดชอบของผู้ขายแต่เพียงผู้เดียว — SiamXO เป็นเพียงพื้นที่ลงประกาศ ไม่ใช่ผู้ตรวจสอบหรือรับรองพระแท้
             </p>
           </div>
 
           <button
             type="submit"
-            className="h-11 w-full rounded-lg bg-[#D4472C] text-[15.5px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer"
+            className="h-12 w-full rounded-full bg-brand text-[15.5px] font-semibold text-white shadow-sm hover:bg-brand-dark transition cursor-pointer"
           >
             เผยแพร่ประกาศฟรี
           </button>
         </div>
       </form>
 
+      {/* Optional Photo Studio Modal */}
+      {editingPhoto ? (
+        <SellPhotoEditorModal
+          originalFile={editingPhoto.originalFile}
+          isCover={editingPhotoIndex === 0}
+          onSave={(file, note) => handleSaveEditedPhoto(editingPhoto.id, file, note)}
+          onReset={() => handleResetPhoto(editingPhoto.id)}
+          onClose={() => setEditingPhotoId(null)}
+        />
+      ) : null}
+
       {/* Final Confirmation Modal */}
       {confirmOpen ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-publish-title"
         >
-          <div className="w-full max-w-lg rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4 shadow-xl">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="confirm-publish-title" className="text-lg font-bold text-ink">
                   ยืนยันความถูกต้องก่อนเผยแพร่ประกาศ
                 </h2>
-                <p className="mt-0.5 text-[13.5px] text-[#555550]">
+                <p className="mt-0.5 text-[13px] text-[#555550]">
                   กรุณาตรวจสอบรายละเอียดสำคัญด้านล่างอีกครั้งครับ
                 </p>
               </div>
@@ -693,13 +1366,13 @@ function SellWizardInner() {
                 type="button"
                 onClick={() => setConfirmOpen(false)}
                 aria-label="ปิด"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#666662] hover:bg-[#F7F7F5] cursor-pointer"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F3F0] text-[#555550] hover:bg-[#E5E5E0] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <dl className="rounded-lg border border-cerulean-line bg-cerulean-soft/45 p-4 space-y-2 text-[14px]">
+            <dl className="rounded-xl bg-cerulean-soft/65 p-4 space-y-2 text-[14px]">
               <div className="flex justify-between gap-3">
                 <dt className="text-[#555550] shrink-0">หัวข้อประกาศ</dt>
                 <dd className="font-semibold text-ink text-right">{title || "-"}</dd>
@@ -712,15 +1385,15 @@ function SellWizardInner() {
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-[#555550] shrink-0">ปี พ.ศ.</dt>
+                <dt className="text-[#555550] shrink-0">รุ่น / ปี พ.ศ.</dt>
                 <dd className="font-semibold tabular-nums text-ink text-right">
-                  {yearBe || "ไม่ระบุ"}
+                  {edition || "-"} · {yearBe || "ไม่ระบุ"}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-[#555550] shrink-0">เนื้อพระ / กรอบ</dt>
                 <dd className="font-medium text-ink text-right">
-                  {resolvedMaterial} · {casing}
+                  {resolvedMaterial} · {casing} {hasBox ? "· กล่องเดิม" : ""}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">
@@ -729,15 +1402,25 @@ function SellWizardInner() {
                   {resolvedCert} · {resolvedGuarantee}
                 </dd>
               </div>
-              <div className="flex justify-between gap-3 border-t border-cerulean-line/80 pt-2">
-                <dt className="text-[#555550] shrink-0">ราคาเช่า ({photos.length} รูป)</dt>
-                <dd className="text-[16px] font-bold tabular-nums text-[#D4472C] text-right">
-                  ฿{Number(price || 0).toLocaleString("th-TH")}
+              {tags.length > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#555550] shrink-0">แท็ก</dt>
+                  <dd className="text-[13px] font-medium text-cerulean text-right">
+                    {tags.map((t) => `#${t}`).join(" ")}
+                  </dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3 border-t border-black/[0.06] pt-2">
+                <dt className="text-[#555550] shrink-0">
+                  ราคา ({photos.length} รูป{stockCode ? ` · ${stockCode}` : ""})
+                </dt>
+                <dd className="text-[16px] font-bold tabular-nums text-brand text-right">
+                  {displayPrice}
                 </dd>
               </div>
             </dl>
 
-            <label className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-[13.5px] leading-relaxed text-amber-950 cursor-pointer">
+            <label className="flex items-start gap-2.5 rounded-xl bg-amber-50/80 p-3 text-[13px] leading-relaxed text-amber-950 cursor-pointer">
               <input
                 type="checkbox"
                 checked={confirmChecked}
@@ -745,7 +1428,7 @@ function SellWizardInner() {
                 className="mt-1 h-4 w-4 shrink-0 rounded accent-[#D4472C]"
               />
               <span>
-                ข้าพเจ้ายืนยันว่ารายละเอียด รูปภาพ ปี พ.ศ. และเงื่อนไขการรับประกันทั้งหมดถูกต้องตรงตามองค์จริง และรับผิดชอบต่อความถูกต้องของประกาศนี้แต่เพียงผู้เดียว
+                ข้าพเจ้ายืนยันว่ารายละเอียด รูปภาพ ปี พ.ศ. รุ่น และเงื่อนไขการรับประกันทั้งหมดถูกต้องตรงตามองค์จริง และรับผิดชอบต่อประกาศนี้แต่เพียงผู้เดียว
               </span>
             </label>
 
@@ -753,7 +1436,7 @@ function SellWizardInner() {
               <button
                 type="button"
                 onClick={() => setConfirmOpen(false)}
-                className="h-10 rounded-lg border border-[#DCDCD6] bg-white px-4 text-[14px] font-medium text-ink hover:bg-[#F7F7F5] transition cursor-pointer"
+                className="h-10 rounded-full bg-[#F3F3F0] px-4 text-[14px] font-medium text-ink hover:bg-[#E7E7E2] transition cursor-pointer"
               >
                 กลับไปแก้ไข
               </button>
@@ -761,7 +1444,7 @@ function SellWizardInner() {
                 type="button"
                 onClick={handleConfirmPublish}
                 disabled={!confirmChecked}
-                className="h-10 rounded-lg bg-[#D4472C] px-5 text-[14.5px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                className="h-10 rounded-full bg-brand px-5 text-[14px] font-semibold text-white hover:bg-brand-dark transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 ยืนยันและเผยแพร่ประกาศ
               </button>

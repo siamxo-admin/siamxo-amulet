@@ -48,7 +48,7 @@ export default function RootLayout({
   const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
   return (
     <html lang="th" className={`${anuphan.variable} ${jakarta.variable}`}>
-      <body className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#F8FAFC] text-[#1E293B] selection:bg-[#D4472C]/15 selection:text-[#0F172A]">
+      <body className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#F5F5F3] text-ink selection:bg-[#D4472C]/15 selection:text-ink">
         {adsenseClient ? (
           <Script
             id="google-adsense"
