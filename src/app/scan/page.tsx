@@ -17,8 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
-import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
-import type { AiScanResult } from "@/types/collectible";
+import type { AiScanResult, Listing, Seller } from "@/types/collectible";
 import { ListingCard } from "@/components/ListingCard";
 import { AdSlot } from "@/components/AdSlot";
 import { saveScanHandoff } from "@/lib/scan-handoff";
@@ -42,6 +41,18 @@ export default function AiScanPage() {
   const [alertContact, setAlertContact] = useState("");
   const [alertSaved, setAlertSaved] = useState(false);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+  const [liveListings, setLiveListings] = useState<Listing[]>([]);
+  const [liveSellers, setLiveSellers] = useState<Seller[]>([]);
+
+  useEffect(() => {
+    fetch("/api/listings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.listings) setLiveListings(data.listings);
+        if (data?.sellers) setLiveSellers(data.sellers);
+      })
+      .catch(() => {});
+  }, []);
 
   function addFiles(fileList: FileList | File[] | null) {
     if (!fileList) return;
@@ -141,7 +152,7 @@ export default function AiScanPage() {
 
   // Section 2: Match strictly by monkName/title keywords first, NOT broad unrelated categories!
   const comparableListings = result
-    ? MOCK_LISTINGS.filter((l) => {
+    ? liveListings.filter((l) => {
         if (l.status !== "active") return false;
         const monkToken = (result.monkName ?? "")
           .replace(/(ปัญญาวุโธ|ปริสุทโธ|ฐิตสีโล|ปาสาทิโก|สิริจันโท)/g, "")
@@ -157,6 +168,25 @@ export default function AiScanPage() {
         return l.entitySlug === result.categoryEntitySlug;
       }).slice(0, 3)
     : [];
+
+  const sellerLookup = (sellerId: string): Seller =>
+    liveSellers.find((s) => s.id === sellerId) ??
+    liveSellers[0] ?? {
+      id: sellerId,
+      shopSlug: "siamxo",
+      displayName: "ร้านค้า SiamXO",
+      province: "กรุงเทพมหานคร",
+      kycVerified: false,
+      joinedDate: "",
+      ratingAvg: 0,
+      reviewCount: 0,
+      completedSales: 0,
+      responseRate: "",
+      phone: "",
+      lineId: "",
+      bio: "",
+      avatarColor: "#077187",
+    };
 
   async function handleSaveAlert(e: React.FormEvent) {
     e.preventDefault();
@@ -547,7 +577,7 @@ export default function AiScanPage() {
                       <ListingCard
                         key={item.id}
                         listing={item}
-                        seller={getSellerById(item.sellerId)}
+                        seller={sellerLookup(item.sellerId)}
                       />
                     ))}
                   </div>

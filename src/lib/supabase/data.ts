@@ -1,5 +1,4 @@
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_LISTINGS, MOCK_SELLERS } from "@/data/mock-listings";
 import type { Listing, ListingMedia, Seller } from "@/types/collectible";
 import { createSupabaseAdminClient } from "./server";
 
@@ -203,7 +202,7 @@ export async function fetchListingsWithFallback(): Promise<{
 }> {
   const supabase = createSupabaseAdminClient();
   if (!supabase) {
-    return { source: "mock", listings: MOCK_LISTINGS, sellers: MOCK_SELLERS };
+    return { source: "supabase", listings: [], sellers: [] };
   }
 
   try {
@@ -216,7 +215,7 @@ export async function fetchListingsWithFallback(): Promise<{
       .limit(300);
 
     if (error || !rows || rows.length === 0) {
-      return { source: "mock", listings: MOCK_LISTINGS, sellers: MOCK_SELLERS };
+      return { source: "supabase", listings: [], sellers: [] };
     }
 
     const sellerMap = new Map<string, Seller>();
@@ -236,7 +235,7 @@ export async function fetchListingsWithFallback(): Promise<{
     };
   } catch (err) {
     console.error("Supabase listings fetch error:", err);
-    return { source: "mock", listings: MOCK_LISTINGS, sellers: MOCK_SELLERS };
+    return { source: "supabase", listings: [], sellers: [] };
   }
 }
 
@@ -269,11 +268,7 @@ export async function fetchListingByIdWithFallback(id: string): Promise<{
     }
   }
 
-  const mockListing = MOCK_LISTINGS.find((l) => l.id === id);
-  if (!mockListing) return null;
-  const mockSeller =
-    MOCK_SELLERS.find((s) => s.id === mockListing.sellerId) ?? MOCK_SELLERS[0];
-  return { listing: mockListing, seller: mockSeller, source: "mock" };
+  return null;
 }
 
 /**
@@ -332,10 +327,7 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
     }
   }
 
-  const mockSeller = MOCK_SELLERS.find((s) => s.shopSlug === slug);
-  if (!mockSeller) return null;
-  const mockListings = MOCK_LISTINGS.filter((l) => l.sellerId === mockSeller.id);
-  return { seller: mockSeller, listings: mockListings, source: "mock" };
+  return null;
 }
 
 /**

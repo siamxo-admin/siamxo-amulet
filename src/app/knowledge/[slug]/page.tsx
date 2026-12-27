@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
-import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
+import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return MOCK_KNOWLEDGE_ARTICLES.map((a) => ({ slug: a.slug }));
@@ -37,9 +39,11 @@ export default async function KnowledgeArticlePage({
 
   const vertical = getActiveVertical();
   const relatedEntity = vertical.entities.find((e) => e.slug === article.entitySlug);
-  const relatedListings = MOCK_LISTINGS.filter(
-    (l) => l.status === "active" && l.entitySlug === article.entitySlug
-  ).slice(0, 4);
+  const pool = await fetchListingsWithFallback();
+  const sellerMap = new Map(pool.sellers.map((s) => [s.id, s]));
+  const relatedListings = pool.listings
+    .filter((l) => l.status === "active" && l.entitySlug === article.entitySlug)
+    .slice(0, 4);
 
   const faqLd =
     article.faqs.length > 0
@@ -116,9 +120,11 @@ export default async function KnowledgeArticlePage({
             ) : null}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {relatedListings.map((item) => (
-              <ListingCard key={item.id} listing={item} seller={getSellerById(item.sellerId)} />
-            ))}
+            {relatedListings.map((item) => {
+              const seller = sellerMap.get(item.sellerId) ?? pool.sellers[0];
+              if (!seller) return null;
+              return <ListingCard key={item.id} listing={item} seller={seller} />;
+            })}
           </div>
         </section>
       ) : null}

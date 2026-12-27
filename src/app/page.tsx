@@ -231,12 +231,14 @@ export default async function HomePage() {
                   CATEGORY_TINTS[idx % CATEGORY_TINTS.length]
                 }`}
               >
-                <div className="w-20 h-20 overflow-hidden rounded-xl bg-white p-1 shadow-sm group-hover:scale-[1.03] transition">
-                  <div className="w-full h-full overflow-hidden rounded-lg">
-                    {sample ? (
+                <div className="w-20 h-20 overflow-hidden rounded-xl bg-white p-1 shadow-sm group-hover:scale-[1.03] transition flex items-center justify-center">
+                  {sample ? (
+                    <div className="w-full h-full overflow-hidden rounded-lg">
                       <AmuletVisual media={sample.media[0]} aspectClass="aspect-square" compact hideText />
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : (
+                    <Layers className="h-7 w-7 text-[#9A9A92]/70" />
+                  )}
                 </div>
                 <span className="mt-3 text-[14.5px] font-bold text-ink group-hover:text-cerulean transition">
                   {entity.nameTh}
@@ -293,51 +295,74 @@ export default async function HomePage() {
       </section>
 
       {/* Featured Active Listings */}
-      <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[20px] font-bold text-ink">พระเด่นแนะนำ</h2>
-          <Link
-            href={vertical.routeBase}
-            className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
-          >
-            ดูทั้งหมด
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
+      {featuredListings.length > 0 ? (
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[20px] font-bold text-ink">พระเด่นแนะนำ</h2>
+            <Link
+              href={vertical.routeBase}
+              className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+            >
+              ดูทั้งหมด
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
 
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
-          {featuredListings.map((listing) => (
-            <ListingCard
-              key={listing.id}
-              listing={listing}
-              seller={getSeller(listing.sellerId)}
-            />
-          ))}
-        </div>
-      </section>
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 sm:gap-5">
+            {featuredListings.map((listing) => (
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                seller={getSeller(listing.sellerId)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
-      {/* Latest Active Listings */}
+      {/* Latest Active Listings (or clean invite when DB is fresh!) */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[20px] font-bold text-ink">ลงประกาศล่าสุด</h2>
-          <Link
-            href={vertical.routeBase}
-            className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
-          >
-            กรองละเอียด
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {latestListings.length > 0 ? (
+            <Link
+              href={vertical.routeBase}
+              className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+            >
+              กรองละเอียด
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
-          {latestListings.map((listing) => (
-            <ListingCard
-              key={listing.id}
-              listing={listing}
-              seller={getSeller(listing.sellerId)}
-            />
-          ))}
-        </div>
+        {latestListings.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 sm:gap-5">
+            {latestListings.map((listing) => (
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                seller={getSeller(listing.sellerId)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="card-float px-6 py-14 text-center space-y-3">
+            <p className="text-[17px] font-bold text-ink">
+              ยังไม่มีรายการพระเครื่องเปิดเช่าในตอนนี้
+            </p>
+            <p className="text-[14px] text-[#666662]">
+              เริ่มต้นลงประกาศพระองค์แรกของคุณฟรี พร้อมเครื่องมือแต่งรูปและสแกนช่วยร่างข้อมูล
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/sell"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-6 text-[14.5px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
+              >
+                + ลงประกาศฟรีองค์แรก
+              </Link>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Knowledge Hub — Soft Floating Article Cards */}
