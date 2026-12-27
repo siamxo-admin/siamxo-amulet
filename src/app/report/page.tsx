@@ -55,15 +55,17 @@ function ReportCenterInner() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-8">
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-6">
       <div className="border-b border-[#E5E5E0] pb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#141413]">
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#141413]">
           ศูนย์ตรวจสอบเครดิต & แจ้งรายงานมิจฉาชีพ
         </h1>
-        <p className="mt-1 text-sm text-[#666662]">
+        <p className="mt-1 text-[15px] text-[#4B4B47]">
           เช็กเบอร์โทร เลขบัญชี หรือ LINE ID ก่อนโอนเงิน — และร่วมแจ้งรายงานรูปขโมย/พระผิดปกติเพื่อให้ทีมตรวจสอบ
         </p>
       </div>
+
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
 
       {/* Blacklist lookup box */}
       <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-4">
@@ -232,6 +234,7 @@ function ReportCenterInner() {
           </form>
         )}
       </section>
+      </div>
     </div>
   );
 }

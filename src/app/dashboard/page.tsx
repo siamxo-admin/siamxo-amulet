@@ -33,7 +33,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1120px] px-4 pt-5 pb-12 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-12 sm:px-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-[#E5E5E0] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">

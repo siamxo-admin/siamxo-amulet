@@ -122,36 +122,36 @@ function SellWizardInner() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="border-b border-[#E5E5E0] pb-5">
-        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-5">
+      <div className="border-b border-[#E5E5E0] pb-4">
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#141413]">
           ลงประกาศขายพระเครื่อง
         </h1>
-        <p className="mt-1 text-sm text-[#666662]">
+        <p className="mt-1 text-[15px] text-[#4B4B47]">
           ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดรูปแล้วให้ AI ช่วยกรอกรายละเอียดก่อนยืนยันตัวตนได้ทันที
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-6"
+        className="grid gap-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start"
       >
-        {/* Step 1: Photo drop + AI Auto-Fill */}
-        <div className="space-y-3">
-          <label className="block text-sm font-bold text-[#1A1A1A]">
+        {/* LEFT COLUMN: Photo upload + AI Auto-Fill */}
+        <div className="lg:sticky lg:top-28 lg:self-start rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-3.5">
+          <label className="block text-[15px] font-bold text-[#141413]">
             1. อัปโหลดรูปพระ (หน้า – หลัง – ขอบข้าง)
           </label>
-          <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D6CEBF] bg-[#FAF8F3] px-4 py-8 text-center cursor-pointer hover:border-[#C84B31] transition">
+          <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-8 text-center cursor-pointer hover:border-[#141413] transition">
             {previewUrl ? (
               <img
                 src={previewUrl}
                 alt="พรีวิวรูปพระ"
-                className="max-h-56 rounded-xl object-contain mb-2"
+                className="max-h-60 rounded-lg object-contain mb-2.5"
               />
             ) : (
-              <Camera className="h-8 w-8 text-[#C84B31] mb-2" />
+              <Camera className="h-8 w-8 text-[#D4472C] mb-2" />
             )}
-            <span className="text-sm font-semibold text-[#1A1A1A]">
+            <span className="text-[15px] font-semibold text-[#141413]">
               {imageFile ? imageFile.name : "เลือกรูปถ่ายพระจริง (หรือกด Ctrl+V วางรูป)"}
             </span>
             <input
@@ -166,16 +166,25 @@ function SellWizardInner() {
             type="button"
             onClick={runAiAutoFill}
             disabled={aiLoading}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#DCDCD6] bg-[#FAFAFA] text-[13px] font-semibold text-[#141413] hover:bg-[#F2F2EE] transition cursor-pointer disabled:opacity-60"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#DCDCD6] bg-[#FAFAFA] text-[14.5px] font-semibold text-[#141413] hover:bg-[#F2F2EE] transition cursor-pointer disabled:opacity-60"
           >
-            {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-[#D4472C]" />}
             ให้ AI ช่วยกรอกชื่อ หมวดหมู่ และคำบรรยายอัตโนมัติ
           </button>
+
+          <div className="flex items-start gap-2 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3 text-[13px] text-[#4B4B47] leading-relaxed">
+            <ShieldAlert className="h-4 w-4 text-[#D4472C] shrink-0 mt-0.5" />
+            <p>
+              ห้ามลงรูปพระของผู้อื่นโดยไม่ได้รับอนุญาต ระบบมี AI ตรวจจับรูปซ้ำ (pHash) และแจ้งเตือนความเสี่ยงอัตโนมัติ
+            </p>
+          </div>
         </div>
 
-        {/* Step 2: Core listing fields */}
-        <div className="space-y-4 border-t border-[#F1EDE4] pt-5">
-          <h2 className="text-sm font-bold text-[#1A1A1A]">2. ตรวจสอบข้อมูลและตั้งราคา</h2>
+        {/* RIGHT COLUMN: Listing Details + Contact + Submit */}
+        <div className="min-w-0 rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-6">
+          {/* Step 2: Core listing fields */}
+          <div className="space-y-4">
+            <h2 className="text-[16px] font-bold text-[#141413]">2. ตรวจสอบข้อมูลและตั้งราคา</h2>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-[#44403C]">หัวข้อประกาศ *</label>
@@ -354,19 +363,13 @@ function SellWizardInner() {
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-xl bg-[#FAF8F3] border border-[#E9E4DA] p-3 text-xs text-[#57534E]">
-          <ShieldAlert className="h-4 w-4 text-[#C84B31] shrink-0 mt-0.5" />
-          <p>
-            ห้ามลงรูปพระของผู้อื่นโดยไม่ได้รับอนุญาต ระบบมี AI ตรวจจับรูปซ้ำ (pHash + Vector) และแจ้งเตือนราคาผิดปกติอัตโนมัติ
-          </p>
-        </div>
-
         <button
           type="submit"
-          className="h-10 w-full rounded-lg bg-[#D4472C] text-sm font-semibold text-white hover:bg-[#B63920] transition cursor-pointer"
+          className="h-11 w-full rounded-lg bg-[#D4472C] text-[15.5px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer"
         >
           เผยแพร่ประกาศฟรี
         </button>
+        </div>
       </form>
     </div>
   );
