@@ -88,9 +88,18 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E5E5E0] pt-5 text-[13.5px] text-[#666662]">
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#E5E5E0] pt-5 text-[13.5px] text-[#666662]">
           <span>© 2026 SiamXO (siamxo.com)</span>
-          <span>ตลาดพระเครื่องและของสะสม · จัดหน้าสะอาดตา ส่องพระง่าย</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/terms" className="hover:text-cerulean transition">
+              เงื่อนไขการใช้งาน
+            </Link>
+            <Link href="/privacy" className="hover:text-cerulean transition">
+              นโยบายความเป็นส่วนตัว
+            </Link>
+            <span className="hidden sm:inline text-[#C8C8C0]">·</span>
+            <span>ตลาดพระเครื่องและของสะสม · จัดหน้าสะอาดตา ส่องพระง่าย</span>
+          </div>
         </div>
       </div>
     </footer>

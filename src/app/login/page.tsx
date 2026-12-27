@@ -186,6 +186,17 @@ function LoginFormInner() {
           </button>
         </form>
 
+        <p className="text-center text-[11.5px] text-[#787872] leading-relaxed">
+          การเข้าสู่ระบบหรือสมัครสมาชิก ถือว่าคุณยอมรับ{" "}
+          <Link href="/terms" className="underline hover:text-cerulean">
+            เงื่อนไขการใช้งาน
+          </Link>{" "}
+          และ{" "}
+          <Link href="/privacy" className="underline hover:text-cerulean">
+            นโยบายความเป็นส่วนตัว
+          </Link>
+        </p>
+
         <p className="text-center text-xs text-[#888882]">
           <Link href="/" className="hover:text-[#141413]">
             ← กลับหน้าแรก
