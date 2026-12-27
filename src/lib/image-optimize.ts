@@ -115,22 +115,90 @@ export async function processImageVersions(
 
 export type FrameMode = "original" | "contain" | "cover";
 
+export interface StudioBackdrop {
+  id: string;
+  label: string;
+  innerColor: string;
+  outerColor: string;
+  cssPreview: string;
+  ring: string;
+}
+
+export const STUDIO_BACKDROPS: StudioBackdrop[] = [
+  {
+    id: "pearl",
+    label: "ขาวมุกสตูดิโอ",
+    innerColor: "#FFFFFF",
+    outerColor: "#E8E8E2",
+    cssPreview: "radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E8E8E2 100%)",
+    ring: "border-[#D8D8D0]",
+  },
+  {
+    id: "studio-gray",
+    label: "เทาสปอตไลต์",
+    innerColor: "#F5F5F2",
+    outerColor: "#CFD0CA",
+    cssPreview: "radial-gradient(circle at 50% 42%, #F5F5F2 0%, #CFD0CA 100%)",
+    ring: "border-[#C8C8C0]",
+  },
+  {
+    id: "velvet-dark",
+    label: "ดำกำมะหยี่",
+    innerColor: "#3D3D38",
+    outerColor: "#11110F",
+    cssPreview: "radial-gradient(circle at 50% 42%, #3D3D38 0%, #11110F 100%)",
+    ring: "border-[#3B3B37]",
+  },
+  {
+    id: "warm-gold",
+    label: "ครีมทองอบอุ่น",
+    innerColor: "#FDF9F0",
+    outerColor: "#DFCFAF",
+    cssPreview: "radial-gradient(circle at 50% 42%, #FDF9F0 0%, #DFCFAF 100%)",
+    ring: "border-[#D5C39F]",
+  },
+  {
+    id: "velvet-ruby",
+    label: "แดงกำมะหยี่",
+    innerColor: "#752624",
+    outerColor: "#290B0B",
+    cssPreview: "radial-gradient(circle at 50% 42%, #752624 0%, #290B0B 100%)",
+    ring: "border-[#662422]",
+  },
+];
+
+function fillBackdrop(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  backdrop: StudioBackdrop | string
+) {
+  if (typeof backdrop === "string") {
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, width, height);
+    return;
+  }
+  const cx = width * 0.5;
+  const cy = height * 0.44;
+  const r = Math.max(width, height) * 0.72;
+  const grad = ctx.createRadialGradient(cx, cy, Math.min(width, height) * 0.05, cx, cy, r);
+  grad.addColorStop(0, backdrop.innerColor);
+  grad.addColorStop(1, backdrop.outerColor);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+}
+
 /**
  * Renders a photo into either its original aspect or a clean 1:1 square studio canvas.
- * `contain` pads cleanly so amulet loops, bases, and corners are never cropped off.
+ * Supports smooth radial studio spotlight gradients + optional soft contact shadow for cutouts.
  */
 export async function renderFramedPhoto(
   source: Blob | File,
   mode: FrameMode,
-  bgColor = "#FFFFFF",
-  outputSize = 1600
+  backdrop: StudioBackdrop | string = STUDIO_BACKDROPS[0],
+  outputSize = 1600,
+  addCutoutShadow = false
 ): Promise<File> {
-  if (mode === "original" && bgColor === "transparent") {
-    return source instanceof File
-      ? source
-      : new File([source], "photo.png", { type: source.type || "image/png" });
-  }
-
   const img = await decodeImage(source);
   const canvas = document.createElement("canvas");
 
@@ -140,36 +208,51 @@ export async function renderFramedPhoto(
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context unavailable");
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    fillBackdrop(ctx, canvas.width, canvas.height, backdrop);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    if (addCutoutShadow) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+      ctx.shadowBlur = Math.round(canvas.width * 0.035);
+      ctx.shadowOffsetY = Math.round(canvas.height * 0.014);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
   } else {
     canvas.width = outputSize;
     canvas.height = outputSize;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context unavailable");
-    ctx.fillStyle = bgColor;
-    ctx.fillRect(0, 0, outputSize, outputSize);
+    fillBackdrop(ctx, outputSize, outputSize, backdrop);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
+    let dw = outputSize;
+    let dh = outputSize;
     if (mode === "contain") {
-      // Gentle 6% studio margin around subject
-      const maxInner = outputSize * 0.88;
+      const maxInner = outputSize * 0.86;
       const scale = Math.min(maxInner / img.naturalWidth, maxInner / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      const dx = (outputSize - dw) / 2;
-      const dy = (outputSize - dh) / 2;
-      ctx.drawImage(img, dx, dy, dw, dh);
+      dw = img.naturalWidth * scale;
+      dh = img.naturalHeight * scale;
     } else {
       const scale = Math.max(outputSize / img.naturalWidth, outputSize / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      const dx = (outputSize - dw) / 2;
-      const dy = (outputSize - dh) / 2;
+      dw = img.naturalWidth * scale;
+      dh = img.naturalHeight * scale;
+    }
+    const dx = (outputSize - dw) / 2;
+    const dy = (outputSize - dh) / 2;
+
+    if (addCutoutShadow) {
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.30)";
+      ctx.shadowBlur = Math.round(outputSize * 0.036);
+      ctx.shadowOffsetY = Math.round(outputSize * 0.015);
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+    } else {
       ctx.drawImage(img, dx, dy, dw, dh);
     }
   }

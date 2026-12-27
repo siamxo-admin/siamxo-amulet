@@ -11,14 +11,12 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { renderFramedPhoto, type FrameMode } from "@/lib/image-optimize";
+import {
+  renderFramedPhoto,
+  STUDIO_BACKDROPS,
+  type FrameMode,
+} from "@/lib/image-optimize";
 import { removeImageBackgroundClient } from "@/lib/remove-bg";
-
-const STUDIO_BACKGROUNDS = [
-  { label: "ขาวคลีน", value: "#FFFFFF", ring: "border-[#DCDCD6]" },
-  { label: "เทาสตูดิโอ", value: "#F1F1EE", ring: "border-[#DCDCD6]" },
-  { label: "ดำกำมะหยี่", value: "#1E1E1C", ring: "border-[#3B3B37]" },
-];
 
 interface SellPhotoEditorModalProps {
   originalFile: File;
@@ -36,7 +34,7 @@ export function SellPhotoEditorModal({
   onClose,
 }: SellPhotoEditorModalProps) {
   const [frameMode, setFrameMode] = useState<FrameMode>("contain");
-  const [bgColor, setBgColor] = useState("#FFFFFF");
+  const [backdropId, setBackdropId] = useState(STUDIO_BACKDROPS[0].id);
   const [cutoutBlob, setCutoutBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
   const [removingBg, setRemovingBg] = useState(false);
@@ -45,12 +43,15 @@ export function SellPhotoEditorModal({
   const [error, setError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
 
+  const activeBackdrop =
+    STUDIO_BACKDROPS.find((b) => b.id === backdropId) ?? STUDIO_BACKDROPS[0];
+
   useEffect(() => {
     let active = true;
     let currentUrl = "";
     const baseSource = cutoutBlob ?? originalFile;
 
-    renderFramedPhoto(baseSource, frameMode, bgColor, 720)
+    renderFramedPhoto(baseSource, frameMode, activeBackdrop, 720, Boolean(cutoutBlob))
       .then((file) => {
         if (!active) return;
         currentUrl = URL.createObjectURL(file);
@@ -65,7 +66,7 @@ export function SellPhotoEditorModal({
       active = false;
       if (currentUrl) URL.revokeObjectURL(currentUrl);
     };
-  }, [originalFile, cutoutBlob, frameMode, bgColor]);
+  }, [originalFile, cutoutBlob, frameMode, activeBackdrop]);
 
   async function handleRemoveBg() {
     setRemovingBg(true);
@@ -90,7 +91,13 @@ export function SellPhotoEditorModal({
     setApplying(true);
     try {
       const baseSource = cutoutBlob ?? originalFile;
-      const editedFile = await renderFramedPhoto(baseSource, frameMode, bgColor, 1600);
+      const editedFile = await renderFramedPhoto(
+        baseSource,
+        frameMode,
+        activeBackdrop,
+        1600,
+        Boolean(cutoutBlob)
+      );
       const tags: string[] = [];
       if (cutoutBlob) tags.push("ตัดพื้นหลัง");
       if (frameMode === "contain") tags.push("จัดกรอบ 1:1");
@@ -231,24 +238,24 @@ export function SellPhotoEditorModal({
               </p>
             </div>
 
-            {/* Studio Background Color */}
+            {/* Studio Gradient Backdrop */}
             <div className="space-y-2">
-              <div className="text-[13px] font-bold text-ink">3. สีพื้นหลัง</div>
+              <div className="text-[13px] font-bold text-ink">3. พื้นหลังสตูดิโอ (ไล่แสง Gradient)</div>
               <div className="flex flex-wrap gap-2">
-                {STUDIO_BACKGROUNDS.map((bg) => (
+                {STUDIO_BACKDROPS.map((bg) => (
                   <button
-                    key={bg.value}
+                    key={bg.id}
                     type="button"
-                    onClick={() => setBgColor(bg.value)}
+                    onClick={() => setBackdropId(bg.id)}
                     className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
-                      bgColor === bg.value
-                        ? "bg-ink text-white"
+                      backdropId === bg.id
+                        ? "bg-ink text-white shadow-sm"
                         : "bg-[#F5F5F3] text-ink hover:bg-[#EAEAE6]"
                     }`}
                   >
                     <span
-                      className={`h-3.5 w-3.5 rounded-full border ${bg.ring}`}
-                      style={{ backgroundColor: bg.value }}
+                      className={`h-4 w-4 rounded-full border ${bg.ring}`}
+                      style={{ background: bg.cssPreview }}
                     />
                     {bg.label}
                   </button>
