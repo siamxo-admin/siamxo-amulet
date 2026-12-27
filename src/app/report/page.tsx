@@ -20,6 +20,7 @@ function ReportCenterInner() {
   const [reason, setReason] = useState("stolen_photo");
   const [details, setDetails] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const normalizedQuery = lookup.trim().toLowerCase().replace(/[\s-]/g, "");
 
@@ -32,9 +33,25 @@ function ReportCenterInner() {
     });
   }, [normalizedQuery]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType,
+          targetValue,
+          reason,
+          details,
+          listingId,
+        }),
+      });
+      setSubmitted(true);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -206,9 +223,10 @@ function ReportCenterInner() {
               </Link>
               <button
                 type="submit"
-                className="h-10 rounded-lg bg-[#D4472C] px-5 text-sm font-semibold text-white hover:bg-[#B63920] transition cursor-pointer"
+                disabled={submitting}
+                className="h-10 rounded-lg bg-[#D4472C] px-5 text-sm font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-60"
               >
-                ส่งรายงานให้ทีมตรวจสอบ
+                {submitting ? "กำลังบันทึก..." : "ส่งรายงานให้ทีมตรวจสอบ"}
               </button>
             </div>
           </form>

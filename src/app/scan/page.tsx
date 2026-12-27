@@ -76,10 +76,22 @@ export default function AiScanPage() {
       ).slice(0, 4)
     : [];
 
-  function handleSaveAlert(e: React.FormEvent) {
+  async function handleSaveAlert(e: React.FormEvent) {
     e.preventDefault();
-    if (!alertContact.trim()) return;
-    setAlertSaved(true);
+    if (!alertContact.trim() || !result) return;
+    try {
+      await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          entitySlug: result.categoryEntitySlug,
+          queryHint: hint || result.suggestedTitle,
+          contactChannel: alertContact.trim(),
+        }),
+      });
+    } finally {
+      setAlertSaved(true);
+    }
   }
 
   return (

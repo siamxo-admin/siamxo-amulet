@@ -27,6 +27,24 @@ export function AmuletVisual({
 }: AmuletVisualProps) {
   const tone = MATTE_TONES[media.tone] ?? MATTE_TONES.clay;
 
+  if (media.url) {
+    return (
+      <div className={`relative w-full overflow-hidden bg-[#F7F7F5] ${aspectClass}`}>
+        <img
+          src={media.url}
+          alt={media.stampText || media.label}
+          loading={compact ? "lazy" : "eager"}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+        />
+        {!compact ? (
+          <span className="absolute bottom-3 left-3 rounded bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">
+            {media.label}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`relative w-full overflow-hidden flex items-center justify-center select-none ${aspectClass}`}
