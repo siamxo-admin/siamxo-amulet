@@ -47,6 +47,11 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/match" className="hover:text-cerulean transition">
+                  เช็กพระมงคลประจำวันเกิด &amp; ราศี
+                </Link>
+              </li>
+              <li>
                 <Link href="/sell" className="hover:text-[#141413] transition">
                   ลงประกาศขายฟรี
                 </Link>

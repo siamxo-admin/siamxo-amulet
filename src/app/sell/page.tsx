@@ -24,6 +24,10 @@ import {
   X,
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
+import {
+  BLESSING_ASPECTS,
+  MAX_BLESSINGS_PER_LISTING,
+} from "@/data/amulet-auspicious";
 import { consumeScanHandoff } from "@/lib/scan-handoff";
 import { consumeSellDraft, saveSellDraft } from "@/lib/sell-draft-db";
 import { computeImageDHash, findDuplicateHashes } from "@/lib/image-hash";
@@ -143,6 +147,7 @@ function SellWizardInner() {
   const [guarantee, setGuarantee] = useState("รับประกันแท้ 30 วัน");
   const [guaranteeOther, setGuaranteeOther] = useState("");
   const [hasBox, setHasBox] = useState(false);
+  const [blessings, setBlessings] = useState<string[]>([]);
   const [stockCode, setStockCode] = useState("");
   const [suggestedStockCode, setSuggestedStockCode] = useState("SX-001");
   const [tags, setTags] = useState<string[]>([]);
@@ -194,6 +199,7 @@ function SellWizardInner() {
         if (typeof f.guarantee === "string") setGuarantee(f.guarantee);
         if (typeof f.guaranteeOther === "string") setGuaranteeOther(f.guaranteeOther);
         if (typeof f.hasBox === "boolean") setHasBox(f.hasBox);
+        if (Array.isArray(f.blessings)) setBlessings(f.blessings.map(String).slice(0, MAX_BLESSINGS_PER_LISTING));
         if (typeof f.stockCode === "string") setStockCode(f.stockCode);
         if (Array.isArray(f.tags)) setTags(f.tags.map(String));
         if (f.priceMode === "fixed" || f.priceMode === "call" || f.priceMode === "show") {
@@ -636,6 +642,7 @@ function SellWizardInner() {
             certificateIssuer: certIssuer === "อื่นๆ" ? resolvedCert : certIssuer,
             guarantee: resolvedGuarantee,
             hasBox,
+            blessings: blessings.length > 0 ? blessings : undefined,
             stockCode: stockCode.trim() || undefined,
           },
           media: uploadedMedia,
@@ -722,6 +729,7 @@ function SellWizardInner() {
     setDescription("");
     setPrice("");
     setHasBox(false);
+    setBlessings([]);
     setAiHints({ codes: [] });
     setPrefilledNotice(false);
     setResumedNotice(false);
@@ -1557,6 +1565,47 @@ function SellWizardInner() {
               />
               <span>มีกล่องเดิมจากวัด</span>
             </label>
+
+            {/* Auspicious Blessings Selector (Max 2) */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[13px] font-semibold text-[#3B3B37]">
+                  ด้านที่ส่งเสริม / พุทธคุณเด่น ({blessings.length}/{MAX_BLESSINGS_PER_LISTING})
+                </label>
+                <span className="text-[11.5px] text-[#787872]">
+                  เลือกได้สูงสุด 2 ด้าน (ใช้จับคู่หน้าเช็กพระมงคลประจำวันเกิด)
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {BLESSING_ASPECTS.map((b) => {
+                  const selected = blessings.includes(b.id);
+                  const limitReached = !selected && blessings.length >= MAX_BLESSINGS_PER_LISTING;
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      disabled={limitReached}
+                      onClick={() => {
+                        setBlessings((prev) =>
+                          prev.includes(b.id)
+                            ? prev.filter((id) => id !== b.id)
+                            : prev.length < MAX_BLESSINGS_PER_LISTING
+                            ? [...prev, b.id]
+                            : prev
+                        );
+                      }}
+                      className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        selected
+                          ? "bg-brand text-white shadow-sm"
+                          : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-brand-soft hover:text-brand"
+                      }`}
+                    >
+                      {b.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Tags (Codes / Serial / Highlights) */}
             <div className="space-y-2">

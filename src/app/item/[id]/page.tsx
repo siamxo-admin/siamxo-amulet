@@ -14,6 +14,7 @@ import {
   Star,
 } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
+import { getBlessingById } from "@/data/amulet-auspicious";
 import {
   fetchListingByIdWithFallback,
   fetchListingsWithFallback,
@@ -201,6 +202,27 @@ export default async function ListingDetailPage({
           {/* Description */}
           <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#141413]">รายละเอียดเพิ่มเติม</h2>
+            {Array.isArray((listing.attributes as Record<string, unknown>).blessings) &&
+            ((listing.attributes as Record<string, unknown>).blessings as string[]).length > 0 ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] font-semibold text-[#666662]">เด่นด้าน:</span>
+                {((listing.attributes as Record<string, unknown>).blessings as string[]).map(
+                  (id) => {
+                    const b = getBlessingById(id);
+                    if (!b) return null;
+                    return (
+                      <Link
+                        key={id}
+                        href="/match"
+                        className="rounded-full bg-brand-soft px-3 py-1 text-[12.5px] font-semibold text-brand hover:bg-brand hover:text-white transition"
+                      >
+                        {b.label}
+                      </Link>
+                    );
+                  }
+                )}
+              </div>
+            ) : null}
             <p className="text-[16px] text-[#2E2E2B] leading-relaxed whitespace-pre-line">
               {listing.description}
             </p>
