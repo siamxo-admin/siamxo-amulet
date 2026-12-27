@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
@@ -20,6 +21,7 @@ import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
 import type { AiScanResult } from "@/types/collectible";
 import { ListingCard } from "@/components/ListingCard";
 import { AdSlot } from "@/components/AdSlot";
+import { saveScanHandoff } from "@/lib/scan-handoff";
 
 const MAX_PHOTOS = 4;
 const PHOTO_LABELS = ["ด้านหน้า", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
@@ -31,6 +33,7 @@ interface SelectedPhoto {
 }
 
 export default function AiScanPage() {
+  const router = useRouter();
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [hint, setHint] = useState("");
   const [loading, setLoading] = useState(false);
@@ -125,6 +128,15 @@ export default function AiScanPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSendToSell() {
+    if (!result) return;
+    saveScanHandoff({
+      result,
+      files: photos.map((p) => p.file),
+    });
+    router.push("/sell?from=scan");
   }
 
   // Section 2: Match strictly by monkName/title keywords first, NOT broad unrelated categories!
@@ -481,16 +493,17 @@ export default function AiScanPage() {
                   <p className="text-[14.5px] text-[#4B4B47]">
                     ต้องการเปิดเช่าองค์นี้? คุณกำหนดราคาเองได้ทั้งหมด
                   </p>
-                  <Link
-                    href={`/sell?title=${encodeURIComponent(result.suggestedTitle)}&entity=${encodeURIComponent(result.categoryEntitySlug)}`}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#141413] px-5 text-[15px] font-semibold text-white hover:bg-[#2C2C2A] transition shrink-0"
+                  <button
+                    type="button"
+                    onClick={handleSendToSell}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#141413] px-5 text-[15px] font-semibold text-white hover:bg-[#2C2C2A] transition shrink-0 cursor-pointer"
                   >
                     <Upload className="h-4 w-4" />
                     {comparableListings.length > 0
                       ? "ลงขายองค์นี้ฟรี (กรอกให้แล้ว)"
                       : "เป็นคนแรกที่ลงขายรุ่นนี้ (ฟรี)"}
                     <ArrowRight className="h-4 w-4" />
-                  </Link>
+                  </button>
                 </div>
               </section>
 
