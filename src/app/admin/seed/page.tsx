@@ -537,7 +537,7 @@ export default function AdminSeedPage() {
                     >
                       {copiedId === row.uid ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <Check className="h-3.5 w-3.5 text-sage-dark" />
                           คัดลอกแล้ว
                         </>
                       ) : (

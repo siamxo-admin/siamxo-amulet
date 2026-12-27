@@ -292,8 +292,8 @@ export default async function ListingDetailPage({
             {/* Cert highlight */}
             {listing.attributes.certificateIssuer &&
             listing.attributes.certificateIssuer !== "none" ? (
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900">
-                <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
+              <div className="flex items-center gap-2 rounded-xl bg-sage-soft border border-sage-line px-3.5 py-2.5 text-xs text-ink">
+                <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0" />
                 <span>
                   ระบุว่ามี <strong>บัตรรับรองพระแท้ ({String(listing.attributes.certificateIssuer)})</strong> — ขอดูรูปใบรับรองตัวจริงและเลขบัตรจากผู้ขายก่อนโอน
                 </span>
@@ -319,7 +319,7 @@ export default async function ListingDetailPage({
                     {seller.displayName}
                   </Link>
                   {seller.kycVerified ? (
-                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 border border-sky-200">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-cerulean-soft px-2 py-0.5 text-[10px] font-semibold text-cerulean border border-cerulean-line">
                       <BadgeCheck className="h-3 w-3" />
                       KYC แล้ว
                     </span>

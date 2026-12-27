@@ -115,11 +115,11 @@ function ReportCenterInner() {
               ))}
             </div>
           ) : (
-            <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-              <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 rounded-lg border border-sage-line bg-sage-soft p-4 text-sm text-ink">
+              <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0 mt-0.5" />
               <div>
                 <strong>ไม่พบประวัติร้องเรียนในระบบ SiamXO</strong>
-                <p className="text-xs text-emerald-800 mt-0.5">
+                <p className="text-xs text-sage-dark mt-0.5">
                   ทั้งนี้ยังคงแนะนำให้โอนเข้าบัญชีที่ชื่อตรงกับป้ายยืนยันตัวตน (KYC) หรือนัดรับตรวจสอบองค์จริงทุกครั้ง
                 </p>
               </div>
@@ -133,12 +133,12 @@ function ReportCenterInner() {
         <h2 className="text-base font-semibold text-[#141413]">แจ้งรายงานประกาศ / พฤติกรรมน่าสงสัย</h2>
 
         {submitted ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-5 space-y-2 text-emerald-900">
+          <div className="rounded-lg border border-sage-line bg-sage-soft p-5 space-y-2 text-ink">
             <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+              <CheckCircle2 className="h-5 w-5 text-sage-dark" />
               รับเรื่องรายงานเรียบร้อยแล้ว (MVP Preview)
             </div>
-            <p className="text-xs text-emerald-800">
+            <p className="text-xs text-sage-dark">
               เมื่อเชื่อมต่อฐานข้อมูล Supabase ข้อมูลนี้จะถูกบันทึกลงตาราง <code>reports</code> ให้ทีมแอดมินตรวจสอบทันที
             </p>
             <div className="pt-2">
@@ -149,7 +149,7 @@ function ReportCenterInner() {
                   setTargetValue("");
                   setDetails("");
                 }}
-                className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-900 cursor-pointer"
+                className="rounded-lg border border-sage-line bg-white px-3 py-1.5 text-xs font-medium text-sage-dark cursor-pointer"
               >
                 แจ้งเรื่องเพิ่มเติม
               </button>

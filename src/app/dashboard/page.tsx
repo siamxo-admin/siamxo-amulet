@@ -57,7 +57,7 @@ export default async function DashboardPage() {
                 {session.provider === "line" ? "LINE Login" : "Email"}
               </span>
               {session.kycStatus === "verified" ? (
-                <span className="inline-flex items-center gap-1 rounded bg-sky-50 border border-sky-200 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+                <span className="inline-flex items-center gap-1 rounded bg-cerulean-soft border border-cerulean-line px-2 py-0.5 text-[11px] font-medium text-cerulean">
                   <BadgeCheck className="h-3 w-3" />
                   KYC แล้ว
                 </span>

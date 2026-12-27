@@ -318,7 +318,7 @@ export default function AiScanPage() {
           </div>
 
           {pasteNotice ? (
-            <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-[13.5px] font-medium text-emerald-800">
+            <div className="flex items-center gap-2 rounded-lg bg-sage-soft border border-sage-line px-3.5 py-2 text-[13.5px] font-medium text-sage-dark">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               {pasteNotice}
             </div>
@@ -408,7 +408,7 @@ export default function AiScanPage() {
                       {result.suggestedTitle}
                     </h2>
                   </div>
-                  <span className="rounded-md bg-[#F7F7F5] border border-[#E5E5E0] px-3 py-1 text-[13px] font-medium text-[#444440]">
+                  <span className="rounded-md bg-cerulean-soft border border-cerulean-line px-3 py-1 text-[13px] font-semibold text-cerulean">
                     {result.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต MVP"}
                   </span>
                 </div>
@@ -557,7 +557,7 @@ export default function AiScanPage() {
                       ยังไม่มีรายการรุ่นนี้เปิดเช่าจริงบนเว็บ — ฝากช่องทางไว้เพื่อให้เราแจ้งเตือนเมื่อมีผู้ขายลงรุ่นนี้เข้ามาใหม่ได้เลยครับ
                     </p>
                     {alertSaved ? (
-                      <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-[14.5px] font-medium text-emerald-800">
+                      <div className="inline-flex items-center gap-2 rounded-lg bg-sage-soft border border-sage-line px-4 py-2.5 text-[14.5px] font-medium text-sage-dark">
                         <CheckCircle2 className="h-4 w-4" />
                         บันทึกคำขอแจ้งเตือนเรียบร้อยแล้ว
                       </div>

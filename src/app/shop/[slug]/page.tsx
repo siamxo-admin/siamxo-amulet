@@ -88,7 +88,7 @@ export default async function ShopStorefrontPage({
                   {seller.displayName}
                 </h1>
                 {seller.kycVerified ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-medium text-sky-700">
+                  <span className="inline-flex items-center gap-1 rounded bg-cerulean-soft border border-cerulean-line px-2 py-0.5 text-xs font-medium text-cerulean">
                     <BadgeCheck className="h-3.5 w-3.5" />
                     ยืนยันตัวตนแล้ว (KYC)
                   </span>

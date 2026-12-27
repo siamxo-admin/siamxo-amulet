@@ -78,7 +78,7 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
 
         <div className="mt-1.5 flex items-center gap-1 text-[13px] text-[#4B4B47] truncate">
           {seller.kycVerified ? (
-            <BadgeCheck className="h-4 w-4 text-sky-600 shrink-0" />
+            <BadgeCheck className="h-4 w-4 text-cerulean shrink-0" />
           ) : null}
           <span className="truncate">{seller.displayName}</span>
           <span className="text-[#A8A8A0]">·</span>

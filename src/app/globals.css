@@ -3,11 +3,22 @@
 @theme inline {
   --color-brand: #d4472c;
   --color-brand-dark: #b63920;
-  --color-ink: #141413;
+  --color-ink: #171715;
   --color-muted: #666662;
   --color-canvas: #ffffff;
   --color-surface: #f7f7f5;
   --color-line: #e5e5e0;
+
+  /* Palette 5 accents: Cerulean (trust/KYC/info) + Muted Teal (verified/cert/success) */
+  --color-cerulean: #077187;
+  --color-cerulean-dark: #05586a;
+  --color-cerulean-soft: #eef6f8;
+  --color-cerulean-line: #c2dde3;
+  --color-sage: #74a57f;
+  --color-sage-dark: #3d6b48;
+  --color-sage-soft: #f1f7f2;
+  --color-sage-line: #c8decb;
+
   --font-sans: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -17,7 +28,7 @@
 
 body {
   background-color: #ffffff;
-  color: #141413;
+  color: #171715;
   font-family: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;

@@ -193,7 +193,7 @@ function SellWizardInner() {
   if (submitted) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-5">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sage-soft border border-sage-line text-sage-dark">
           <CheckCircle2 className="h-9 w-9" />
         </div>
         <h1 className="text-2xl font-bold text-[#141413]">

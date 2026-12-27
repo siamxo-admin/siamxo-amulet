@@ -214,7 +214,7 @@ export function MarketplaceBrowser({
             onChange={(e) => setKycOnly(e.target.checked)}
             className="h-4 w-4 rounded accent-[#C84B31]"
           />
-          <BadgeCheck className="h-4 w-4 text-sky-600" />
+          <BadgeCheck className="h-4 w-4 text-cerulean" />
           เฉพาะผู้ขายยืนยันตัวตน (KYC)
         </label>
         <label className="flex items-center gap-2 text-sm text-[#44403C] cursor-pointer">
@@ -222,9 +222,9 @@ export function MarketplaceBrowser({
             type="checkbox"
             checked={certOnly}
             onChange={(e) => setCertOnly(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#C84B31]"
+            className="h-4 w-4 rounded accent-[#D4472C]"
           />
-          <ShieldCheck className="h-4 w-4 text-emerald-700" />
+          <ShieldCheck className="h-4 w-4 text-sage-dark" />
           เฉพาะองค์มีบัตรรับรองพระแท้
         </label>
         <label className="flex items-center gap-2 text-sm text-[#44403C] cursor-pointer">
@@ -374,7 +374,7 @@ export function MarketplaceBrowser({
             onClick={() => setCertOnly((v) => !v)}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               certOnly
-                ? "border-emerald-700 bg-emerald-700 text-white"
+                ? "border-sage-dark bg-sage-dark text-white"
                 : "border-[#E9E4DA] bg-white text-[#44403C]"
             }`}
           >
@@ -385,7 +385,7 @@ export function MarketplaceBrowser({
             onClick={() => setKycOnly((v) => !v)}
             className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
               kycOnly
-                ? "border-sky-600 bg-sky-600 text-white"
+                ? "border-cerulean bg-cerulean text-white"
                 : "border-[#E9E4DA] bg-white text-[#44403C]"
             }`}
           >
