@@ -27,7 +27,6 @@ import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { consumeScanHandoff } from "@/lib/scan-handoff";
 import { computeImageDHash, findDuplicateHashes } from "@/lib/image-hash";
 import {
-  formatBytes,
   processImageVersions,
   type OptimizedImageVersions,
 } from "@/lib/image-optimize";
@@ -219,15 +218,25 @@ function SellWizardInner() {
       setDescription(data.suggestedDescription);
     }
 
+    const rawEdition = data.extractedAttributes.edition
+      ? String(data.extractedAttributes.edition).trim()
+      : "";
+    const usefulEdition =
+      rawEdition &&
+      rawEdition !== "-" &&
+      !rawEdition.includes("ไม่ระบุ") &&
+      !rawEdition.includes("ไม่ทราบ") &&
+      !rawEdition.includes("ตรวจสอบจากองค์จริง")
+        ? rawEdition
+        : undefined;
+
     // Store risky fields (year / edition / codes) ONLY as clickable reference hints
     setAiHints({
       yearBe: data.extractedAttributes.yearBe
         ? Number(data.extractedAttributes.yearBe)
         : undefined,
       yearLabel: data.yearLabel,
-      edition: data.extractedAttributes.edition
-        ? String(data.extractedAttributes.edition)
-        : undefined,
+      edition: usefulEdition,
       codes: Array.isArray(data.visibleCodes) ? data.visibleCodes : [],
     });
   }
@@ -398,16 +407,6 @@ function SellWizardInner() {
         hash: p.dhash ?? "",
       }))
     );
-  }, [photos]);
-
-  const storageStats = useMemo(() => {
-    const done = photos.filter((p) => p.optimized);
-    if (done.length === 0) return null;
-    const orig = done.reduce((acc, p) => acc + (p.optimized?.originalBytes ?? 0), 0);
-    const full = done.reduce((acc, p) => acc + (p.optimized?.fullBlob.size ?? 0), 0);
-    const thumb = done.reduce((acc, p) => acc + (p.optimized?.thumbBlob.size ?? 0), 0);
-    const pct = orig > 0 ? Math.max(0, Math.round(((orig - (full + thumb)) / orig) * 100)) : 0;
-    return { orig, full, thumb, pct, count: done.length };
   }, [photos]);
 
   function addTag(raw: string) {
@@ -681,8 +680,8 @@ function SellWizardInner() {
 
   if (saving) {
     const steps = [
-      "กำลังตรวจสอบรูปภาพและแปลงไฟล์ WebP...",
-      "กำลังจัดเตรียมแท็กค้นหาและข้อมูลประกาศ...",
+      "กำลังตรวจสอบรูปภาพ...",
+      "กำลังจัดเตรียมรายละเอียดประกาศ...",
       "กำลังบันทึกและเผยแพร่ประกาศ...",
     ];
     return (
@@ -734,7 +733,7 @@ function SellWizardInner() {
           <div className="space-y-1">
             <h1 className="text-2xl font-bold text-ink">เตรียมประกาศเสร็จเรียบร้อย!</h1>
             <p className="text-[13.5px] text-[#555550]">
-              (MVP Preview — พร้อมเชื่อมต่อบันทึกลง Supabase + Cloudflare R2 ในเฟส 3)
+              (โหมดทดสอบระบบก่อนเปิดใช้งานจริง)
             </p>
           </div>
           <div className="mx-auto max-w-md rounded-xl bg-[#F5F5F3] p-4 text-left text-[14px] text-[#3B3B37] space-y-1.5">
@@ -795,7 +794,7 @@ function SellWizardInner() {
             ลงประกาศขายพระเครื่อง
           </h1>
           <p className="text-[14.5px] text-[#555550]">
-            ลงฟรีไม่มีค่าธรรมเนียม · ระบบย่อ WebP อัตโนมัติ (สายฟรีสูงสุด 4 รูป/องค์ · Pro Shop 8–10 รูป)
+            ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดได้สูงสุด 4 รูป/องค์
           </p>
         </div>
         <Link
@@ -828,13 +827,6 @@ function SellWizardInner() {
             <label className="text-[15px] font-bold text-ink">
               1. รูปถ่ายพระจริง ({photos.length}/{MAX_PHOTOS}) *
             </label>
-            {storageStats ? (
-              <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-sage-dark tabular-nums">
-                {storageStats.pct > 0
-                  ? `WebP ลด ${storageStats.pct}% (${formatBytes(storageStats.full + storageStats.thumb)})`
-                  : `WebP พร้อมอัป (${formatBytes(storageStats.full + storageStats.thumb)})`}
-              </span>
-            ) : null}
           </div>
 
           {photoError ? (
@@ -862,7 +854,7 @@ function SellWizardInner() {
                 เลือกรูปพระจริง (อย่างน้อย 1 · สูงสุด {MAX_PHOTOS} รูป)
               </span>
               <span className="mt-1 text-[12.5px] text-[#666662]">
-                กด <strong>Ctrl+V</strong> วางรูปได้ · ย่อเป็น WebP 2 ขนาดอัตโนมัติ
+                กด <strong>Ctrl+V</strong> วางรูปได้ · รองรับ JPG, PNG
               </span>
               <input
                 type="file"
@@ -1021,11 +1013,11 @@ function SellWizardInner() {
             className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full bg-cerulean-soft text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition cursor-pointer disabled:opacity-50"
           >
             {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            ให้ AI ช่วยร่างหมวดหมู่และคำบรรยาย (ไม่แตะปี/รุ่น/โค้ด)
+            ให้ AI ช่วยร่างหมวดหมู่และคำบรรยาย
           </button>
 
           <p className="text-[12px] text-[#666662] leading-relaxed px-1">
-            ระบบตรวจรูปซ้ำ (dHash) ทำงานในเครื่องของคุณทันที · แนะนำแต่งพื้นหลังเฉพาะรูปปก แล้วเก็บภาพที่ 2–4 แบบดิบไว้ส่องตำหนิ
+            แนะนำแต่งพื้นหลังเฉพาะรูปปก แล้วเก็บภาพที่ 2–4 แบบเดิมไว้ให้ผู้ซื้อพิจารณา
           </p>
         </div>
 

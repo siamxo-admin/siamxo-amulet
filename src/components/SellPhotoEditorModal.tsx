@@ -113,7 +113,7 @@ export function SellPhotoEditorModal({
           <div>
             <h2 className="text-lg font-bold text-ink flex items-center gap-2">
               <Wand2 className="h-5 w-5 text-cerulean" />
-              สตูดิโอจัดรูปสินค้า (Optional)
+              แต่งรูปสินค้า
             </h2>
             <p className="mt-0.5 text-[13px] text-[#555550]">
               {isCover
@@ -158,7 +158,7 @@ export function SellPhotoEditorModal({
               ) : null}
             </div>
             <p className="text-center text-[11.5px] text-[#787872]">
-              รันในเครื่องของคุณเอง · ไม่เสียค่า API · ไม่ทำลายรูปต้นฉบับ
+              ไม่ทำลายรูปต้นฉบับ กดคืนภาพเดิมได้ทุกเมื่อ
             </p>
           </div>
 
@@ -201,7 +201,7 @@ export function SellPhotoEditorModal({
 
             {/* Optional Background Removal */}
             <div className="space-y-2">
-              <div className="text-[13px] font-bold text-ink">2. ตัดพื้นหลังสตูดิโอ (Optional)</div>
+              <div className="text-[13px] font-bold text-ink">2. ตัดพื้นหลัง</div>
               <button
                 type="button"
                 onClick={handleRemoveBg}
@@ -219,7 +219,7 @@ export function SellPhotoEditorModal({
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
-                {cutoutBlob ? "ตัดพื้นหลังเรียบร้อย (กดอีกครั้งเพื่อรันใหม่)" : "ตัดพื้นหลังอัตโนมัติ (ฟรี)"}
+                {cutoutBlob ? "ตัดพื้นหลังเรียบร้อย (กดอีกครั้งเพื่อรันใหม่)" : "ตัดพื้นหลังอัตโนมัติ"}
               </button>
               {error ? (
                 <p className="rounded-lg bg-red-50 px-3 py-2 text-[12px] text-red-700">
