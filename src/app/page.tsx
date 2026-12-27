@@ -48,10 +48,6 @@ export default async function HomePage() {
   const sidebarEntities = vertical.entities.slice(0, 11);
   const popularCards = vertical.entities.slice(0, 6);
 
-  // Pick sample visual items for bento & category cards (real images when DB connected!)
-  const heroPrimary = featuredListings[0] ?? activeListings[0];
-  const heroSecondary = featuredListings[1] ?? activeListings[1];
-
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pt-5 pb-12 sm:px-6 space-y-8">
       {/* SHOPIO-STYLE TOP SECTION: Vertical Category Sidebar + Bento Showcase */}
@@ -92,18 +88,18 @@ export default async function HomePage() {
         {/* Right Bento Grid: 1 Large Hero Card + 2 Stacked Action Cards */}
         <div className="grid gap-4 md:grid-cols-[1.55fr_1fr]">
           {/* Large Primary Bento Card — AI Amulet Scan */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#EEF6F8] via-[#F7FBFC] to-[#E5F1F4] p-6 sm:p-8 flex flex-col justify-between min-h-[290px] sm:min-h-[340px] shadow-[0_1px_2px_rgba(23,23,21,0.04)]">
-            <div className="relative z-10 max-w-md space-y-3">
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#EEF6F8] via-[#F2F8FA] to-[#E5F0F3] p-6 sm:p-8 flex flex-col justify-between min-h-[300px] sm:min-h-[350px] shadow-[0_1px_2px_rgba(23,23,21,0.04)]">
+            <div className="relative z-10 max-w-[330px] sm:max-w-[340px] space-y-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold text-cerulean shadow-sm">
                 <Sparkles className="h-3.5 w-3.5" />
                 เครื่องมือ AI ฟรี · ไม่เสียค่าใช้จ่าย
               </span>
-              <h1 className="text-[28px] sm:text-[36px] font-bold tracking-tight text-ink leading-[1.18]">
+              <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-ink leading-[1.18]">
                 ส่อง–เช่าพระเครื่อง
                 <br />
                 จัดหน้าสะอาดตา
               </h1>
-              <p className="text-[14.5px] sm:text-[15px] text-[#4B4B47] leading-relaxed">
+              <p className="text-[14.5px] text-[#4B4B47] leading-relaxed">
                 อัปโหลดรูปหน้า–หลังให้ AI ช่วยดูชื่อรุ่น วัด เนื้อ และโค้ดเบื้องต้น แล้วเทียบกับรายการจริงในตลาด
               </p>
             </div>
@@ -125,14 +121,12 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            {/* Subtle specimen preview artwork on desktop */}
-            {heroPrimary ? (
-              <div className="pointer-events-none hidden sm:block absolute -right-4 bottom-4 w-[190px] md:w-[210px] rotate-3 overflow-hidden rounded-2xl bg-white p-2 shadow-[0_18px_40px_rgba(7,113,135,0.16)]">
-                <div className="overflow-hidden rounded-xl">
-                  <AmuletVisual media={heroPrimary.media[0]} aspectClass="aspect-[4/5]" compact hideText />
-                </div>
-              </div>
-            ) : null}
+            {/* Studio-rendered amulet & loupe illustration */}
+            <img
+              src="/images/hero-scan.jpg"
+              alt="ตัวอย่างพระเครื่องและกล้องส่องพระ"
+              className="pointer-events-none hidden sm:block absolute right-3 bottom-3 w-[210px] md:w-[235px] lg:w-[245px] aspect-square object-cover rounded-2xl shadow-[0_14px_34px_rgba(7,113,135,0.14)]"
+            />
           </div>
 
           {/* Right Stacked 2 Cards */}
@@ -140,41 +134,39 @@ export default async function HomePage() {
             {/* Top Right Card — Sell Free */}
             <Link
               href="/sell"
-              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FDF3F0] to-[#FAE9E4] p-5 sm:p-6 flex items-center justify-between gap-4 shadow-[0_1px_2px_rgba(23,23,21,0.04)] hover:shadow-[0_10px_24px_rgba(212,71,44,0.10)] transition"
+              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FDF3F0] to-[#FBECE7] p-5 sm:p-6 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(23,23,21,0.04)] hover:shadow-[0_10px_24px_rgba(212,71,44,0.10)] transition"
             >
-              <div className="space-y-1.5 max-w-[65%]">
+              <div className="relative z-10 space-y-1.5 max-w-[60%]">
                 <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
                   ฟรีค่าธรรมเนียม
                 </span>
-                <h2 className="text-[19px] sm:text-[21px] font-bold text-ink leading-snug">
+                <h2 className="text-[19px] sm:text-[20px] font-bold text-ink leading-snug">
                   ลงขายพระฟรี 0%
                 </h2>
                 <p className="text-[13px] text-[#555550]">
-                  แต่งกรอบ 1:1 + บีบอัด WebP + การ์ดแชร์ QR
+                  แต่งกรอบ 1:1 + ตัดพื้นหลัง + การ์ดแชร์ QR
                 </p>
                 <span className="inline-flex items-center gap-1 pt-1 text-[13.5px] font-semibold text-brand group-hover:translate-x-0.5 transition">
                   ลงประกาศเลย <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
-              {heroSecondary ? (
-                <div className="w-[84px] sm:w-[96px] shrink-0 overflow-hidden rounded-xl bg-white p-1.5 shadow-md -rotate-3 group-hover:rotate-0 transition">
-                  <div className="overflow-hidden rounded-lg">
-                    <AmuletVisual media={heroSecondary.media[0]} aspectClass="aspect-square" compact hideText />
-                  </div>
-                </div>
-              ) : null}
+              <img
+                src="/images/hero-sell.jpg"
+                alt="ตัวอย่างลงขายพระเครื่องด้วยมือถือ"
+                className="w-[110px] sm:w-[126px] aspect-square shrink-0 rounded-2xl object-cover shadow-md group-hover:scale-[1.03] transition"
+              />
             </Link>
 
-            {/* Bottom Right Card — Certified & Sold Archive */}
+            {/* Bottom Right Card — Certified Amulets */}
             <Link
               href={`${vertical.routeBase}?cert=1`}
-              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F1F7F2] to-[#E4EFE6] p-5 sm:p-6 flex items-center justify-between gap-4 shadow-[0_1px_2px_rgba(23,23,21,0.04)] hover:shadow-[0_10px_24px_rgba(61,107,72,0.10)] transition"
+              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F1F7F2] to-[#E6F0E8] p-5 sm:p-6 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(23,23,21,0.04)] hover:shadow-[0_10px_24px_rgba(61,107,72,0.10)] transition"
             >
-              <div className="space-y-1.5 max-w-[70%]">
+              <div className="relative z-10 space-y-1.5 max-w-[60%]">
                 <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-sage-dark">
                   กรองแม่นกว่าเว็บเดิม
                 </span>
-                <h2 className="text-[19px] sm:text-[21px] font-bold text-ink leading-snug">
+                <h2 className="text-[19px] sm:text-[20px] font-bold text-ink leading-snug">
                   พระมีบัตรรับรอง &amp; ราคาปิดขาย
                 </h2>
                 <p className="text-[13px] text-[#4B4B47]">
@@ -184,9 +176,11 @@ export default async function HomePage() {
                   เลือกดูรายการ <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/90 text-sage-dark shadow-sm">
-                <ShieldCheck className="h-8 w-8" />
-              </div>
+              <img
+                src="/images/hero-cert.jpg"
+                alt="ตัวอย่างพระเครื่องพร้อมบัตรรับรอง"
+                className="w-[110px] sm:w-[126px] aspect-square shrink-0 rounded-2xl object-cover shadow-md group-hover:scale-[1.03] transition"
+              />
             </Link>
           </div>
         </div>
