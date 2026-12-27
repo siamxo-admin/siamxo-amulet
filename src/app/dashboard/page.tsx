@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  ArrowRight,
   BadgeCheck,
   Camera,
   ExternalLink,
@@ -36,24 +35,24 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
-      {/* Top Profile Header + Read-Only Summary Strip */}
+      {/* Top Profile Header (with compact Quick Actions on the right) + Read-Only Stats Strip */}
       <div className="card-float overflow-hidden">
-        <div className="flex flex-col gap-4 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3.5 min-w-0">
             {session.avatarUrl ? (
               <img
                 src={session.avatarUrl}
                 alt={profile.displayName}
-                className="h-14 w-14 rounded-2xl object-cover ring-1 ring-black/[0.08]"
+                className="h-14 w-14 rounded-2xl object-cover ring-1 ring-black/[0.08] shrink-0"
               />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-xl font-bold text-white">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-xl font-bold text-white shrink-0">
                 {profile.displayName.slice(0, 1)}
               </div>
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-ink">{profile.displayName}</h1>
+                <h1 className="text-xl font-bold text-ink truncate">{profile.displayName}</h1>
                 <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550]">
                   {session.provider === "line" ? "LINE Login" : "Email"}
                 </span>
@@ -69,21 +68,37 @@ export default async function DashboardPage() {
                   </span>
                 )}
               </div>
-              <p className="text-[13px] text-[#666662] mt-0.5">
+              <p className="text-[13px] text-[#666662] mt-0.5 truncate">
                 {session.email || `ลิงก์ร้าน: /shop/${session.shopSlug || "my-shop"}`}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-center">
+          {/* Compact Quick-Action Pills tucked right into the header */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
-              href="/dashboard/settings"
-              title="ตั้งค่าข้อมูลผู้ขาย"
-              aria-label="ตั้งค่าข้อมูลผู้ขาย"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F3F3F0] text-ink hover:bg-cerulean-soft hover:text-cerulean transition"
+              href="/scan"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
             >
-              <Settings className="h-[18px] w-[18px]" />
+              <Camera className="h-4 w-4" />
+              <span>สแกนรู้จักพระ</span>
             </Link>
+            <Link
+              href={`/shop/${session.shopSlug || "my-shop"}`}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#F3F3F0] px-4 text-[13.5px] font-semibold text-ink hover:bg-ink hover:text-white transition"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>ดูหน้าร้าน</span>
+            </Link>
+            {isAdmin ? (
+              <Link
+                href="/admin/seed"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-sage-soft px-4 text-[13.5px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
+              >
+                <Store className="h-4 w-4" />
+                <span>ลงทีละหลายองค์</span>
+              </Link>
+            ) : null}
           </div>
         </div>
 
@@ -113,84 +128,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Distinct Clickable Action Buttons (no duplicate Sell buttons!) */}
-      <section className="space-y-3">
-        <h2 className="text-[14px] font-bold text-[#555550]">เมนูด่วน</h2>
-        <div className={`grid gap-3.5 ${isAdmin ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-          <Link
-            href="/scan"
-            className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-cerulean/15 hover:ring-cerulean/40"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cerulean text-white shadow-sm">
-                <Camera className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold text-ink group-hover:text-cerulean transition">
-                  สแกนรู้จักพระ
-                </div>
-                <p className="text-[12.5px] text-[#666662] truncate">
-                  เช็กรุ่น วัด เนื้อ และรายการใกล้เคียง
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cerulean-soft text-cerulean group-hover:bg-cerulean group-hover:text-white transition">
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
-
-          <Link
-            href={`/shop/${session.shopSlug || "my-shop"}`}
-            className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-black/[0.06] hover:ring-ink/30"
-          >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ink text-white shadow-sm">
-                <ExternalLink className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-bold text-ink transition">
-                  ดูหน้าร้านสาธารณะ
-                </div>
-                <p className="text-[12.5px] text-[#666662] truncate">
-                  /shop/{session.shopSlug || "my-shop"}
-                </p>
-              </div>
-            </div>
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-ink group-hover:text-white transition">
-              <ArrowRight className="h-4 w-4" />
-            </span>
-          </Link>
-
-          {isAdmin ? (
-            <Link
-              href="/admin/seed"
-              className="group card-float card-float-hover p-4 sm:p-5 flex items-center justify-between gap-3 ring-1 ring-sage-dark/15 hover:ring-sage-dark/40"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-dark text-white shadow-sm">
-                  <Store className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[15px] font-bold text-ink group-hover:text-sage-dark transition">
-                    ลงทีละหลายองค์ &amp; สคริปต์
-                  </div>
-                  <p className="text-[12.5px] text-[#666662] truncate">
-                    นำเข้ารูปเป็นชุด + สร้างสคริปต์คลิปสั้น
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage-dark group-hover:bg-sage-dark group-hover:text-white transition">
-                <ArrowRight className="h-4 w-4" />
-              </span>
-            </Link>
-          ) : null}
-        </div>
-      </section>
-
-      {/* Real Seller Listings Manager (Mark Sold, Bump, Delete, View) */}
-      <DashboardListingsManager initialListings={myListings} />
-
-      {/* Calm Read-Only Profile Info Card + Gear Button to /dashboard/settings */}
+      {/* 1. Seller Info Card (before My Listings) */}
       <section className="card-float p-6 space-y-5">
         <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] pb-3.5">
           <div>
@@ -209,7 +147,6 @@ export default async function DashboardPage() {
         </div>
 
         <div className="grid gap-5 sm:grid-cols-3 text-[14px]">
-          {/* Contact Info */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-cerulean">
               <Phone className="h-3.5 w-3.5" />
@@ -233,7 +170,6 @@ export default async function DashboardPage() {
             </dl>
           </div>
 
-          {/* Sender Shipping Address */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-sage-dark">
               <Truck className="h-3.5 w-3.5" />
@@ -247,7 +183,6 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          {/* Default Guarantee */}
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-brand">
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -269,11 +204,14 @@ export default async function DashboardPage() {
               href="/dashboard/settings"
               className="font-semibold text-cerulean hover:underline shrink-0"
             >
-              กดฟันเฟืองเพื่อตั้งค่า →
+              กดแก้ไขเพื่อตั้งค่า →
             </Link>
           </div>
         ) : null}
       </section>
+
+      {/* 2. Real Seller Listings Manager */}
+      <DashboardListingsManager initialListings={myListings} />
     </div>
   );
 }
