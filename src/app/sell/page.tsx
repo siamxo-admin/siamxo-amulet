@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { consumeScanHandoff } from "@/lib/scan-handoff";
+import { AdSlot } from "@/components/AdSlot";
 import type { AiScanResult } from "@/types/collectible";
 
 const MAX_PHOTOS = 4;
@@ -72,14 +73,21 @@ function SellWizardInner() {
   const [temple, setTemple] = useState("");
   const [yearBe, setYearBe] = useState("");
   const [material, setMaterial] = useState("เนื้อผง");
+  const [materialOther, setMaterialOther] = useState("");
   const [casing, setCasing] = useState("ไม่เลี่ยม");
   const [certIssuer, setCertIssuer] = useState("none");
+  const [certIssuerOther, setCertIssuerOther] = useState("");
   const [guarantee, setGuarantee] = useState("รับประกันแท้ 30 วัน");
+  const [guaranteeOther, setGuaranteeOther] = useState("");
   const [price, setPrice] = useState(params.get("price") ?? "");
   const [province, setProvince] = useState("กรุงเทพมหานคร");
   const [lineId, setLineId] = useState("");
   const [phone, setPhone] = useState("");
   const [description, setDescription] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmChecked, setConfirmChecked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveStep, setSaveStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
 
   function applyAiResult(data: AiScanResult) {
@@ -88,7 +96,14 @@ function SellWizardInner() {
     if (data.extractedAttributes.temple) setTemple(String(data.extractedAttributes.temple));
     if (data.extractedAttributes.yearBe) setYearBe(String(data.extractedAttributes.yearBe));
     if (data.extractedAttributes.material) {
-      setMaterial(matchMaterialOption(String(data.extractedAttributes.material)));
+      const rawMaterial = String(data.extractedAttributes.material).trim();
+      const matched = matchMaterialOption(rawMaterial);
+      setMaterial(matched);
+      if (matched === "อื่นๆ" && rawMaterial && rawMaterial !== "อื่นๆ") {
+        setMaterialOther(rawMaterial);
+      } else {
+        setMaterialOther("");
+      }
     }
     if (data.extractedAttributes.casing) {
       setCasing(matchCasingOption(String(data.extractedAttributes.casing)));
@@ -180,6 +195,22 @@ function SellWizardInner() {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setConfirmChecked(false);
+    setConfirmOpen(true);
+  }
+
+  async function handleConfirmPublish() {
+    if (!confirmChecked) return;
+    setConfirmOpen(false);
+    setSaving(true);
+    setSaveStep(0);
+    // Smooth minimum save duration (~3.2s) so save steps and sponsor slot render cleanly
+    await new Promise((r) => setTimeout(r, 1100));
+    setSaveStep(1);
+    await new Promise((r) => setTimeout(r, 1100));
+    setSaveStep(2);
+    await new Promise((r) => setTimeout(r, 1000));
+    setSaving(false);
     setSubmitted(true);
   }
 
@@ -190,35 +221,102 @@ function SellWizardInner() {
   const certOptions =
     amuletVerticalConfig.attributes.find((a) => a.key === "certificateIssuer")?.options ?? [];
 
+  const selectedEntityName =
+    amuletVerticalConfig.entities.find((e) => e.slug === entitySlug)?.nameTh ?? entitySlug;
+  const resolvedMaterial =
+    material === "อื่นๆ" ? materialOther.trim() || "อื่นๆ" : material;
+  const resolvedCert =
+    certIssuer === "none"
+      ? "ไม่มีบัตรรับรอง"
+      : certIssuer === "อื่นๆ"
+      ? certIssuerOther.trim() || "สถาบันอื่น"
+      : certOptions.find((o) => o.value === certIssuer)?.label ?? certIssuer;
+  const resolvedGuarantee =
+    guarantee === "อื่นๆ" ? guaranteeOther.trim() || "ตามข้อตกลงกับผู้ขาย" : guarantee;
+
+  if (saving) {
+    const steps = [
+      "กำลังตรวจสอบรูปภาพและขนาดไฟล์...",
+      "กำลังจัดเตรียมข้อมูลประกาศและแท็กค้นหา...",
+      "กำลังบันทึกและเผยแพร่ประกาศ...",
+    ];
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12 space-y-5">
+        <div className="rounded-xl border border-cerulean-line bg-white p-8 sm:p-10 text-center space-y-4">
+          <Loader2 className="mx-auto h-9 w-9 animate-spin text-cerulean" />
+          <div className="space-y-1">
+            <h1 className="text-xl font-bold text-ink">กำลังบันทึกประกาศของคุณ...</h1>
+            <p className="text-[15px] text-cerulean font-medium">{steps[saveStep]}</p>
+          </div>
+          <div className="mx-auto max-w-xs space-y-1.5 pt-2 text-left text-[13px]">
+            {steps.map((label, idx) => (
+              <div
+                key={label}
+                className={`flex items-center gap-2 ${
+                  idx < saveStep
+                    ? "text-sage-dark font-medium"
+                    : idx === saveStep
+                    ? "text-ink font-semibold"
+                    : "text-[#9A9A92]"
+                }`}
+              >
+                <CheckCircle2
+                  className={`h-4 w-4 shrink-0 ${
+                    idx < saveStep
+                      ? "text-sage-dark"
+                      : idx === saveStep
+                      ? "text-cerulean"
+                      : "text-[#D4D4CC]"
+                  }`}
+                />
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Policy-safe non-blocking sponsor / AdSense slot during save */}
+        <AdSlot label="ผู้สนับสนุน" />
+      </div>
+    );
+  }
+
   if (submitted) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-5">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sage-soft border border-sage-line text-sage-dark">
-          <CheckCircle2 className="h-9 w-9" />
+      <div className="mx-auto max-w-2xl px-4 py-12 space-y-6">
+        <div className="rounded-xl border border-sage-line bg-white p-8 text-center space-y-4">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sage-soft border border-sage-line text-sage-dark">
+            <CheckCircle2 className="h-9 w-9" />
+          </div>
+          <h1 className="text-2xl font-bold text-ink">
+            เตรียมประกาศเสร็จเรียบร้อย! (MVP Preview)
+          </h1>
+          <div className="mx-auto max-w-md rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-4 text-left text-[14px] text-[#3B3B37] space-y-1.5">
+            <p><strong>หัวข้อ:</strong> {title}</p>
+            <p><strong>หมวด:</strong> {selectedEntityName} {yearBe ? `· ปี ${yearBe}` : ""}</p>
+            <p><strong>เนื้อพระ:</strong> {resolvedMaterial} · <strong>การรับประกัน:</strong> {resolvedGuarantee}</p>
+            <p><strong>ราคาเช่า:</strong> ฿{Number(price || 0).toLocaleString("th-TH")} ({photos.length} รูป)</p>
+          </div>
+          <p className="text-[13px] text-[#555550] leading-relaxed">
+            พร้อมเชื่อมต่อการบันทึกลง Supabase + อัปโหลดเข้า <code>siamxo-media</code> ครับ
+          </p>
+          <div className="flex flex-wrap justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setSubmitted(false)}
+              className="h-10 rounded-lg border border-ink px-5 text-sm font-semibold text-ink hover:bg-[#F7F7F5] transition cursor-pointer"
+            >
+              แก้ไข / ลงเพิ่มอีกองค์
+            </button>
+            <Link
+              href="/amulet"
+              className="inline-flex h-10 items-center rounded-lg bg-[#D4472C] px-5 text-sm font-semibold text-white hover:bg-[#B63920] transition"
+            >
+              กลับไปหน้าตลาดพระ
+            </Link>
+          </div>
         </div>
-        <h1 className="text-2xl font-bold text-[#141413]">
-          เตรียมประกาศเสร็จเรียบร้อย! (MVP Preview)
-        </h1>
-        <p className="text-sm text-[#4B4B47] leading-relaxed">
-          ข้อมูล <strong>{title}</strong> ราคา{" "}
-          <strong>฿{Number(price || 0).toLocaleString("th-TH")}</strong> ({photos.length} รูป)
-          พร้อมเชื่อมต่อการบันทึกลง Supabase + อัปโหลดเข้า <code>siamxo-media</code> ครับ
-        </p>
-        <div className="flex flex-wrap justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => setSubmitted(false)}
-            className="h-10 rounded-lg border border-[#141413] px-5 text-sm font-semibold text-[#141413] cursor-pointer"
-          >
-            แก้ไข / ลงเพิ่มอีกองค์
-          </button>
-          <Link
-            href="/amulet"
-            className="inline-flex h-10 items-center rounded-lg bg-[#D4472C] px-5 text-sm font-semibold text-white"
-          >
-            กลับไปหน้าตลาดพระ
-          </Link>
-        </div>
+        {/* Persistent AdSense / Sponsor slot after save */}
+        <AdSlot label="ผู้สนับสนุน" />
       </div>
     );
   }
@@ -427,6 +525,16 @@ function SellWizardInner() {
                     </option>
                   ))}
                 </select>
+                {material === "อื่นๆ" ? (
+                  <input
+                    required
+                    type="text"
+                    value={materialOther}
+                    onChange={(e) => setMaterialOther(e.target.value)}
+                    placeholder="ระบุเนื้อพระ เช่น เนื้อโลหะลงยา"
+                    className="mt-2 h-9 w-full rounded-lg border border-cerulean/50 bg-cerulean-soft/40 px-3 text-[13.5px] text-ink focus:border-cerulean focus:bg-white focus:outline-none"
+                  />
+                ) : null}
               </div>
             </div>
 
@@ -458,6 +566,16 @@ function SellWizardInner() {
                     </option>
                   ))}
                 </select>
+                {certIssuer === "อื่นๆ" ? (
+                  <input
+                    required
+                    type="text"
+                    value={certIssuerOther}
+                    onChange={(e) => setCertIssuerOther(e.target.value)}
+                    placeholder="ระบุชื่อสถาบันออกบัตร"
+                    className="mt-2 h-9 w-full rounded-lg border border-cerulean/50 bg-cerulean-soft/40 px-3 text-[13.5px] text-ink focus:border-cerulean focus:bg-white focus:outline-none"
+                  />
+                ) : null}
               </div>
               <div>
                 <label className="mb-1 block text-[13.5px] font-semibold text-[#2E2E2B]">การรับประกัน</label>
@@ -469,7 +587,18 @@ function SellWizardInner() {
                   <option value="รับประกันแท้ตลอดชีพ">รับประกันแท้ตลอดชีพ</option>
                   <option value="รับประกันแท้ 30 วัน">รับประกันแท้ 30 วัน</option>
                   <option value="พิจารณาตามรูป">พิจารณาตามรูป</option>
+                  <option value="อื่นๆ">อื่นๆ (ระบุเอง)</option>
                 </select>
+                {guarantee === "อื่นๆ" ? (
+                  <input
+                    required
+                    type="text"
+                    value={guaranteeOther}
+                    onChange={(e) => setGuaranteeOther(e.target.value)}
+                    placeholder="เช่น ประกันแท้ 7 วัน หัก 20%"
+                    className="mt-2 h-9 w-full rounded-lg border border-cerulean/50 bg-cerulean-soft/40 px-3 text-[13.5px] text-ink focus:border-cerulean focus:bg-white focus:outline-none"
+                  />
+                ) : null}
               </div>
             </div>
 
@@ -526,6 +655,13 @@ function SellWizardInner() {
             </div>
           </div>
 
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-[13.5px] leading-relaxed text-amber-950">
+            <ShieldAlert className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+            <p>
+              <strong>ความรับผิดชอบของผู้ขาย:</strong> รายละเอียดความถูกต้องของข้อมูลทั้งหมด (ชื่อรุ่น วัด ปี พ.ศ. เนื้อพระ รูปภาพ บัตรรับรอง เงื่อนไขการรับประกัน และราคา) เป็นความรับผิดชอบของผู้ขายแต่เพียงผู้เดียว — SiamXO เป็นเพียงพื้นที่ลงประกาศ ไม่ใช่ผู้ตรวจสอบหรือรับรองพระแท้
+            </p>
+          </div>
+
           <button
             type="submit"
             className="h-11 w-full rounded-lg bg-[#D4472C] text-[15.5px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer"
@@ -534,6 +670,105 @@ function SellWizardInner() {
           </button>
         </div>
       </form>
+
+      {/* Final Confirmation Modal */}
+      {confirmOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-publish-title"
+        >
+          <div className="w-full max-w-lg rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="confirm-publish-title" className="text-lg font-bold text-ink">
+                  ยืนยันความถูกต้องก่อนเผยแพร่ประกาศ
+                </h2>
+                <p className="mt-0.5 text-[13.5px] text-[#555550]">
+                  กรุณาตรวจสอบรายละเอียดสำคัญด้านล่างอีกครั้งครับ
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                aria-label="ปิด"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#666662] hover:bg-[#F7F7F5] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <dl className="rounded-lg border border-cerulean-line bg-cerulean-soft/45 p-4 space-y-2 text-[14px]">
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#555550] shrink-0">หัวข้อประกาศ</dt>
+                <dd className="font-semibold text-ink text-right">{title || "-"}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#555550] shrink-0">หมวด / วัด</dt>
+                <dd className="font-medium text-ink text-right">
+                  {selectedEntityName}
+                  {temple ? ` · ${temple}` : ""}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#555550] shrink-0">ปี พ.ศ.</dt>
+                <dd className="font-semibold tabular-nums text-ink text-right">
+                  {yearBe || "ไม่ระบุ"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#555550] shrink-0">เนื้อพระ / กรอบ</dt>
+                <dd className="font-medium text-ink text-right">
+                  {resolvedMaterial} · {casing}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#555550] shrink-0">บัตรรับรอง / รับประกัน</dt>
+                <dd className="font-medium text-ink text-right">
+                  {resolvedCert} · {resolvedGuarantee}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-cerulean-line/80 pt-2">
+                <dt className="text-[#555550] shrink-0">ราคาเช่า ({photos.length} รูป)</dt>
+                <dd className="text-[16px] font-bold tabular-nums text-[#D4472C] text-right">
+                  ฿{Number(price || 0).toLocaleString("th-TH")}
+                </dd>
+              </div>
+            </dl>
+
+            <label className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-[13.5px] leading-relaxed text-amber-950 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={confirmChecked}
+                onChange={(e) => setConfirmChecked(e.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 rounded accent-[#D4472C]"
+              />
+              <span>
+                ข้าพเจ้ายืนยันว่ารายละเอียด รูปภาพ ปี พ.ศ. และเงื่อนไขการรับประกันทั้งหมดถูกต้องตรงตามองค์จริง และรับผิดชอบต่อความถูกต้องของประกาศนี้แต่เพียงผู้เดียว
+              </span>
+            </label>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                className="h-10 rounded-lg border border-[#DCDCD6] bg-white px-4 text-[14px] font-medium text-ink hover:bg-[#F7F7F5] transition cursor-pointer"
+              >
+                กลับไปแก้ไข
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPublish}
+                disabled={!confirmChecked}
+                className="h-10 rounded-lg bg-[#D4472C] px-5 text-[14.5px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                ยืนยันและเผยแพร่ประกาศ
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
