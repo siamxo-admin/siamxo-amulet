@@ -25,6 +25,10 @@ const ENTITIES = [
   { slug: "luang-phor-ruay", name_th: "หลวงพ่อรวย", name_en: "Luang Phor Ruay", entity_type: "monk", region: "ภาคกลาง", aliases: ["ลพ.รวย", "วัดตะโก", "เลสหลวงพ่อรวย", "รวยเจริญสุข"], is_popular: false, listing_count: 129 },
   { slug: "luang-pu-sila", name_th: "หลวงปู่ศิลา", name_en: "Luang Pu Sila", entity_type: "monk", region: "ภาคอีสาน", aliases: ["ลป.ศิลา", "พระธาตุหมื่นหิน", "หลวงปู่มหาศิลา"], is_popular: false, listing_count: 118 },
   { slug: "phra-kring", name_th: "พระกริ่ง / พระชัย", name_en: "Phra Kring", entity_type: "category", region: "ภาคกลาง", aliases: ["พระกริ่ง", "พระชัยวัฒน์", "กริ่ง"], is_popular: false, listing_count: 147 },
+  { slug: "rian-kanajarn", name_th: "เหรียญคณาจารย์ / เหรียญรูปเหมือน", name_en: "Monk Portrait Coins", entity_type: "category", region: "ภาคกลาง", aliases: ["เหรียญรูปเหมือน", "เหรียญคณาจารย์", "เหรียญเสมา", "เหรียญหล่อ", "เหรียญปั๊ม", "เหรียญ"], is_popular: true, listing_count: 386 },
+  { slug: "phra-pong", name_th: "พระเนื้อผง / ดิน / ว่าน", name_en: "Powder & Clay Amulets", entity_type: "category", region: "ภาคกลาง", aliases: ["เนื้อผง", "เนื้อดิน", "เนื้อว่าน", "พระผง"], is_popular: false, listing_count: 245 },
+  { slug: "roop-lor", name_th: "รูปหล่อ / ลอยองค์", name_en: "Cast Statuettes", entity_type: "category", region: "ภาคกลาง", aliases: ["รูปหล่อ", "ลอยองค์", "หล่อโบราณ", "หล่อฉีด"], is_popular: false, listing_count: 164 },
+  { slug: "phra-bucha", name_th: "พระบูชา", name_en: "Altar Statues", entity_type: "category", region: "ภาคกลาง", aliases: ["พระบูชา", "หน้าตัก", "พระประธาน"], is_popular: false, listing_count: 89 },
   { slug: "kruang-rang", name_th: "เครื่องราง", name_en: "Talismans", entity_type: "category", region: "ภาคกลาง", aliases: ["ตะกรุด", "เบี้ยแก้", "มีดหมอ", "เสือ", "ลูกอม", "ท้าวเวสสุวรรณ"], is_popular: false, listing_count: 193 },
 ];
 

@@ -31,14 +31,21 @@ export async function analyzeCollectibleWithAi(input: {
 หมวดหมู่ที่มีในระบบ: ${entityList}
 คำใบ้จากผู้ใช้: ${input.hintText || "ไม่มี"}
 
-หน้าที่ของคุณคือระบุข้อมูลเบื้องต้นขององค์พระเท่านั้น (ห้ามประเมินหรือตั้งราคากลางเด็ดขาด):
-- suggestedTitle: ชื่อรุ่น/หัวข้อที่เหมาะสม
-- categoryEntitySlug: เลือก slug จากรายการหมวดหมู่
-- categoryNameTh: ชื่อหมวดหมู่ภาษาไทย
-- temple, edition, yearBe, material, casing
-- keyObservations: จุดสังเกตเบื้องต้น 3-4 ข้อ (เช่น พิมพ์ทรง, อักขระ, ผิว/เนื้อที่เห็น, ข้อมูลที่ควรเช็กเพิ่มจากองค์จริง)
-- confidenceNote: หมายเหตุระดับความมั่นใจอย่างซื่อสัตย์
-- suggestedDescription: คำบรรยายสำหรับลงประกาศขายอย่างสุภาพ`,
+กฎสำคัญที่สุด (ต้องทำตามอย่างเคร่งครัด):
+1. จัดหมวดหมู่ให้ตรงประเภทพระจริง:
+   - เหรียญรูปเหมือน / เหรียญพระเกจิ → ใช้ slug ที่ตรงชื่อเกจิถ้ามีในรายการ; ถ้าไม่มีชื่อเกจิในรายการ ให้ใช้ "rian-kanajarn" (เหรียญคณาจารย์ / เหรียญรูปเหมือน) — **ห้ามจัดเหรียญพระเกจิไปอยู่ใน "kruang-rang" (เครื่องราง) เด็ดขาด!**
+   - พระเนื้อผง/ดิน/ว่าน → "phra-pong" (ถ้าไม่มีชื่อเกจิตรง)
+   - รูปหล่อ/ลอยองค์ → "roop-lor"
+   - พระบูชา → "phra-bucha"
+   - เครื่องราง (ตะกรุด, เบี้ยแก้, มีดหมอ, เสือ, ท้าวเวสสุวรรณ) → "kruang-rang"
+2. **ห้ามเดาหรือฟันธงปี พ.ศ. แบบลอยๆ เด็ดขาด:**
+   - ใส่ค่า yearBe เป็นตัวเลขปี พ.ศ. **เฉพาะเมื่อเห็นตัวเลขปี พ.ศ. พิมพ์ชัดเจนอยู่บนเหรียญ/พระ/กล่องเท่านั้น**
+   - ถ้าไม่เห็นตัวเลขปี พ.ศ. ชัดเจนในภาพ → ให้คืน yearBe = 0 และ yearLabel = "ไม่ระบุ / รอตรวจสอบจากกล่องเดิมหรือใบรายการจัดสร้าง"
+3. **อ่านโค้ดและเลขรันอย่างละเอียด (จุดที่คนเล่นพระดูอันดับแรก):**
+   - ส่องหาเลขโค้ดไทย/อารบิก (เช่น ๑๖, ๙๙, 128), โค้ดตอก/อักษรย่อ (เช่น ก.ง, นะ, ฆ), สัญลักษณ์โค้ด (เช่น โค้ดรัศมี, ดอกจัน, ใบโพธิ์), ตะกรุด, และสีลงยา/ขอบรุ้งที่เห็นจริง
+   - ใส่ไว้ใน visibleCodes เป็นรายการสั้นๆ ชัดๆ และอธิบายตำแหน่งที่พบใน keyObservations
+4. **ห้ามประเมินหรือตั้งราคากลางเอง**
+5. ระบุ monkName (เช่น "หลวงปู่อิ่ม ปัญญาวุโธ") แยกออกมาชัดเจนถ้ามองเห็น`,
               },
               {
                 inlineData: {
@@ -55,12 +62,18 @@ export async function analyzeCollectibleWithAi(input: {
             type: Type.OBJECT,
             properties: {
               suggestedTitle: { type: Type.STRING },
+              monkName: { type: Type.STRING },
               categoryEntitySlug: { type: Type.STRING },
               categoryNameTh: { type: Type.STRING },
+              yearBe: { type: Type.INTEGER },
+              yearLabel: { type: Type.STRING },
+              visibleCodes: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
               confidenceNote: { type: Type.STRING },
               temple: { type: Type.STRING },
               edition: { type: Type.STRING },
-              yearBe: { type: Type.NUMBER },
               material: { type: Type.STRING },
               casing: { type: Type.STRING },
               keyObservations: {
@@ -77,6 +90,7 @@ export async function analyzeCollectibleWithAi(input: {
               "suggestedTitle",
               "categoryEntitySlug",
               "categoryNameTh",
+              "yearLabel",
               "confidenceNote",
               "keyObservations",
               "suggestedDescription",
@@ -87,19 +101,32 @@ export async function analyzeCollectibleWithAi(input: {
 
       if (response.text) {
         const parsed = JSON.parse(response.text);
+        const matchedEntity = vertical.entities.find(
+          (e) => e.slug === parsed.categoryEntitySlug
+        );
+        const validYear =
+          parsed.yearBe && Number(parsed.yearBe) >= 2400 && Number(parsed.yearBe) <= 2575
+            ? Number(parsed.yearBe)
+            : undefined;
+
         return {
           mode: "live",
           suggestedTitle: parsed.suggestedTitle,
-          categoryEntitySlug:
-            vertical.entities.find((e) => e.slug === parsed.categoryEntitySlug)?.slug ??
-            vertical.entities[0].slug,
-          categoryNameTh: parsed.categoryNameTh,
+          monkName: parsed.monkName || "",
+          categoryEntitySlug: matchedEntity?.slug ?? "rian-kanajarn",
+          categoryNameTh: matchedEntity?.nameTh ?? parsed.categoryNameTh,
+          yearLabel: validYear
+            ? String(validYear)
+            : parsed.yearLabel || "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม",
+          visibleCodes: Array.isArray(parsed.visibleCodes)
+            ? parsed.visibleCodes.filter((s: unknown) => typeof s === "string" && s.trim().length > 0)
+            : [],
           confidenceNote: parsed.confidenceNote,
           keyObservations: Array.isArray(parsed.keyObservations) ? parsed.keyObservations : [],
           extractedAttributes: {
             temple: parsed.temple || "",
             edition: parsed.edition || "",
-            yearBe: parsed.yearBe || undefined,
+            yearBe: validYear,
             material: parsed.material || "อื่นๆ",
             casing: parsed.casing || "ไม่เลี่ยม",
             certificateIssuer: "none",
@@ -123,7 +150,7 @@ export async function analyzeCollectibleWithAi(input: {
         combined.includes(e.nameTh.toLowerCase()) ||
         combined.includes(e.slug.replaceAll("-", " ")) ||
         e.aliases.some((alias) => combined.includes(alias.toLowerCase()))
-    ) ?? vertical.entities[0];
+    ) ?? vertical.entities.find((e) => e.slug === "rian-kanajarn") ?? vertical.entities[0];
 
   const yearMatch = combined.match(/\b(24\d{2}|25\d{2})\b/);
   const shortYearMatch = !yearMatch ? combined.match(/ปี\s*(\d{2})\b/) : null;
@@ -131,7 +158,7 @@ export async function analyzeCollectibleWithAi(input: {
     ? Number(yearMatch[1])
     : shortYearMatch
     ? 2500 + Number(shortYearMatch[1])
-    : 2536;
+    : undefined;
 
   const materialMatch = [
     "เนื้อผง",
@@ -145,34 +172,34 @@ export async function analyzeCollectibleWithAi(input: {
   ].find((m) => combined.includes(m.replace("เนื้อ", "")) || combined.includes(m));
 
   const templeGuess =
-    matched.aliases.find((a) => a.startsWith("วัด")) ?? "ตรวจสอบจากองค์จริง";
+    matched.aliases.find((a) => a.startsWith("วัด")) ?? "";
 
   return {
     mode: "demo",
-    suggestedTitle: `${matched.nameTh} ${
-      input.hintText?.trim() ? input.hintText.trim() : `รุ่นยอดนิยม ปี ${yearBe}`
-    } ${materialMatch ?? ""}`.trim(),
+    suggestedTitle: `${matched.nameTh} ${input.hintText?.trim() || ""} ${materialMatch ?? ""}`.trim(),
+    monkName: matched.entityType === "monk" ? matched.nameTh : "",
     categoryEntitySlug: matched.slug,
     categoryNameTh: matched.nameTh,
+    yearLabel: yearBe ? String(yearBe) : "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม",
+    visibleCodes: [],
     confidenceNote:
-      "โหมดสาธิต MVP (ยังไม่ได้ใส่ GEMINI_API_KEY) — ระบบจับคู่หมวดหมู่จากคำใบ้/ชื่อไฟล์ เมื่อใส่ API Key ใน .env.local จะวิเคราะห์ภาพจริงด้วย Gemini 2.5 Flash ทันที",
+      "โหมดสาธิต MVP — เมื่ออัปโหลดรูปจริงและเชื่อมต่อ GEMINI_API_KEY ระบบจะอ่านอักขระ เลขโค้ด และโค้ดตอกด้วย AI จริง",
     keyObservations: [
-      `ลักษณะเบื้องต้นใกล้เคียงสาย ${matched.nameTh} (${templeGuess})`,
+      `ลักษณะเบื้องต้นใกล้เคียงหมวด ${matched.nameTh}${templeGuess ? ` (${templeGuess})` : ""}`,
       `เนื้อที่ระบุ/คาดการณ์: ${materialMatch ?? "ควรตรวจสอบผิวและมวลสารจากรูปซูมชัดๆ"}`,
-      `แนะนำถ่ายเพิ่มมุมด้านหลัง ขอบตัด และใต้ฐาน (ถ้ามี) รวมถึงดูรหัสโค้ด/ตรายาง`,
-      `หากมีกล่องเดิมหรือบัตรรับรองพระแท้ ควรถ่ายคู่กันเพื่อให้ผู้ซื้อพิจารณาได้ง่ายขึ้น`,
+      `แนะนำถ่ายเพิ่มมุมด้านหลัง ขอบตัด และใต้ฐาน เพื่อให้เห็นโค้ดตอก/เลขรันชัดเจน`,
     ],
     extractedAttributes: {
-      temple: templeGuess === "ตรวจสอบจากองค์จริง" ? "" : templeGuess,
-      edition: input.hintText?.trim() || "รุ่นยอดนิยม (ตรวจสอบจากองค์จริง)",
+      temple: templeGuess,
+      edition: input.hintText?.trim() || "ตรวจสอบจากองค์จริง",
       yearBe,
-      material: materialMatch ?? "เนื้อผง",
+      material: materialMatch ?? "เนื้อทองแดง",
       casing: "ไม่เลี่ยม",
       certificateIssuer: "none",
       guarantee: "พิจารณาตามรูป",
     },
-    suggestedDescription: `${matched.nameTh} สภาพสวยตามรูปจริง รายละเอียดคมชัด เหมาะสำหรับสะสมหรือบูชา สนใจสอบถามหรือขอดูรูปเพิ่มทุกมุมผ่านแชท/LINE ได้เลย (นัดรับหรือส่งพัสดุมีประกันได้)`,
-    suggestedTags: [matched.nameTh, materialMatch ?? "สภาพสวย", `ปี ${yearBe}`],
+    suggestedDescription: `${matched.nameTh} สภาพสวยตามรูปจริง รายละเอียดคมชัด สนใจสอบถามหรือขอดูรูปเพิ่มทุกมุมผ่านแชท/LINE ได้เลย`,
+    suggestedTags: [matched.nameTh, materialMatch ?? "สภาพสวย"].filter(Boolean),
     disclaimer: vertical.aiScanDisclaimer,
   };
 }

@@ -125,8 +125,11 @@ export interface KnowledgeArticle {
 export interface AiScanResult {
   mode: "live" | "demo";
   suggestedTitle: string;
+  monkName?: string;
   categoryEntitySlug: string;
   categoryNameTh: string;
+  yearLabel?: string;
+  visibleCodes?: string[];
   confidenceNote: string;
   keyObservations: string[];
   extractedAttributes: Record<string, string | number | boolean | undefined>;

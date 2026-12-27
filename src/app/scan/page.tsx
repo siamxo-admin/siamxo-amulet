@@ -69,10 +69,23 @@ export default function AiScanPage() {
     }
   }
 
+  // Section 2: Match strictly by monkName/title keywords first, NOT broad unrelated categories!
   const comparableListings = result
-    ? MOCK_LISTINGS.filter(
-        (l) => l.status === "active" && l.entitySlug === result.categoryEntitySlug
-      ).slice(0, 3)
+    ? MOCK_LISTINGS.filter((l) => {
+        if (l.status !== "active") return false;
+        const monkToken = (result.monkName ?? "")
+          .replace(/(ปัญญาวุโธ|ปริสุทโธ|ฐิตสีโล|ปาสาทิโก|สิริจันโท)/g, "")
+          .trim()
+          .split(/\s+/)[0];
+        if (monkToken && monkToken.length >= 4) {
+          return (
+            l.title.includes(monkToken) ||
+            l.description.includes(monkToken) ||
+            l.tags.some((t) => t.includes(monkToken))
+          );
+        }
+        return l.entitySlug === result.categoryEntitySlug;
+      }).slice(0, 3)
     : [];
 
   async function handleSaveAlert(e: React.FormEvent) {
@@ -275,11 +288,12 @@ export default function AiScanPage() {
                     </dd>
                   </div>
                   <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
-                    <dt className="text-[13px] text-[#555550]">ปี พ.ศ. (คาดการณ์)</dt>
-                    <dd className="mt-0.5 text-[17px] font-bold tabular-nums text-[#141413]">
-                      {result.extractedAttributes.yearBe
-                        ? String(result.extractedAttributes.yearBe)
-                        : "ไม่ระบุ"}
+                    <dt className="text-[13px] text-[#555550]">ปี พ.ศ.</dt>
+                    <dd className="mt-0.5 text-[16px] font-bold tabular-nums text-[#141413]">
+                      {result.yearLabel ||
+                        (result.extractedAttributes.yearBe
+                          ? String(result.extractedAttributes.yearBe)
+                          : "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม")}
                     </dd>
                   </div>
                   <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
@@ -289,6 +303,25 @@ export default function AiScanPage() {
                     </dd>
                   </div>
                 </dl>
+
+                {/* Visible Collector Codes / Serial Numbers (ไทย/อารบิก/โค้ดตอก) */}
+                {result.visibleCodes && result.visibleCodes.length > 0 ? (
+                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3 space-y-2">
+                    <div className="text-[13.5px] font-semibold text-[#141413]">
+                      โค้ดและเลขรันที่มองเห็นในภาพ
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {result.visibleCodes.map((code, idx) => (
+                        <span
+                          key={idx}
+                          className="rounded-md border border-[#D4472C]/30 bg-white px-3 py-1 text-[15px] font-bold text-[#D4472C]"
+                        >
+                          {code}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
 
                 {/* Key Observations — Easy to read for all ages! */}
                 {result.keyObservations.length > 0 ? (
@@ -337,8 +370,8 @@ export default function AiScanPage() {
                     </p>
                     <h2 className="mt-0.5 text-xl font-bold text-[#141413]">
                       {comparableListings.length > 0
-                        ? `พบ ${result.categoryNameTh}ที่เปิดเช่าอยู่จริง ${comparableListings.length} รายการ`
-                        : `ยังไม่มีรายการ${result.categoryNameTh}เปิดเช่าในตอนนี้`}
+                        ? `พบรายการที่ใกล้เคียงเปิดเช่าอยู่จริง ${comparableListings.length} รายการ`
+                        : `ยังไม่มีรายการ "${result.monkName || result.categoryNameTh}" เปิดเช่าในตอนนี้`}
                     </h2>
                   </div>
                   {comparableListings.length > 0 ? (
