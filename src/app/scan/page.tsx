@@ -214,7 +214,7 @@ export default function AiScanPage() {
                 </h2>
               </div>
               <span className="rounded-md bg-[#F7F7F5] border border-[#E5E5E0] px-2.5 py-1 text-[11px] font-medium text-[#555550]">
-                {result.mode === "live" ? "Gemini 2.5 Flash" : "โหมดสาธิต MVP"}
+                {result.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต MVP"}
               </span>
             </div>
 

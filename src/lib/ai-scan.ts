@@ -19,8 +19,9 @@ export async function analyzeCollectibleWithAi(input: {
         .map((e) => `${e.slug}: ${e.nameTh}`)
         .join(", ");
 
+      const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model,
         contents: [
           {
             role: "user",

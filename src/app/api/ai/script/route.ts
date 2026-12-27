@@ -25,8 +25,9 @@ export async function POST(req: NextRequest) {
     if (apiKey) {
       try {
         const ai = new GoogleGenAI({ apiKey });
+        const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
         const response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+          model,
           contents: `เขียนสคริปต์คลิปสั้น TikTok / Reels ความยาว 25-30 วินาที สำหรับพระเครื่องรายการนี้:
 ชื่อ: ${title}
 หมวด/เกจิ: ${entityName}

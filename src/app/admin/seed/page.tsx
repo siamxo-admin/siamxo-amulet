@@ -508,7 +508,7 @@ export default function AdminSeedPage() {
                 <div className="rounded-md border border-[#E5E5E0] bg-[#FAFAFA] p-4 space-y-2.5 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-[#141413]">
-                      สคริปต์คลิปสั้น 30 วินาที ({row.script.mode === "live" ? "Gemini 2.5 Flash" : "โหมดสาธิต"})
+                      สคริปต์คลิปสั้น 30 วินาที ({row.script.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต"})
                     </span>
                     <button
                       type="button"
