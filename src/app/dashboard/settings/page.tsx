@@ -16,7 +16,7 @@ export default async function DashboardSettingsPage() {
   const { profile } = await loadSellerProfile(session);
 
   return (
-    <div className="mx-auto max-w-[1000px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
+    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <Link
