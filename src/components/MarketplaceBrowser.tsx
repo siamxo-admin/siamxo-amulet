@@ -1,11 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Camera, Filter, RotateCcw, Search, ShieldCheck, BadgeCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BadgeCheck,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  Package,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import type { CatalogEntity, Listing, Seller, VerticalConfig } from "@/types/collectible";
 import { normalizeThaiQuery } from "@/lib/format";
 import { ListingCard } from "./ListingCard";
+
+const PAGE_SIZE = 24;
 
 interface MarketplaceBrowserProps {
   vertical: VerticalConfig;
@@ -25,6 +37,20 @@ type SortKey =
   | "year_asc"
   | "popular";
 
+function buildPageNumbers(current: number, total: number): (number | "dots")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | "dots")[] = [1];
+  if (current > 3) pages.push("dots");
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) pages.push(i);
+  if (current < total - 2) pages.push("dots");
+  pages.push(total);
+  return pages;
+}
+
 export function MarketplaceBrowser({
   vertical,
   listings,
@@ -34,6 +60,8 @@ export function MarketplaceBrowser({
   initialProvince = "",
   initialIncludeSold = false,
 }: MarketplaceBrowserProps) {
+  const resultsTopRef = useRef<HTMLDivElement>(null);
+
   const [query, setQuery] = useState(initialQuery);
   const [material, setMaterial] = useState("");
   const [certificate, setCertificate] = useState("");
@@ -43,9 +71,20 @@ export function MarketplaceBrowser({
   const [maxPrice, setMaxPrice] = useState("");
   const [kycOnly, setKycOnly] = useState(false);
   const [certOnly, setCertOnly] = useState(false);
+  const [hasBoxOnly, setHasBoxOnly] = useState(false);
   const [includeSold, setIncludeSold] = useState(initialIncludeSold);
   const [sortBy, setSortBy] = useState<SortKey>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Sync initial URL query params (?cert=1, ?page=2) cleanly on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("cert") === "1") setCertOnly(true);
+    const p = Number(sp.get("page"));
+    if (Number.isInteger(p) && p >= 1) setCurrentPage(p);
+  }, []);
 
   const sellerMap = useMemo(
     () => new Map(sellers.map((s) => [s.id, s])),
@@ -73,6 +112,7 @@ export function MarketplaceBrowser({
 
       const certVal = String(item.attributes.certificateIssuer ?? "none");
       if (certOnly && (certVal === "none" || !certVal)) return false;
+      if (hasBoxOnly && !item.attributes.hasBox) return false;
       if (certificate && certVal !== certificate) return false;
       if (material && String(item.attributes.material ?? "") !== material) return false;
       if (casing && String(item.attributes.casing ?? "") !== casing) return false;
@@ -114,7 +154,6 @@ export function MarketplaceBrowser({
       if (sortBy === "newest") {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
-      // recommended: featured first (active), then bumped time
       const aScore = a.status === "sold" ? -1 : a.isFeatured ? 1 : 0;
       const bScore = b.status === "sold" ? -1 : b.isFeatured ? 1 : 0;
       if (aScore !== bScore) return bScore - aScore;
@@ -126,6 +165,7 @@ export function MarketplaceBrowser({
     includeSold,
     kycOnly,
     certOnly,
+    hasBoxOnly,
     certificate,
     material,
     casing,
@@ -138,6 +178,34 @@ export function MarketplaceBrowser({
     vertical.entities,
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
+  const pageNumbers = buildPageNumbers(safePage, totalPages);
+
+  function updatePageUrl(nextPage: number) {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (nextPage <= 1) url.searchParams.delete("page");
+    else url.searchParams.set("page", String(nextPage));
+    window.history.replaceState({}, "", url.toString());
+  }
+
+  function goToPage(nextPage: number) {
+    const clamped = Math.max(1, Math.min(totalPages, nextPage));
+    setCurrentPage(clamped);
+    updatePageUrl(clamped);
+    resultsTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function resetToPage1() {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+      updatePageUrl(1);
+    }
+  }
+
   function resetFilters() {
     setQuery("");
     setMaterial("");
@@ -148,39 +216,44 @@ export function MarketplaceBrowser({
     setMaxPrice("");
     setKycOnly(false);
     setCertOnly(false);
+    setHasBoxOnly(false);
     setIncludeSold(false);
     setSortBy("recommended");
+    resetToPage1();
   }
 
   const filterSidebarContent = (
     <div className="space-y-5">
       {/* Keyword search */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold text-[#44403C]">
+        <label className="mb-1.5 block text-[12.5px] font-semibold text-[#3B3B37]">
           คำค้นหา (เข้าใจคำย่อ เช่น ลป., ลพ.)
         </label>
         <div className="relative">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#78716C]" />
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#888882]" />
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              resetToPage1();
+            }}
             placeholder="เช่น ลพ.คูณ 2536 ทองแดง"
-            className="w-full rounded-xl border border-[#E0D9CC] bg-[#FAF8F3] py-2 pl-9 pr-3 text-sm focus:border-[#C84B31] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl bg-[#F5F5F3] py-2 pl-9 pr-3 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Curated Entity links (Internal SEO links!) */}
       <div>
-        <div className="mb-2 text-xs font-semibold text-[#44403C]">{vertical.entityLabel}</div>
+        <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">{vertical.entityLabel}</div>
         <div className="flex flex-wrap gap-1.5">
           <Link
             href={vertical.routeBase}
-            className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+            className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
               !activeEntity
-                ? "border-[#1A1A1A] bg-[#1A1A1A] text-white"
-                : "border-[#E9E4DA] bg-white text-[#44403C] hover:border-[#C84B31]"
+                ? "bg-ink text-white"
+                : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
             }`}
           >
             ทั้งหมด
@@ -191,10 +264,10 @@ export function MarketplaceBrowser({
               <Link
                 key={entity.slug}
                 href={`${vertical.routeBase}/${entity.slug}`}
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
                   isActive
-                    ? "border-[#C84B31] bg-[#C84B31] text-white"
-                    : "border-[#E9E4DA] bg-white text-[#44403C] hover:border-[#C84B31]"
+                    ? "bg-brand text-white"
+                    : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
                 }`}
               >
                 {entity.nameTh}
@@ -204,48 +277,73 @@ export function MarketplaceBrowser({
         </div>
       </div>
 
-      {/* Quick Trust Toggles (beats ENNXO!) */}
-      <div className="space-y-2 border-t border-[#F1EDE4] pt-4">
-        <div className="text-xs font-semibold text-[#44403C]">ความน่าเชื่อถือ & สถานะ</div>
-        <label className="flex items-center gap-2 text-sm text-[#44403C] cursor-pointer">
+      {/* Quick Trust Toggles */}
+      <div className="space-y-2.5 border-t border-black/[0.06] pt-4">
+        <div className="text-[12.5px] font-semibold text-[#3B3B37]">ความน่าเชื่อถือ &amp; สถานะ</div>
+        <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
           <input
             type="checkbox"
             checked={kycOnly}
-            onChange={(e) => setKycOnly(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#C84B31]"
+            onChange={(e) => {
+              setKycOnly(e.target.checked);
+              resetToPage1();
+            }}
+            className="h-4 w-4 rounded accent-[#077187]"
           />
-          <BadgeCheck className="h-4 w-4 text-cerulean" />
+          <BadgeCheck className="h-4 w-4 text-cerulean shrink-0" />
           เฉพาะผู้ขายยืนยันตัวตน (KYC)
         </label>
-        <label className="flex items-center gap-2 text-sm text-[#44403C] cursor-pointer">
+        <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
           <input
             type="checkbox"
             checked={certOnly}
-            onChange={(e) => setCertOnly(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#D4472C]"
+            onChange={(e) => {
+              setCertOnly(e.target.checked);
+              resetToPage1();
+            }}
+            className="h-4 w-4 rounded accent-[#3D6B48]"
           />
-          <ShieldCheck className="h-4 w-4 text-sage-dark" />
+          <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0" />
           เฉพาะองค์มีบัตรรับรองพระแท้
         </label>
-        <label className="flex items-center gap-2 text-sm text-[#44403C] cursor-pointer">
+        <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={hasBoxOnly}
+            onChange={(e) => {
+              setHasBoxOnly(e.target.checked);
+              resetToPage1();
+            }}
+            className="h-4 w-4 rounded accent-[#077187]"
+          />
+          <Package className="h-4 w-4 text-[#666662] shrink-0" />
+          มีกล่องเดิมจากวัด
+        </label>
+        <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
           <input
             type="checkbox"
             checked={includeSold}
-            onChange={(e) => setIncludeSold(e.target.checked)}
-            className="h-4 w-4 rounded accent-[#C84B31]"
+            onChange={(e) => {
+              setIncludeSold(e.target.checked);
+              resetToPage1();
+            }}
+            className="h-4 w-4 rounded accent-[#D4472C]"
           />
-          แสดงรายการปิดการขาย (Sold Archive)
+          แสดงรายการปิดการขาย (Sold)
         </label>
       </div>
 
-      {/* Structured Attributes (Material / Cert / Casing / Price / Province) */}
-      <div className="space-y-3 border-t border-[#F1EDE4] pt-4">
+      {/* Structured Attributes */}
+      <div className="space-y-3 border-t border-black/[0.06] pt-4">
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#44403C]">เนื้อพระ</label>
+          <label className="mb-1 block text-[12.5px] font-semibold text-[#3B3B37]">เนื้อพระ</label>
           <select
             value={material}
-            onChange={(e) => setMaterial(e.target.value)}
-            className="w-full rounded-xl border border-[#E0D9CC] bg-white px-3 py-2 text-sm focus:border-[#C84B31] focus:outline-none"
+            onChange={(e) => {
+              setMaterial(e.target.value);
+              resetToPage1();
+            }}
+            className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           >
             <option value="">ทุกเนื้อพระ</option>
             {materialOptions.map((o) => (
@@ -257,11 +355,14 @@ export function MarketplaceBrowser({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#44403C]">สถาบันออกบัตรรับรอง</label>
+          <label className="mb-1 block text-[12.5px] font-semibold text-[#3B3B37]">สถาบันออกบัตรรับรอง</label>
           <select
             value={certificate}
-            onChange={(e) => setCertificate(e.target.value)}
-            className="w-full rounded-xl border border-[#E0D9CC] bg-white px-3 py-2 text-sm focus:border-[#C84B31] focus:outline-none"
+            onChange={(e) => {
+              setCertificate(e.target.value);
+              resetToPage1();
+            }}
+            className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           >
             <option value="">ทั้งหมด</option>
             {certOptions.map((o) => (
@@ -273,11 +374,14 @@ export function MarketplaceBrowser({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#44403C]">กรอบ / เลี่ยม</label>
+          <label className="mb-1 block text-[12.5px] font-semibold text-[#3B3B37]">กรอบ / เลี่ยม</label>
           <select
             value={casing}
-            onChange={(e) => setCasing(e.target.value)}
-            className="w-full rounded-xl border border-[#E0D9CC] bg-white px-3 py-2 text-sm focus:border-[#C84B31] focus:outline-none"
+            onChange={(e) => {
+              setCasing(e.target.value);
+              resetToPage1();
+            }}
+            className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           >
             <option value="">ทุกรูปแบบ</option>
             {casingOptions.map((o) => (
@@ -289,33 +393,42 @@ export function MarketplaceBrowser({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#44403C]">ช่วงราคา (บาท)</label>
+          <label className="mb-1 block text-[12.5px] font-semibold text-[#3B3B37]">ช่วงราคา (บาท)</label>
           <div className="grid grid-cols-2 gap-2">
             <input
               type="number"
               inputMode="numeric"
               value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
+              onChange={(e) => {
+                setMinPrice(e.target.value);
+                resetToPage1();
+              }}
               placeholder="ต่ำสุด"
-              className="w-full rounded-xl border border-[#E0D9CC] bg-white px-3 py-2 text-sm focus:border-[#C84B31] focus:outline-none"
+              className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
             />
             <input
               type="number"
               inputMode="numeric"
               value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
+              onChange={(e) => {
+                setMaxPrice(e.target.value);
+                resetToPage1();
+              }}
               placeholder="สูงสุด"
-              className="w-full rounded-xl border border-[#E0D9CC] bg-white px-3 py-2 text-sm focus:border-[#C84B31] focus:outline-none"
+              className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-semibold text-[#44403C]">จังหวัดผู้ขาย</label>
+          <label className="mb-1 block text-[12.5px] font-semibold text-[#3B3B37]">จังหวัดผู้ขาย</label>
           <select
             value={province}
-            onChange={(e) => setProvince(e.target.value)}
-            className="w-full rounded-xl border border-[#E0D9CC] bg-white px-3 py-2 text-sm focus:border-[#C84B31] focus:outline-none"
+            onChange={(e) => {
+              setProvince(e.target.value);
+              resetToPage1();
+            }}
+            className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           >
             <option value="">ทุกจังหวัด</option>
             {vertical.provinces.map((p) => (
@@ -330,7 +443,7 @@ export function MarketplaceBrowser({
       <button
         type="button"
         onClick={resetFilters}
-        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E0D9CC] bg-[#FAF8F3] py-2 text-xs font-semibold text-[#57534E] hover:bg-[#EFECE4] transition cursor-pointer"
+        className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#F5F5F3] py-2.5 text-[12.5px] font-semibold text-[#555550] hover:bg-[#EAEAE6] hover:text-ink transition cursor-pointer"
       >
         <RotateCcw className="h-3.5 w-3.5" />
         ล้างตัวกรองทั้งหมด
@@ -339,16 +452,19 @@ export function MarketplaceBrowser({
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
-      {/* Desktop filter sidebar */}
+    <div className="grid gap-6 lg:grid-cols-[276px_minmax(0,1fr)] lg:items-start">
+      {/* Desktop filter sidebar — flows naturally so zero filters ever get clipped */}
       <aside className="hidden lg:block">
-        <div className="sticky top-28 rounded-lg border border-[#E5E5E0] bg-white p-4">
+        <div className="card-float p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1A1A1A] flex items-center gap-1.5">
-              <Filter className="h-4 w-4 text-[#C84B31]" />
+            <h2 className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
+              <Filter className="h-4 w-4 text-brand" />
               ตัวกรองละเอียด
             </h2>
-            <Link href="/scan" className="text-xs font-semibold text-[#C84B31] hover:underline flex items-center gap-1">
+            <Link
+              href="/scan"
+              className="text-[12.5px] font-semibold text-cerulean hover:underline flex items-center gap-1"
+            >
               <Camera className="h-3.5 w-3.5" />
               สแกนรูป
             </Link>
@@ -358,73 +474,82 @@ export function MarketplaceBrowser({
       </aside>
 
       {/* Main listing area */}
-      <div>
+      <div ref={resultsTopRef} className="scroll-mt-20">
         {/* Mobile pill filter bar */}
         <div className="lg:hidden mb-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#1A1A1A] bg-[#1A1A1A] px-3.5 py-1.5 text-xs font-semibold text-white"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-white"
           >
             <Filter className="h-3.5 w-3.5" />
             ตัวกรองทั้งหมด
           </button>
           <button
             type="button"
-            onClick={() => setCertOnly((v) => !v)}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-              certOnly
-                ? "border-sage-dark bg-sage-dark text-white"
-                : "border-[#E9E4DA] bg-white text-[#44403C]"
+            onClick={() => {
+              setCertOnly((v) => !v);
+              resetToPage1();
+            }}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              certOnly ? "bg-sage-dark text-white" : "bg-white text-ink shadow-xs"
             }`}
           >
             มีบัตรรับรอง
           </button>
           <button
             type="button"
-            onClick={() => setKycOnly((v) => !v)}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-              kycOnly
-                ? "border-cerulean bg-cerulean text-white"
-                : "border-[#E9E4DA] bg-white text-[#44403C]"
+            onClick={() => {
+              setKycOnly((v) => !v);
+              resetToPage1();
+            }}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              kycOnly ? "bg-cerulean text-white" : "bg-white text-ink shadow-xs"
             }`}
           >
             ยืนยันตัวตน
           </button>
           <button
             type="button"
-            onClick={() => setIncludeSold((v) => !v)}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-              includeSold
-                ? "border-[#1A1A1A] bg-[#FAF8F3] text-[#1A1A1A]"
-                : "border-[#E9E4DA] bg-white text-[#44403C]"
+            onClick={() => {
+              setIncludeSold((v) => !v);
+              resetToPage1();
+            }}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              includeSold ? "bg-brand text-white" : "bg-white text-ink shadow-xs"
             }`}
           >
-            ดูราคาปิดการขาย
+            ดูราคาปิดขาย
           </button>
         </div>
 
         {mobileFiltersOpen ? (
-          <div className="lg:hidden mb-4 rounded-2xl border border-[#E9E4DA] bg-white p-4">
-            {filterSidebarContent}
-          </div>
+          <div className="lg:hidden mb-4 card-float p-5">{filterSidebarContent}</div>
         ) : null}
 
         {/* Results header & Sort */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#57534E]">
-            พบ <strong className="text-[#1A1A1A]">{filtered.length}</strong> {vertical.itemNoun}
+          <p className="text-[14px] text-[#555550]">
+            พบ <strong className="text-ink tabular-nums">{filtered.length}</strong> {vertical.itemNoun}
             {activeEntity ? (
               <span>
-                {" "}ในหมวด <strong className="text-[#1A1A1A]">{activeEntity.nameTh}</strong>
+                {" "}ในหมวด <strong className="text-ink">{activeEntity.nameTh}</strong>
+              </span>
+            ) : null}
+            {totalPages > 1 ? (
+              <span className="text-[#787872]">
+                {" "}· หน้า {safePage}/{totalPages}
               </span>
             ) : null}
           </p>
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            onChange={(e) => {
+              setSortBy(e.target.value as SortKey);
+              resetToPage1();
+            }}
             aria-label="เรียงลำดับ"
-            className="h-8 rounded-lg border border-[#DCDCD6] bg-white px-3 text-xs font-medium text-[#141413] focus:border-[#141413] focus:outline-none"
+            className="h-9 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(23,23,21,0.05)] ring-1 ring-black/[0.06] focus:outline-none focus:ring-2 focus:ring-cerulean/25"
           >
             <option value="recommended">เรียงตาม: แนะนำก่อน</option>
             <option value="newest">ใหม่ล่าสุด</option>
@@ -436,35 +561,87 @@ export function MarketplaceBrowser({
         </div>
 
         {/* Clean 2-col mobile / 3-col tablet / 4-col desktop grid */}
-        {filtered.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 sm:gap-4">
-            {filtered.map((listing) => (
-              <ListingCard
-                key={listing.id}
-                listing={listing}
-                seller={sellerMap.get(listing.sellerId) ?? sellers[0]}
-              />
-            ))}
-          </div>
+        {pageItems.length > 0 ? (
+          <>
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4 sm:gap-4">
+              {pageItems.map((listing) => (
+                <ListingCard
+                  key={listing.id}
+                  listing={listing}
+                  seller={sellerMap.get(listing.sellerId) ?? sellers[0]}
+                />
+              ))}
+            </div>
+
+            {/* Numbered Pagination (SEO-friendly ?page=N, 24 items/page) */}
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 card-float px-5 py-3.5">
+              <p className="text-[13px] text-[#666662] tabular-nums">
+                แสดง {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, filtered.length)} จาก{" "}
+                <strong className="text-ink">{filtered.length}</strong> {vertical.itemNoun} (หน้าละ {PAGE_SIZE})
+              </p>
+
+              <nav aria-label="เลขหน้า" className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => goToPage(safePage - 1)}
+                  disabled={safePage <= 1}
+                  aria-label="หน้าก่อนหน้า"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-[#F5F5F3] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                {pageNumbers.map((item, idx) =>
+                  item === "dots" ? (
+                    <span key={`dots-${idx}`} className="px-1.5 text-sm text-[#888882]">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => goToPage(item)}
+                      aria-current={item === safePage ? "page" : undefined}
+                      className={`inline-flex h-9 min-w-9 items-center justify-center rounded-full px-2.5 text-[13.5px] font-semibold tabular-nums transition cursor-pointer ${
+                        item === safePage
+                          ? "bg-cerulean text-white shadow-sm"
+                          : "text-[#4B4B47] hover:bg-[#F5F5F3]"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => goToPage(safePage + 1)}
+                  disabled={safePage >= totalPages}
+                  aria-label="หน้าถัดไป"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink hover:bg-[#F5F5F3] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
+            </div>
+          </>
         ) : (
-          <div className="rounded-2xl border border-dashed border-[#D6CEBF] bg-white px-6 py-16 text-center">
-            <p className="text-base font-semibold text-[#1A1A1A]">
-              ไม่พบรายการที่ตรงกับเงื่อนไขนี้
-            </p>
-            <p className="mt-1 text-sm text-[#78716C]">
+          <div className="card-float px-6 py-16 text-center space-y-2">
+            <p className="text-base font-bold text-ink">ไม่พบรายการที่ตรงกับเงื่อนไขนี้</p>
+            <p className="text-[14px] text-[#666662]">
               ลองล้างตัวกรองบางข้อ หรือใช้ AI สแกนรูปเพื่อค้นหารุ่นที่ใกล้เคียง
             </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <div className="pt-3 flex flex-wrap justify-center gap-2">
               <button
                 type="button"
                 onClick={resetFilters}
-                className="rounded-full border border-[#1A1A1A] px-4 py-2 text-xs font-semibold text-[#1A1A1A] hover:bg-[#FAF8F3]"
+                className="rounded-full bg-[#F5F5F3] px-5 py-2.5 text-[13px] font-semibold text-ink hover:bg-[#EAEAE6] cursor-pointer"
               >
                 ล้างตัวกรอง
               </button>
               <Link
                 href="/scan"
-                className="rounded-full bg-[#C84B31] px-4 py-2 text-xs font-semibold text-white hover:bg-[#A63B24]"
+                className="rounded-full bg-brand px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-brand-dark"
               >
                 ลอง AI สแกนรูป
               </Link>
