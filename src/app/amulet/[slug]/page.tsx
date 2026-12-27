@@ -82,20 +82,11 @@ export default async function EntityLandingPage({
       </nav>
 
       {/* Entity Header (shows real item count, NO arbitrary median price!) */}
-      <div className="flex flex-col gap-3 border-b border-[#E5E5E0] pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
-            {entity.nameTh}
-          </h1>
-          <p className="mt-1 text-sm text-[#666662] max-w-2xl">{entity.seoSummary}</p>
-        </div>
-        <div className="shrink-0 rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-2.5 text-right">
-          <div className="text-[11px] font-medium text-[#888882]">รายการในหมวดนี้</div>
-          <div className="text-lg font-semibold tabular-nums text-[#141413]">
-            {entity.listingCount} องค์
-          </div>
-          <div className="text-[11px] text-[#666662]">ราคาขึ้นอยู่กับสภาพและบัตรรับรอง</div>
-        </div>
+      <div className="space-y-1.5">
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-ink">
+          {entity.nameTh}
+        </h1>
+        <p className="text-[14.5px] text-[#555550] max-w-2xl">{entity.seoSummary}</p>
       </div>
 
       {/* Filtered marketplace */}

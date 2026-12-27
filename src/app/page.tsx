@@ -77,9 +77,6 @@ export default function HomePage() {
                     }`}
                   />
                   <span className="truncate flex-1">{entity.nameTh}</span>
-                  <span className="text-[11px] tabular-nums text-[#9A9A92] group-hover:text-cerulean">
-                    {entity.listingCount}
-                  </span>
                 </Link>
               );
             })}
@@ -236,9 +233,11 @@ export default function HomePage() {
                 <span className="mt-3 text-[14.5px] font-bold text-ink group-hover:text-cerulean transition">
                   {entity.nameTh}
                 </span>
-                <span className="mt-0.5 text-[12px] tabular-nums text-[#666662]">
-                  {entity.listingCount} องค์
-                </span>
+                {entity.region ? (
+                  <span className="mt-0.5 text-[12px] text-[#666662]">
+                    {entity.region}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
