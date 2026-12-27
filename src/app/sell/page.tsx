@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Camera, CheckCircle2, Loader2, ShieldAlert, Sparkles } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
@@ -35,6 +35,26 @@ function SellWizardInner() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(file ? URL.createObjectURL(file) : null);
   }
+
+  useEffect(() => {
+    function handlePaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            onSelectFile(file);
+            break;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewUrl]);
 
   async function runAiAutoFill() {
     setAiLoading(true);
@@ -132,7 +152,7 @@ function SellWizardInner() {
               <Camera className="h-8 w-8 text-[#C84B31] mb-2" />
             )}
             <span className="text-sm font-semibold text-[#1A1A1A]">
-              {imageFile ? imageFile.name : "เลือกรูปถ่ายพระจริง"}
+              {imageFile ? imageFile.name : "เลือกรูปถ่ายพระจริง (หรือกด Ctrl+V วางรูป)"}
             </span>
             <input
               type="file"

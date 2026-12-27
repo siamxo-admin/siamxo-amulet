@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -37,24 +37,51 @@ export default function AiScanPage() {
   const [result, setResult] = useState<AiScanResult | null>(null);
   const [alertContact, setAlertContact] = useState("");
   const [alertSaved, setAlertSaved] = useState(false);
+  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
 
-  function addFiles(fileList: FileList | null) {
-    if (!fileList || fileList.length === 0) return;
+  function addFiles(fileList: FileList | File[] | null) {
+    if (!fileList) return;
+    const incoming = Array.from(fileList);
+    if (incoming.length === 0) return;
     setError(null);
     setResult(null);
     setAlertSaved(false);
-    const incoming = Array.from(fileList);
     setPhotos((prev) => {
       const remaining = MAX_PHOTOS - prev.length;
-      if (remaining <= 0) return prev;
-      const added = incoming.slice(0, remaining).map((file) => ({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      if (remaining <= 0) {
+        setError(`อัปโหลดได้สูงสุด ${MAX_PHOTOS} รูป`);
+        return prev;
+      }
+      const added = incoming.slice(0, remaining).map((file, idx) => ({
+        id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`,
         file,
         previewUrl: URL.createObjectURL(file),
       }));
       return [...prev, ...added];
     });
   }
+
+  useEffect(() => {
+    function handlePaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const imageFiles: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length === 0) return;
+      e.preventDefault();
+      addFiles(imageFiles);
+      setPasteNotice(`วางรูปจาก Clipboard แล้ว (${imageFiles.length} รูป)`);
+      setTimeout(() => setPasteNotice(null), 2500);
+    }
+
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, []);
 
   function removePhoto(id: string) {
     setPhotos((prev) => {
@@ -164,7 +191,7 @@ export default function AiScanPage() {
                 เลือกรูปพระ (ใส่ได้สูงสุด {MAX_PHOTOS} รูปพร้อมกัน)
               </span>
               <span className="mt-1 text-[13.5px] text-[#555550]">
-                แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิมหรือบัตรรับรอง
+                แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิม (กด <strong>Ctrl+V</strong> วางรูปได้เลย)
               </span>
               <input
                 type="file"
@@ -276,6 +303,13 @@ export default function AiScanPage() {
               </button>
             ))}
           </div>
+
+          {pasteNotice ? (
+            <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-[13.5px] font-medium text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {pasteNotice}
+            </div>
+          ) : null}
 
           {error ? (
             <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[14px] font-medium text-red-700">

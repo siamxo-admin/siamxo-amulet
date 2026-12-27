@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -53,9 +53,10 @@ export default function AdminSeedPage() {
     return new Map(matches.map((m) => [m.index, m]));
   }, [rows]);
 
-  async function handleFiles(fileList: FileList | null) {
-    if (!fileList || fileList.length === 0) return;
+  async function handleFiles(fileList: FileList | File[] | null) {
+    if (!fileList) return;
     const files = Array.from(fileList).slice(0, 20);
+    if (files.length === 0) return;
 
     const newRows: SeedRow[] = [];
     for (const file of files) {
@@ -84,6 +85,25 @@ export default function AdminSeedPage() {
 
     setRows((prev) => [...prev, ...newRows]);
   }
+
+  useEffect(() => {
+    function handlePaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const imageFiles: File[] = [];
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) imageFiles.push(f);
+        }
+      }
+      if (imageFiles.length === 0) return;
+      e.preventDefault();
+      void handleFiles(imageFiles);
+    }
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, []);
 
   function loadSampleBatch() {
     const samples: SeedRow[] = MOCK_LISTINGS.slice(0, 3).map((item, idx) => ({
