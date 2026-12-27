@@ -5,15 +5,17 @@ import {
   BadgeCheck,
   Camera,
   Package,
+  Phone,
   Plus,
+  Settings,
   ShieldAlert,
+  ShieldCheck,
   Store,
+  Truck,
 } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth/session";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { loadSellerProfile } from "@/lib/auth/profile-server";
 import { LogoutButton } from "@/components/LogoutButton";
-import { DashboardProfileForm } from "@/components/DashboardProfileForm";
-import type { SellerProfilePayload } from "@/app/api/profile/route";
 
 export const dynamic = "force-dynamic";
 
@@ -23,87 +25,30 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  let listingCount = 0;
-  let activeCount = 0;
-  let initialProfile: SellerProfilePayload = {
-    displayName: session.displayName,
-    phonePublic: "",
-    lineIdPublic: "",
-    province: "กรุงเทพมหานคร",
-    senderName: session.displayName,
-    senderAddress: "",
-    defaultGuarantee: "รับประกันแท้ 30 วัน",
-  };
-
-  const admin = createSupabaseAdminClient();
-  if (admin && !session.userId.startsWith("line:")) {
-    const { data: rows } = await admin
-      .from("listings")
-      .select("status")
-      .eq("seller_id", session.userId);
-    listingCount = rows?.length ?? 0;
-    activeCount = rows?.filter((r) => r.status === "active").length ?? 0;
-
-    const fullProfile = await admin
-      .from("profiles")
-      .select(
-        "display_name, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee"
-      )
-      .eq("id", session.userId)
-      .maybeSingle();
-
-    if (!fullProfile.error && fullProfile.data) {
-      const d = fullProfile.data;
-      initialProfile = {
-        displayName: d.display_name || session.displayName,
-        phonePublic: d.phone_public || "",
-        lineIdPublic: d.line_id_public || "",
-        province: d.province || "กรุงเทพมหานคร",
-        senderName: d.sender_name || d.display_name || session.displayName,
-        senderAddress: d.sender_address || "",
-        defaultGuarantee: d.default_guarantee || "รับประกันแท้ 30 วัน",
-      };
-    } else {
-      const baseProfile = await admin
-        .from("profiles")
-        .select("display_name, phone_public, line_id_public, province")
-        .eq("id", session.userId)
-        .maybeSingle();
-      if (!baseProfile.error && baseProfile.data) {
-        const d = baseProfile.data;
-        initialProfile = {
-          ...initialProfile,
-          displayName: d.display_name || session.displayName,
-          phonePublic: d.phone_public || "",
-          lineIdPublic: d.line_id_public || "",
-          province: d.province || "กรุงเทพมหานคร",
-        };
-      }
-    }
-  }
+  const { profile, listingCount, activeCount } = await loadSellerProfile(session);
+  const missingContact = !profile.phonePublic || !profile.lineIdPublic;
+  const missingAddress = !profile.senderAddress;
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
-      {/* Top Profile Header + Read-Only Summary Strip (clearly NOT clickable buttons) */}
+      {/* Top Profile Header + Read-Only Summary Strip */}
       <div className="card-float overflow-hidden">
         <div className="flex flex-col gap-4 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3.5">
             {session.avatarUrl ? (
               <img
                 src={session.avatarUrl}
-                alt={initialProfile.displayName}
+                alt={profile.displayName}
                 className="h-14 w-14 rounded-2xl object-cover ring-1 ring-black/[0.08]"
               />
             ) : (
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-xl font-bold text-white">
-                {initialProfile.displayName.slice(0, 1)}
+                {profile.displayName.slice(0, 1)}
               </div>
             )}
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-ink">
-                  {initialProfile.displayName}
-                </h1>
+                <h1 className="text-xl font-bold text-ink">{profile.displayName}</h1>
                 <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550]">
                   {session.provider === "line" ? "LINE Login" : "Email"}
                 </span>
@@ -133,11 +78,19 @@ export default async function DashboardPage() {
               <Plus className="h-4 w-4" />
               ลงประกาศใหม่
             </Link>
+            <Link
+              href="/dashboard/settings"
+              title="ตั้งค่าข้อมูลผู้ขาย"
+              aria-label="ตั้งค่าข้อมูลผู้ขาย"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#F3F3F0] text-ink hover:bg-cerulean-soft hover:text-cerulean transition"
+            >
+              <Settings className="h-[18px] w-[18px]" />
+            </Link>
             <LogoutButton />
           </div>
         </div>
 
-        {/* Recessed Read-Only Info Strip (clearly informational, no hover/shadow!) */}
+        {/* Recessed Read-Only Stats Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] border-t border-black/[0.06] bg-[#F7F7F4]">
           <div className="px-6 py-4">
             <div className="text-[12px] font-medium text-[#666662]">ประกาศทั้งหมดของคุณ</div>
@@ -235,8 +188,90 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {/* Editable Seller Profile & Shipping & Default Guarantee Form */}
-      <DashboardProfileForm initialProfile={initialProfile} />
+      {/* Calm Read-Only Profile Info Card + Gear Button to /dashboard/settings */}
+      <section className="card-float p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] pb-3.5">
+          <div>
+            <h2 className="text-[16px] font-bold text-ink">ข้อมูลผู้ขายและการตั้งค่าเริ่มต้น</h2>
+            <p className="text-[12.5px] text-[#666662] mt-0.5">
+              ใช้แสดงช่องทางติดต่อผู้ขาย ช่วยกรอกค่าเริ่มต้นตอนลงขาย และจ่าหน้าซองพัสดุ
+            </p>
+          </div>
+          <Link
+            href="/dashboard/settings"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-3.5 text-[13px] font-semibold text-ink hover:bg-cerulean-soft hover:text-cerulean transition"
+          >
+            <Settings className="h-4 w-4" />
+            <span>แก้ไข</span>
+          </Link>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-3 text-[14px]">
+          {/* Contact Info */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-cerulean">
+              <Phone className="h-3.5 w-3.5" />
+              ช่องทางติดต่อ
+            </div>
+            <dl className="space-y-1 text-[#3B3B37]">
+              <div>
+                <span className="text-[#787872]">โทร: </span>
+                <span className="font-medium tabular-nums">
+                  {profile.phonePublic || "ยังไม่ได้ระบุ"}
+                </span>
+              </div>
+              <div>
+                <span className="text-[#787872]">LINE ID: </span>
+                <span className="font-medium">{profile.lineIdPublic || "ยังไม่ได้ระบุ"}</span>
+              </div>
+              <div>
+                <span className="text-[#787872]">จังหวัด: </span>
+                <span className="font-medium">{profile.province || "-"}</span>
+              </div>
+            </dl>
+          </div>
+
+          {/* Sender Shipping Address */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-sage-dark">
+              <Truck className="h-3.5 w-3.5" />
+              ผู้ส่ง (สำหรับจ่าหน้าซอง)
+            </div>
+            <div className="space-y-1 text-[#3B3B37]">
+              <div className="font-medium">{profile.senderName || "ยังไม่ได้ระบุ"}</div>
+              <p className="text-[13px] text-[#666662] leading-relaxed">
+                {profile.senderAddress || "ยังไม่ได้กรอกที่อยู่ผู้ส่ง (เก็บเป็นความลับ)"}
+              </p>
+            </div>
+          </div>
+
+          {/* Default Guarantee */}
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-brand">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              กฎการรับประกันเริ่มต้น
+            </div>
+            <p className="font-medium text-ink">{profile.defaultGuarantee}</p>
+            <p className="text-[12.5px] text-[#787872]">
+              ดึงไปเติมให้อัตโนมัติทุกครั้งที่กดลงประกาศ
+            </p>
+          </div>
+        </div>
+
+        {missingContact || missingAddress ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-4 py-2.5 text-[13px] text-amber-950">
+            <span>
+              ข้อมูลยังไม่ครบ ({[missingContact ? "เบอร์โทร/LINE ID" : "", missingAddress ? "ที่อยู่ผู้ส่ง" : ""].filter(Boolean).join(", ")})
+            </span>
+            <Link
+              href="/dashboard/settings"
+              className="font-semibold text-cerulean hover:underline shrink-0"
+            >
+              กดฟันเฟืองเพื่อตั้งค่า →
+            </Link>
+          </div>
+        ) : null}
+      </section>
     </div>
   );
 }
