@@ -18,7 +18,7 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
               <BrandLogo size="sm" />
             </Link>
             <p className="text-[14.5px] text-[#4B4B47] leading-relaxed max-w-xs">
-              {vertical.brandTagline} ลงประกาศฟรี ไม่มีโฆษณาแบนเนอร์รบกวนสายตา
+              {vertical.brandTagline} ลงประกาศฟรี จัดหน้าสะอาดตา ส่องพระง่าย
             </p>
             <p className="text-[13px] text-[#666662] leading-relaxed">
               ข้อมูลจาก AI ใช้เพื่อเทียบเคียงรุ่นเบื้องต้น ไม่ใช่การรับรองพระแท้–เก๊
@@ -57,18 +57,13 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
-                <Link href="/report" className="hover:text-[#141413] transition">
-                  เช็กเครดิต / แจ้งมิจฉาชีพ
+                <Link href="/report" className="hover:text-cerulean transition">
+                  ตรวจสอบรายชื่อร้องเรียน / แจ้งปัญหา
                 </Link>
               </li>
               <li>
-                <Link href="/knowledge" className="hover:text-[#141413] transition">
+                <Link href="/knowledge" className="hover:text-cerulean transition">
                   บทความและคู่มือ
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin/seed" className="hover:text-[#141413] transition">
-                  เครื่องมือแอดมิน (Bulk Seed)
                 </Link>
               </li>
             </ul>
@@ -78,7 +73,14 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
             <h3 className="text-[15px] font-bold text-[#141413] mb-3">ติดต่อ & เครือ SiamXO</h3>
             <ul className="space-y-2.5 text-[14.5px] text-[#4B4B47]">
               <li>LINE OA: @siamxo</li>
-              <li>hello@siamxo.com</li>
+              <li>
+                <a
+                  href="mailto:siamxo.admin@gmail.com"
+                  className="hover:text-cerulean transition"
+                >
+                  siamxo.admin@gmail.com
+                </a>
+              </li>
               <li className="pt-2 text-[13.5px] text-[#666662]">
                 สายของสะสมถัดไป: นาฬิกา · การ์ด · Art Toys
               </li>
@@ -88,7 +90,7 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
 
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E5E5E0] pt-5 text-[13.5px] text-[#666662]">
           <span>© 2026 SiamXO (siamxo.com)</span>
-          <span>ตลาดพระเครื่องและของสะสม · ไม่มีโฆษณารกตา</span>
+          <span>ตลาดพระเครื่องและของสะสม · จัดหน้าสะอาดตา ส่องพระง่าย</span>
         </div>
       </div>
     </footer>

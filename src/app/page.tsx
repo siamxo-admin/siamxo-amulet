@@ -20,7 +20,7 @@ export default function HomePage() {
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-md border border-sage-line bg-sage-soft px-2.5 py-0.5 text-[12px] font-semibold text-sage-dark">
             <span className="h-1.5 w-1.5 rounded-full bg-sage" />
-            ลงขายฟรี · ไม่มีโฆษณาแบนเนอร์รกตา
+            ลงขายฟรี · จัดหน้าสะอาดตา ส่องพระง่าย
           </div>
           <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-ink">
             ตลาดพระเครื่อง SiamXO

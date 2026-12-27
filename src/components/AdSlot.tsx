@@ -65,7 +65,7 @@ export function AdSlot({
       <p className="mt-0.5 text-[12px] text-[#787872]">
         แสดง Google AdSense อัตโนมัติเมื่อใส่ <code>NEXT_PUBLIC_ADSENSE_CLIENT_ID</code> หรือ{" "}
         <a
-          href="mailto:hello@siamxo.com?subject=สนใจลงโฆษณาบน%20SiamXO"
+          href="mailto:siamxo.admin@gmail.com?subject=สนใจลงโฆษณาบน%20SiamXO"
           className="underline hover:text-[#141413]"
         >
           ติดต่อลงสปอนเซอร์ตรง

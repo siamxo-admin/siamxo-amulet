@@ -40,7 +40,7 @@ export default async function AmuletMarketPage({
           ตลาด{vertical.nameTh} SiamXO
         </h1>
         <p className="mt-1 text-[13.5px] text-[#666662]">
-          ไม่มีโฆษณาแบนเนอร์ · ค่าเริ่มต้นซ่อนพระที่ขายแล้วให้อัตโนมัติ (เปิดดู Sold Archive เพื่อเช็กราคาได้)
+          จัดหน้าสะอาดตา · ค่าเริ่มต้นซ่อนพระที่ขายแล้วให้อัตโนมัติ (เปิดดู Sold Archive เพื่อเช็กราคาได้)
         </p>
       </div>
 
