@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { CatalogEntity, Listing, Seller, VerticalConfig } from "@/types/collectible";
 import { normalizeThaiQuery } from "@/lib/format";
+import { BLESSING_ASPECTS } from "@/data/amulet-auspicious";
 import { ListingCard } from "./ListingCard";
 import { ProvinceCombobox } from "./ProvinceCombobox";
 
@@ -73,6 +74,7 @@ export function MarketplaceBrowser({
   const [kycOnly, setKycOnly] = useState(false);
   const [certOnly, setCertOnly] = useState(false);
   const [hasBoxOnly, setHasBoxOnly] = useState(false);
+  const [blessingFilter, setBlessingFilter] = useState("");
   const [includeSold, setIncludeSold] = useState(initialIncludeSold);
   const [sortBy, setSortBy] = useState<SortKey>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -114,6 +116,12 @@ export function MarketplaceBrowser({
       const certVal = String(item.attributes.certificateIssuer ?? "none");
       if (certOnly && (certVal === "none" || !certVal)) return false;
       if (hasBoxOnly && !item.attributes.hasBox) return false;
+      if (blessingFilter) {
+        const bList = Array.isArray((item.attributes as Record<string, unknown>).blessings)
+          ? ((item.attributes as Record<string, unknown>).blessings as string[])
+          : [];
+        if (!bList.includes(blessingFilter)) return false;
+      }
       if (certificate && certVal !== certificate) return false;
       if (material && String(item.attributes.material ?? "") !== material) return false;
       if (casing && String(item.attributes.casing ?? "") !== casing) return false;
@@ -167,6 +175,7 @@ export function MarketplaceBrowser({
     kycOnly,
     certOnly,
     hasBoxOnly,
+    blessingFilter,
     certificate,
     material,
     casing,
@@ -218,6 +227,7 @@ export function MarketplaceBrowser({
     setKycOnly(false);
     setCertOnly(false);
     setHasBoxOnly(false);
+    setBlessingFilter("");
     setIncludeSold(false);
     setSortBy("recommended");
     resetToPage1();
@@ -245,37 +255,87 @@ export function MarketplaceBrowser({
         </div>
       </div>
 
-      {/* Curated Entity links (Internal SEO links!) */}
-      <div>
-        <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">{vertical.entityLabel}</div>
-        <div className="flex flex-wrap gap-1.5">
-          <Link
-            href={vertical.routeBase}
-            className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
-              !activeEntity
-                ? "bg-ink text-white"
-                : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
-            }`}
-          >
-            ทั้งหมด
-          </Link>
-          {vertical.entities.map((entity) => {
-            const isActive = activeEntity?.slug === entity.slug;
-            return (
-              <Link
-                key={entity.slug}
-                href={`${vertical.routeBase}/${entity.slug}`}
-                className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
-                  isActive
-                    ? "bg-brand text-white"
-                    : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
-                }`}
-              >
-                {entity.nameTh}
-              </Link>
-            );
-          })}
+      {/* Grouped Categories: Object Types vs Popular Monks */}
+      <div className="space-y-3">
+        <div>
+          <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">ประเภทวัตถุมงคล</div>
+          <div className="flex flex-wrap gap-1.5">
+            <Link
+              href={vertical.routeBase}
+              className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                !activeEntity
+                  ? "bg-ink text-white"
+                  : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
+              }`}
+            >
+              ทั้งหมด
+            </Link>
+            {vertical.entities
+              .filter((e) => e.entityType !== "monk")
+              .map((entity) => {
+                const isActive = activeEntity?.slug === entity.slug;
+                return (
+                  <Link
+                    key={entity.slug}
+                    href={`${vertical.routeBase}/${entity.slug}`}
+                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                      isActive
+                        ? "bg-brand text-white"
+                        : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
+                    }`}
+                  >
+                    {entity.nameTh}
+                  </Link>
+                );
+              })}
+          </div>
         </div>
+
+        <div>
+          <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">พระเกจิยอดนิยม</div>
+          <div className="flex flex-wrap gap-1.5">
+            {vertical.entities
+              .filter((e) => e.entityType === "monk")
+              .map((entity) => {
+                const isActive = activeEntity?.slug === entity.slug;
+                return (
+                  <Link
+                    key={entity.slug}
+                    href={`${vertical.routeBase}/${entity.slug}`}
+                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                      isActive
+                        ? "bg-brand text-white"
+                        : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
+                    }`}
+                  >
+                    {entity.nameTh}
+                  </Link>
+                );
+              })}
+          </div>
+        </div>
+      </div>
+
+      {/* Auspicious Blessing Filter */}
+      <div className="space-y-2 border-t border-black/[0.06] pt-4">
+        <label className="block text-[12.5px] font-semibold text-[#3B3B37]">
+          ด้านที่ส่งเสริม (พุทธคุณ)
+        </label>
+        <select
+          value={blessingFilter}
+          onChange={(e) => {
+            setBlessingFilter(e.target.value);
+            resetToPage1();
+          }}
+          className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+        >
+          <option value="">ทุกด้าน</option>
+          {BLESSING_ASPECTS.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Quick Trust Toggles */}

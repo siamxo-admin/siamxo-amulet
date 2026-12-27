@@ -70,6 +70,8 @@ interface SellPhoto {
 }
 
 interface AiHints {
+  suggestedCategorySlug?: string;
+  suggestedCategoryName?: string;
   yearLabel?: string;
   yearBe?: number;
   edition?: string;
@@ -328,6 +330,8 @@ function SellWizardInner() {
 
     // Store risky fields (year / edition / codes) ONLY as clickable reference hints
     setAiHints({
+      suggestedCategorySlug: data.categoryEntitySlug,
+      suggestedCategoryName: data.categoryNameTh,
       yearBe: data.extractedAttributes.yearBe
         ? Number(data.extractedAttributes.yearBe)
         : undefined,
@@ -1343,19 +1347,47 @@ function SellWizardInner() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
-                  {amuletVerticalConfig.entityLabel} *
+                  หมวดหมู่ / พระเกจิ *
                 </label>
                 <select
                   value={entitySlug}
                   onChange={(e) => setEntitySlug(e.target.value)}
                   className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 >
-                  {amuletVerticalConfig.entities.map((e) => (
-                    <option key={e.slug} value={e.slug}>
-                      {e.nameTh}
-                    </option>
-                  ))}
+                  <optgroup label="ประเภทวัตถุมงคล">
+                    {amuletVerticalConfig.entities
+                      .filter((e) => e.entityType !== "monk")
+                      .map((e) => (
+                        <option key={e.slug} value={e.slug}>
+                          {e.nameTh}
+                        </option>
+                      ))}
+                  </optgroup>
+                  <optgroup label="พระเกจิยอดนิยม">
+                    {amuletVerticalConfig.entities
+                      .filter((e) => e.entityType === "monk")
+                      .map((e) => (
+                        <option key={e.slug} value={e.slug}>
+                          {e.nameTh}
+                        </option>
+                      ))}
+                  </optgroup>
                 </select>
+                {aiHints.suggestedCategoryName ? (
+                  <p className="mt-1 text-[11.5px] text-cerulean">
+                    AI แนะนำหมวด: <strong>{aiHints.suggestedCategoryName}</strong>
+                    {aiHints.suggestedCategorySlug &&
+                    aiHints.suggestedCategorySlug !== entitySlug ? (
+                      <button
+                        type="button"
+                        onClick={() => setEntitySlug(aiHints.suggestedCategorySlug!)}
+                        className="ml-1.5 underline font-semibold cursor-pointer"
+                      >
+                        (กดเปลี่ยน)
+                      </button>
+                    ) : null}
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">รูปแบบราคา</label>

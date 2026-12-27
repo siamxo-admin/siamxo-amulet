@@ -2,10 +2,9 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
+  CalendarHeart,
   Camera,
-  Coins,
-  Gem,
-  Layers,
+  ChevronRight,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -14,25 +13,8 @@ import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
-import { AmuletVisual } from "@/components/AmuletVisual";
 
 export const dynamic = "force-dynamic";
-
-const CATEGORY_ICON_COLORS = [
-  "text-brand",
-  "text-cerulean",
-  "text-sage-dark",
-  "text-ink",
-];
-
-const CATEGORY_TINTS = [
-  "bg-[#EEF6F8]",
-  "bg-[#FDF3F0]",
-  "bg-[#F1F7F2]",
-  "bg-[#F4F2EE]",
-  "bg-[#EEF3F6]",
-  "bg-[#F6F2EC]",
-];
 
 export default async function HomePage() {
   const vertical = getActiveVertical();
@@ -45,62 +27,87 @@ export default async function HomePage() {
   const featuredIds = new Set(featuredListings.map((l) => l.id));
   const latestListings = activeListings.filter((l) => !featuredIds.has(l.id)).slice(0, 8);
 
-  const sidebarEntities = vertical.entities.slice(0, 11);
-  const popularCards = vertical.entities.slice(0, 6);
+  const typeEntities = vertical.entities.filter((e) => e.entityType !== "monk");
+  const monkEntities = vertical.entities.filter((e) => e.entityType === "monk");
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pt-5 pb-12 sm:px-6 space-y-8">
-      {/* SHOPIO-STYLE TOP SECTION: Vertical Category Sidebar + Bento Showcase */}
-      <section className="grid gap-5 lg:grid-cols-[232px_minmax(0,1fr)] lg:items-stretch">
-        {/* Left Vertical Category Sidebar (Desktop) */}
-        <aside className="hidden lg:flex card-float flex-col p-3">
-          <div className="flex items-center justify-between px-2.5 pb-2.5 pt-1">
-            <h2 className="text-[14px] font-bold text-ink">หมวดพระเครื่อง</h2>
-            <Link
-              href={vertical.routeBase}
-              className="text-[12px] font-medium text-cerulean hover:underline"
-            >
-              ทั้งหมด
-            </Link>
-          </div>
-          <nav className="flex flex-1 flex-col gap-0.5 text-[13.5px]">
-            {sidebarEntities.map((entity, idx) => {
-              const Icon =
-                idx % 3 === 0 ? Coins : idx % 3 === 1 ? Layers : Gem;
-              return (
+      {/* TOP SECTION: Clean Grouped Sidebar (no random icons!) + Full-Bleed Velvet Bento Hero */}
+      <section className="grid gap-5 lg:grid-cols-[236px_minmax(0,1fr)] lg:items-stretch">
+        {/* Left Vertical Sidebar — 2 meaningful groups */}
+        <aside className="hidden lg:flex card-float flex-col p-3.5 justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between px-2 pt-0.5">
+              <h2 className="text-[13.5px] font-bold text-ink">ประเภทวัตถุมงคล</h2>
+              <Link
+                href={vertical.routeBase}
+                className="text-[12px] font-medium text-cerulean hover:underline"
+              >
+                ทั้งหมด
+              </Link>
+            </div>
+            <nav className="flex flex-col gap-0.5 text-[13.5px]">
+              {typeEntities.map((entity) => (
                 <Link
                   key={entity.slug}
                   href={`${vertical.routeBase}/${entity.slug}`}
-                  className="group flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[#3B3B37] hover:bg-cerulean-soft/75 hover:text-cerulean transition"
+                  className="group flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[#3B3B37] hover:bg-cerulean-soft/75 hover:text-cerulean transition"
                 >
-                  <Icon
-                    className={`h-4 w-4 shrink-0 opacity-75 group-hover:opacity-100 ${
-                      CATEGORY_ICON_COLORS[idx % CATEGORY_ICON_COLORS.length]
-                    }`}
-                  />
-                  <span className="truncate flex-1">{entity.nameTh}</span>
+                  <span className="truncate">{entity.nameTh}</span>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#C0C0B8] opacity-0 group-hover:opacity-100 group-hover:text-cerulean transition" />
                 </Link>
-              );
-            })}
-          </nav>
+              ))}
+            </nav>
+          </div>
+
+          <div className="mt-3 border-t border-black/[0.06] pt-3 space-y-2">
+            <div className="px-2 text-[12px] font-bold text-[#666662]">พระเกจิยอดนิยม</div>
+            <div className="flex flex-wrap gap-1 px-1.5">
+              {monkEntities.map((entity) => (
+                <Link
+                  key={entity.slug}
+                  href={`${vertical.routeBase}/${entity.slug}`}
+                  className="rounded-full bg-[#F5F5F3] px-2.5 py-1 text-[11.5px] font-medium text-[#3B3B37] hover:bg-brand-soft hover:text-brand transition"
+                >
+                  {entity.nameTh}
+                </Link>
+              ))}
+            </div>
+          </div>
         </aside>
 
-        {/* Right Bento Grid: 1 Large Hero Card + 2 Stacked Action Cards */}
-        <div className="grid gap-4 md:grid-cols-[1.55fr_1fr]">
-          {/* Large Primary Bento Card — AI Amulet Scan */}
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#EEF6F8] via-[#F2F8FA] to-[#E5F0F3] p-6 sm:p-8 flex flex-col justify-between min-h-[300px] sm:min-h-[350px] shadow-[0_1px_2px_rgba(23,23,21,0.04)]">
-            <div className="relative z-10 max-w-[330px] sm:max-w-[340px] space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold text-cerulean shadow-sm">
+        {/* Right Full-Bleed Velvet Bento Grid */}
+        <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
+          {/* Primary Hero Card — AI Scan */}
+          <div className="relative overflow-hidden rounded-2xl min-h-[320px] sm:min-h-[370px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#DCE5EA] flex flex-col justify-between p-6 sm:p-8">
+            <img
+              src="/images/hero-scan-v2.jpg"
+              alt="พระเครื่องและกล้องส่องพระ"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right"
+            />
+            {/* Soft left mist scrim for razor-sharp Thai text legibility */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#E4ECF0]/95 via-[#E4ECF0]/70 to-transparent sm:w-[62%]" />
+
+            {/* Subtle vector scan viewfinder brackets over the amulet on desktop */}
+            <div className="pointer-events-none hidden sm:block absolute right-[13%] top-[24%] w-[28%] h-[50%]">
+              <span className="absolute left-0 top-0 h-5 w-5 border-l-2 border-t-2 border-white/80 rounded-tl-md" />
+              <span className="absolute right-0 top-0 h-5 w-5 border-r-2 border-t-2 border-white/80 rounded-tr-md" />
+              <span className="absolute left-0 bottom-0 h-5 w-5 border-l-2 border-b-2 border-white/80 rounded-bl-md" />
+              <span className="absolute right-0 bottom-0 h-5 w-5 border-r-2 border-b-2 border-white/80 rounded-br-md" />
+            </div>
+
+            <div className="relative z-10 max-w-[330px] space-y-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold text-cerulean shadow-sm backdrop-blur-xs">
                 <Sparkles className="h-3.5 w-3.5" />
                 เครื่องมือ AI ฟรี · ไม่เสียค่าใช้จ่าย
               </span>
-              <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-ink leading-[1.18]">
-                ส่อง–เช่าพระเครื่อง
+              <h1 className="text-[28px] sm:text-[36px] font-bold tracking-tight text-ink leading-[1.18]">
+                ส่อง–เช่าวัตถุมงคล
                 <br />
                 จัดหน้าสะอาดตา
               </h1>
-              <p className="text-[14.5px] text-[#4B4B47] leading-relaxed">
-                อัปโหลดรูปหน้า–หลังให้ AI ช่วยดูชื่อรุ่น วัด เนื้อ และโค้ดเบื้องต้น แล้วเทียบกับรายการจริงในตลาด
+              <p className="text-[14.5px] text-[#3B3B37] leading-relaxed">
+                อัปโหลดรูปให้ AI ช่วยดูชื่อรุ่น วัด เนื้อ และโค้ดเบื้องต้น รองรับพระเครื่อง องค์เทพ และงานพุทธศิลป์
               </p>
             </div>
 
@@ -115,72 +122,69 @@ export default async function HomePage() {
               </Link>
               <Link
                 href={vertical.routeBase}
-                className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white px-5 text-[14px] font-semibold text-ink shadow-sm hover:bg-[#F5F5F3] transition"
+                className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white/95 px-5 text-[14px] font-semibold text-ink shadow-sm hover:bg-white transition"
               >
                 เข้าตลาดพระ
               </Link>
             </div>
-
-            {/* Studio-rendered amulet & loupe illustration */}
-            <img
-              src="/images/hero-scan.jpg"
-              alt="ตัวอย่างพระเครื่องและกล้องส่องพระ"
-              className="pointer-events-none hidden sm:block absolute right-3 bottom-3 w-[210px] md:w-[235px] lg:w-[245px] aspect-square object-cover rounded-2xl shadow-[0_14px_34px_rgba(7,113,135,0.14)]"
-            />
           </div>
 
-          {/* Right Stacked 2 Cards */}
+          {/* Right Stacked 2 Full-Bleed Velvet Cards */}
           <div className="grid gap-4 grid-rows-2">
             {/* Top Right Card — Sell Free */}
             <Link
               href="/sell"
-              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FDF3F0] to-[#FBECE7] p-5 sm:p-6 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(23,23,21,0.04)] hover:shadow-[0_10px_24px_rgba(212,71,44,0.10)] transition"
+              className="group relative overflow-hidden rounded-2xl min-h-[175px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#FDF3F0] p-5 sm:p-6 flex flex-col justify-center hover:shadow-[0_10px_28px_rgba(212,71,44,0.12)] transition"
             >
-              <div className="relative z-10 space-y-1.5 max-w-[60%]">
-                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand">
+              <img
+                src="/images/hero-sell-v2.jpg"
+                alt="ลงขายพระเครื่องฟรีด้วยมือถือ"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right group-hover:scale-[1.03] transition duration-300"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FDF3F0]/95 via-[#FDF3F0]/75 to-transparent sm:w-[66%]" />
+
+              <div className="relative z-10 max-w-[58%] space-y-1.5">
+                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand shadow-xs">
                   ฟรีค่าธรรมเนียม
                 </span>
-                <h2 className="text-[19px] sm:text-[20px] font-bold text-ink leading-snug">
-                  ลงขายพระฟรี 0%
+                <h2 className="text-[20px] font-bold text-ink leading-snug">
+                  ลงขายฟรี 0%
                 </h2>
-                <p className="text-[13px] text-[#555550]">
+                <p className="text-[12.5px] text-[#4B4B47] leading-snug">
                   แต่งกรอบ 1:1 + ตัดพื้นหลัง + การ์ดแชร์ QR
                 </p>
                 <span className="inline-flex items-center gap-1 pt-1 text-[13.5px] font-semibold text-brand group-hover:translate-x-0.5 transition">
                   ลงประกาศเลย <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
-              <img
-                src="/images/hero-sell.jpg"
-                alt="ตัวอย่างลงขายพระเครื่องด้วยมือถือ"
-                className="w-[110px] sm:w-[126px] aspect-square shrink-0 rounded-2xl object-cover shadow-md group-hover:scale-[1.03] transition"
-              />
             </Link>
 
             {/* Bottom Right Card — Certified Amulets */}
             <Link
               href={`${vertical.routeBase}?cert=1`}
-              className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#F1F7F2] to-[#E6F0E8] p-5 sm:p-6 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(23,23,21,0.04)] hover:shadow-[0_10px_24px_rgba(61,107,72,0.10)] transition"
+              className="group relative overflow-hidden rounded-2xl min-h-[175px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#E8EFEA] p-5 sm:p-6 flex flex-col justify-center hover:shadow-[0_10px_28px_rgba(61,107,72,0.12)] transition"
             >
-              <div className="relative z-10 space-y-1.5 max-w-[60%]">
-                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-sage-dark">
+              <img
+                src="/images/hero-cert-v2.jpg"
+                alt="พระเครื่องพร้อมบัตรรับรอง"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-right group-hover:scale-[1.03] transition duration-300"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#E8EFEA]/95 via-[#E8EFEA]/75 to-transparent sm:w-[66%]" />
+
+              <div className="relative z-10 max-w-[58%] space-y-1.5">
+                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-sage-dark shadow-xs">
                   กรองแม่นกว่าเว็บเดิม
                 </span>
                 <h2 className="text-[19px] sm:text-[20px] font-bold text-ink leading-snug">
                   พระมีบัตรรับรอง &amp; ราคาปิดขาย
                 </h2>
-                <p className="text-[13px] text-[#4B4B47]">
-                  แยกตามสถาบัน · เนื้อพระ · กรอบทอง
+                <p className="text-[12.5px] text-[#3B3B37] leading-snug">
+                  แยกสถาบัน · เนื้อพระ · กรอบทอง
                 </p>
                 <span className="inline-flex items-center gap-1 pt-1 text-[13.5px] font-semibold text-sage-dark group-hover:translate-x-0.5 transition">
                   เลือกดูรายการ <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
-              <img
-                src="/images/hero-cert.jpg"
-                alt="ตัวอย่างพระเครื่องพร้อมบัตรรับรอง"
-                className="w-[110px] sm:w-[126px] aspect-square shrink-0 rounded-2xl object-cover shadow-md group-hover:scale-[1.03] transition"
-              />
             </Link>
           </div>
         </div>
@@ -188,7 +192,7 @@ export default async function HomePage() {
 
       {/* Mobile horizontal category chips */}
       <div className="lg:hidden -mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        {vertical.entities.slice(0, 10).map((entity) => (
+        {typeEntities.map((entity) => (
           <Link
             key={entity.slug}
             href={`${vertical.routeBase}/${entity.slug}`}
@@ -199,56 +203,7 @@ export default async function HomePage() {
         ))}
       </div>
 
-      {/* Explore Popular Categories — Soft Pastel Cards (replaces HTML table!) */}
-      <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[20px] font-bold text-ink">สำรวจหมวดพระยอดนิยม</h2>
-          <Link
-            href={vertical.routeBase}
-            className="text-[13.5px] font-semibold text-brand hover:text-brand-dark inline-flex items-center gap-1"
-          >
-            ดูทุกหมวด
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
-          {popularCards.map((entity, idx) => {
-            const sample =
-              activeListings.find((l) => l.entitySlug === entity.slug) ??
-              activeListings[idx % Math.max(1, activeListings.length)];
-            return (
-              <Link
-                key={entity.slug}
-                href={`${vertical.routeBase}/${entity.slug}`}
-                className={`group rounded-2xl p-3.5 flex flex-col items-center text-center transition hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(23,23,21,0.06)] ${
-                  CATEGORY_TINTS[idx % CATEGORY_TINTS.length]
-                }`}
-              >
-                <div className="w-20 h-20 overflow-hidden rounded-xl bg-white p-1 shadow-sm group-hover:scale-[1.03] transition flex items-center justify-center">
-                  {sample ? (
-                    <div className="w-full h-full overflow-hidden rounded-lg">
-                      <AmuletVisual media={sample.media[0]} aspectClass="aspect-square" compact hideText />
-                    </div>
-                  ) : (
-                    <Layers className="h-7 w-7 text-[#9A9A92]/70" />
-                  )}
-                </div>
-                <span className="mt-3 text-[14.5px] font-bold text-ink group-hover:text-cerulean transition">
-                  {entity.nameTh}
-                </span>
-                {entity.region ? (
-                  <span className="mt-0.5 text-[12px] text-[#666662]">
-                    {entity.region}
-                  </span>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Shopio-style 4-Column Trust Bar */}
+      {/* 4-Column Trust & Feature Bar */}
       <section className="card-float grid grid-cols-2 lg:grid-cols-4 gap-4 p-5 sm:px-7 sm:py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
@@ -277,15 +232,17 @@ export default async function HomePage() {
             <div className="text-[12px] text-[#666662]">แยกสถาบัน เนื้อ กรอบ ปี</div>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink">
-            <Sparkles className="h-5 w-5" />
+        <Link href="/match" className="group flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-brand-soft group-hover:text-brand transition">
+            <CalendarHeart className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-[14px] font-bold text-ink">AI สแกนรุ่นฟรี</div>
-            <div className="text-[12px] text-[#666662]">ช่วยดูชื่อรุ่นและจุดสังเกต</div>
+            <div className="text-[14px] font-bold text-ink group-hover:text-brand transition">
+              พระมงคลวันเกิด
+            </div>
+            <div className="text-[12px] text-[#666662]">เช็กตามราศีและนักษัตร</div>
           </div>
-        </div>
+        </Link>
       </section>
 
       {/* Featured Active Listings */}
@@ -314,7 +271,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* Latest Active Listings (or clean invite when DB is fresh!) */}
+      {/* Latest Active Listings */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[20px] font-bold text-ink">ลงประกาศล่าสุด</h2>
@@ -342,10 +299,10 @@ export default async function HomePage() {
         ) : (
           <div className="card-float px-6 py-14 text-center space-y-3">
             <p className="text-[17px] font-bold text-ink">
-              ยังไม่มีรายการพระเครื่องเปิดเช่าในตอนนี้
+              ยังไม่มีรายการพระเครื่องและวัตถุมงคลเปิดเช่าในตอนนี้
             </p>
             <p className="text-[14px] text-[#666662]">
-              เริ่มต้นลงประกาศพระองค์แรกของคุณฟรี พร้อมเครื่องมือแต่งรูปและสแกนช่วยร่างข้อมูล
+              เริ่มต้นลงประกาศองค์แรกของคุณฟรี รองรับทั้งพระเครื่อง พระพิฆเนศ องค์เทพ งานพุทธศิลป์ และเครื่องราง
             </p>
             <div className="pt-2">
               <Link
@@ -359,7 +316,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      {/* Knowledge Hub — Soft Floating Article Cards */}
+      {/* Knowledge Hub */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-[20px] font-bold text-ink">บทความและคู่มือ</h2>

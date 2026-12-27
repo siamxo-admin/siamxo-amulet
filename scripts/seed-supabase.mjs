@@ -29,7 +29,10 @@ const ENTITIES = [
   { slug: "phra-pong", name_th: "พระเนื้อผง / ดิน / ว่าน", name_en: "Powder & Clay Amulets", entity_type: "category", region: "ภาคกลาง", aliases: ["เนื้อผง", "เนื้อดิน", "เนื้อว่าน", "พระผง"], is_popular: false, listing_count: 245 },
   { slug: "roop-lor", name_th: "รูปหล่อ / ลอยองค์", name_en: "Cast Statuettes", entity_type: "category", region: "ภาคกลาง", aliases: ["รูปหล่อ", "ลอยองค์", "หล่อโบราณ", "หล่อฉีด"], is_popular: false, listing_count: 164 },
   { slug: "phra-bucha", name_th: "พระบูชา", name_en: "Altar Statues", entity_type: "category", region: "ภาคกลาง", aliases: ["พระบูชา", "หน้าตัก", "พระประธาน"], is_popular: false, listing_count: 89 },
-  { slug: "kruang-rang", name_th: "เครื่องราง", name_en: "Talismans", entity_type: "category", region: "ภาคกลาง", aliases: ["ตะกรุด", "เบี้ยแก้", "มีดหมอ", "เสือ", "ลูกอม", "ท้าวเวสสุวรรณ"], is_popular: false, listing_count: 193 },
+  { slug: "kruang-rang", name_th: "เครื่องราง / ของขลัง", name_en: "Talismans", entity_type: "category", region: "ทุกภาค", aliases: ["ตะกรุด", "เบี้ยแก้", "มีดหมอ", "เสือ", "สิงห์", "ลูกอม", "หินมงคล"], is_popular: false, listing_count: 0 },
+  { slug: "ong-thep", name_th: "องค์เทพ / เทวรูป", name_en: "Sacred Deities", entity_type: "category", region: "ทุกภาค", aliases: ["พระพิฆเนศ", "พิฆเนศ", "ท้าวเวสสุวรรณ", "เวสสุวรรณ", "พญาครุฑ", "ครุฑ", "พญานาค", "พระพรหม", "พระแม่ลักษมี", "กวนอู", "ไฉ่ซิงเอี๊ย", "เทวรูป"], is_popular: true, listing_count: 0 },
+  { slug: "phutthasin", name_th: "งานพุทธศิลป์", name_en: "Buddhist Art", entity_type: "category", region: "ทุกภาค", aliases: ["พุทธศิลป์", "art amulet", "เหรียญอาร์ต", "งานหล่อพุทธศิลป์", "ลิมิเต็ด"], is_popular: false, listing_count: 0 },
+  { slug: "accessories", name_th: "อุปกรณ์พระเครื่อง", name_en: "Amulet Accessories", entity_type: "category", region: "ทุกภาค", aliases: ["กรอบพระ", "ตลับทอง", "ตลับเงิน", "สร้อยพระ", "กล้องส่องพระ", "กล่องเก็บพระ", "ถาดกำมะหยี่"], is_popular: false, listing_count: 0 },
 ];
 
 async function main() {
