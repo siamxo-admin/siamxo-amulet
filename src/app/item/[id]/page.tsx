@@ -188,18 +188,18 @@ export default async function ListingDetailPage({
           <ListingGallery media={listing.media} />
 
           {/* Description */}
-          <div className="rounded-3xl border border-[#E9E4DA] bg-white p-6 space-y-4">
-            <h2 className="text-base font-bold text-[#1A1A1A]">รายละเอียดเพิ่มเติม</h2>
-            <p className="text-sm text-[#44403C] leading-relaxed whitespace-pre-line">
+          <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#141413]">รายละเอียดเพิ่มเติม</h2>
+            <p className="text-[16px] text-[#2E2E2B] leading-relaxed whitespace-pre-line">
               {listing.description}
             </p>
 
             {/* Structured attributes table */}
-            <div className="border-t border-[#F1EDE4] pt-4">
-              <h3 className="text-xs font-bold text-[#78716C] uppercase tracking-wide mb-3">
+            <div className="border-t border-[#EFEFEA] pt-4">
+              <h3 className="text-[14px] font-bold text-[#555550] mb-3">
                 ข้อมูลสเปกพระเครื่อง
               </h3>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-[15.5px]">
                 {entity ? (
                   <div className="flex justify-between border-b border-[#F6F2EA] pb-2">
                     <dt className="text-[#78716C]">{vertical.entityLabel}</dt>

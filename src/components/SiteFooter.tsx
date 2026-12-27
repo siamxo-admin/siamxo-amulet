@@ -17,17 +17,17 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
             <Link href="/" className="inline-flex items-center" aria-label="SiamXO หน้าแรก">
               <BrandLogo size="sm" />
             </Link>
-            <p className="text-[13px] text-[#666662] leading-relaxed max-w-xs">
+            <p className="text-[14.5px] text-[#4B4B47] leading-relaxed max-w-xs">
               {vertical.brandTagline} ลงประกาศฟรี ไม่มีโฆษณาแบนเนอร์รบกวนสายตา
             </p>
-            <p className="text-[11.5px] text-[#888882]">
-              ข้อมูลจาก AI ใช้เพื่อเทียบเคียงรุ่นและราคาเบื้องต้น ไม่ใช่การรับรองพระแท้–เก๊
+            <p className="text-[13px] text-[#666662] leading-relaxed">
+              ข้อมูลจาก AI ใช้เพื่อเทียบเคียงรุ่นเบื้องต้น ไม่ใช่การรับรองพระแท้–เก๊
             </p>
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-[#141413] mb-3">หมวดยอดนิยม</h3>
-            <ul className="space-y-2 text-[13px] text-[#666662]">
+            <h3 className="text-[15px] font-bold text-[#141413] mb-3">หมวดยอดนิยม</h3>
+            <ul className="space-y-2.5 text-[14.5px] text-[#4B4B47]">
               {popular.map((entity) => (
                 <li key={entity.slug}>
                   <Link href={`${vertical.routeBase}/${entity.slug}`} className="hover:text-[#141413] transition">
@@ -39,8 +39,8 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-[#141413] mb-3">บริการ</h3>
-            <ul className="space-y-2 text-[13px] text-[#666662]">
+            <h3 className="text-[15px] font-bold text-[#141413] mb-3">บริการ</h3>
+            <ul className="space-y-2.5 text-[14.5px] text-[#4B4B47]">
               <li>
                 <Link href="/scan" className="hover:text-[#141413] transition">
                   สแกนรูปเช็กรุ่นเบื้องต้น (ฟรี)
@@ -75,18 +75,18 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
           </div>
 
           <div>
-            <h3 className="text-[13px] font-semibold text-[#141413] mb-3">ติดต่อ & เครือ SiamXO</h3>
-            <ul className="space-y-2 text-[13px] text-[#666662]">
+            <h3 className="text-[15px] font-bold text-[#141413] mb-3">ติดต่อ & เครือ SiamXO</h3>
+            <ul className="space-y-2.5 text-[14.5px] text-[#4B4B47]">
               <li>LINE OA: @siamxo</li>
               <li>hello@siamxo.com</li>
-              <li className="pt-2 text-[12px] text-[#888882]">
+              <li className="pt-2 text-[13.5px] text-[#666662]">
                 สายของสะสมถัดไป: นาฬิกา · การ์ด · Art Toys
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E5E5E0] pt-5 text-[12px] text-[#888882]">
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E5E5E0] pt-5 text-[13.5px] text-[#666662]">
           <span>© 2026 SiamXO (siamxo.com)</span>
           <span>ตลาดพระเครื่องและของสะสม · ไม่มีโฆษณารกตา</span>
         </div>

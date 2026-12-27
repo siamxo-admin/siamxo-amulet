@@ -69,11 +69,10 @@ export default function AiScanPage() {
     }
   }
 
-  // Section 2: Match real comparable active listings (if any exist in our catalog)
   const comparableListings = result
     ? MOCK_LISTINGS.filter(
         (l) => l.status === "active" && l.entitySlug === result.categoryEntitySlug
-      ).slice(0, 4)
+      ).slice(0, 3)
     : [];
 
   async function handleSaveAlert(e: React.FormEvent) {
@@ -95,259 +94,309 @@ export default function AiScanPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-6">
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-5">
       {/* Header */}
       <div className="border-b border-[#E5E5E0] pb-4 space-y-1">
-        <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-[#141413]">
+        <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-[#141413]">
           สแกนรูปพระเครื่องด้วย AI (ฟรี)
         </h1>
-        <p className="text-sm text-[#666662]">
-          สรุปข้อมูลรุ่นที่คาดว่าใกล้เคียง (วัด · ปี · เนื้อ · จุดสังเกตเบื้องต้น) และดึงรายการที่เปิดเช่าอยู่จริงในระบบมาให้เทียบดูทันที
+        <p className="text-[15.5px] sm:text-base text-[#4B4B47]">
+          อัปโหลดรูปเพื่อดูข้อมูลรุ่น วัด ปี เนื้อ และจุดสังเกตเบื้องต้น เทียบข้างรูปพระได้ทันที
         </p>
       </div>
 
-      {/* Upload & scan form */}
-      <form
-        onSubmit={handleScan}
-        className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-4"
-      >
-        <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-6 py-9 text-center transition hover:border-[#141413] cursor-pointer">
-          {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt="ตัวอย่างรูปพระที่อัปโหลด"
-              className="max-h-60 rounded-lg object-contain mb-3"
-            />
-          ) : (
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#F0F0EC] text-[#141413] mb-2.5">
-              <Camera className="h-6 w-6" />
-            </div>
-          )}
-          <span className="text-sm font-semibold text-[#141413]">
-            {file ? file.name : "คลิกเลือกรูปพระ หรือถ่ายจากมือถือ"}
-          </span>
-          <span className="mt-1 text-xs text-[#666662]">
-            รองรับ JPG, PNG, WebP (สูงสุด 6 MB) · AI ไม่รีทัชเนื้อพระของคุณ
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
-          />
-        </label>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-medium text-[#444440]">
-            คำใบ้เพิ่มเติม (ไม่บังคับ — ช่วยให้ AI ระบุรุ่นได้แม่นขึ้น)
-          </label>
-          <input
-            type="text"
-            value={hint}
-            onChange={(e) => setHint(e.target.value)}
-            placeholder="เช่น เหรียญ ลพ.คูณ ปี 36 เนื้อทองแดง วัดบ้านไร่"
-            className="h-10 w-full rounded-lg border border-[#DCDCD6] bg-[#F7F7F5] px-3.5 text-sm text-[#141413] focus:border-[#141413] focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[#888882]">ลองตัวอย่าง:</span>
-          {[
-            "พระสมเด็จ วัดระฆัง 2515",
-            "หลวงปู่ทวด หลังเตารีด 2505",
-            "ลพ.คูณ เจริญพรล่าง ปี 36 ทองแดง",
-          ].map((sample) => (
-            <button
-              key={sample}
-              type="button"
-              onClick={() => setHint(sample)}
-              className="rounded-md border border-[#E5E5E0] bg-white px-2.5 py-1 text-[#444440] hover:border-[#141413] transition cursor-pointer"
-            >
-              {sample}
-            </button>
-          ))}
-        </div>
-
-        {error ? (
-          <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-medium text-red-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {error}
-          </div>
-        ) : null}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#D4472C] px-4 text-sm font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-60"
+      {/* 2-Column Side-by-Side Workspace (Desktop) */}
+      <div className="grid gap-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
+        {/* LEFT COLUMN: Sticky Upload Form + Photo */}
+        <form
+          onSubmit={handleScan}
+          className="lg:sticky lg:top-28 rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4"
         >
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              กำลังวิเคราะห์ข้อมูลพระ...
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-4 w-4" />
-              วิเคราะห์ข้อมูลพระเครื่อง
-            </>
-          )}
-        </button>
-
-        <div className="flex items-start gap-2 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3 text-xs text-[#666662]">
-          <ShieldAlert className="h-4 w-4 text-[#D4472C] shrink-0 mt-0.5" />
-          <p>{amuletVerticalConfig.aiScanDisclaimer}</p>
-        </div>
-      </form>
-
-      {/* Two-Section Result */}
-      {result ? (
-        <div className="space-y-6">
-          {/* SECTION 1: Identification Summary (What amulet is this?) */}
-          <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F0F0EC] pb-3">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#D4472C]">
-                  ส่วนที่ 1 · สรุปข้อมูลเบื้องต้น
-                </p>
-                <h2 className="mt-0.5 text-xl font-semibold text-[#141413]">
-                  {result.suggestedTitle}
-                </h2>
-              </div>
-              <span className="rounded-md bg-[#F7F7F5] border border-[#E5E5E0] px-2.5 py-1 text-[11px] font-medium text-[#555550]">
-                {result.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต MVP"}
-              </span>
-            </div>
-
-            {/* Structured Identification Facts */}
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div className="rounded-lg border border-[#F0F0EC] bg-[#FAFAFA] px-3.5 py-2.5">
-                <dt className="text-[11px] text-[#888882]">หมวด / เกจิที่ใกล้เคียง</dt>
-                <dd className="mt-0.5 font-semibold text-[#141413]">
-                  <Link href={`/amulet/${result.categoryEntitySlug}`} className="hover:text-[#D4472C] hover:underline">
-                    {result.categoryNameTh}
-                  </Link>
-                </dd>
-              </div>
-              <div className="rounded-lg border border-[#F0F0EC] bg-[#FAFAFA] px-3.5 py-2.5">
-                <dt className="text-[11px] text-[#888882]">วัด / สำนัก</dt>
-                <dd className="mt-0.5 font-semibold text-[#141413]">
-                  {String(result.extractedAttributes.temple || "ตรวจสอบจากองค์จริง")}
-                </dd>
-              </div>
-              <div className="rounded-lg border border-[#F0F0EC] bg-[#FAFAFA] px-3.5 py-2.5">
-                <dt className="text-[11px] text-[#888882]">ปี พ.ศ. (คาดการณ์)</dt>
-                <dd className="mt-0.5 font-semibold text-[#141413]">
-                  {result.extractedAttributes.yearBe
-                    ? String(result.extractedAttributes.yearBe)
-                    : "ไม่ระบุ"}
-                </dd>
-              </div>
-              <div className="rounded-lg border border-[#F0F0EC] bg-[#FAFAFA] px-3.5 py-2.5">
-                <dt className="text-[11px] text-[#888882]">เนื้อพระ</dt>
-                <dd className="mt-0.5 font-semibold text-[#141413]">
-                  {String(result.extractedAttributes.material || "ตรวจสอบจากองค์จริง")}
-                </dd>
-              </div>
-            </dl>
-
-            {/* Key Observations */}
-            {result.keyObservations.length > 0 ? (
-              <div className="space-y-2">
-                <h3 className="text-sm font-semibold text-[#141413]">จุดสังเกตเบื้องต้น</h3>
-                <ul className="space-y-1.5 text-sm text-[#444440]">
-                  {result.keyObservations.map((obs, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#D4472C] shrink-0" />
-                      <span>{obs}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <p className="text-xs text-[#888882]">{result.confidenceNote}</p>
-
-            {/* Hand-off CTA to sell wizard (pre-filled, seller sets their own price!) */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F0F0EC] pt-4">
-              <p className="text-xs text-[#666662]">
-                ต้องการแบ่งปันหรือเปิดเช่าองค์นี้? คุณเป็นผู้กำหนดราคาเองได้ทั้งหมด
-              </p>
-              <Link
-                href={`/sell?title=${encodeURIComponent(result.suggestedTitle)}&entity=${encodeURIComponent(result.categoryEntitySlug)}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#141413] px-4 text-[13px] font-semibold text-white hover:bg-[#2C2C2A] transition"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                {comparableListings.length > 0
-                  ? "ลงขายองค์นี้ฟรี (ข้อมูลกรอกให้แล้ว)"
-                  : "เป็นคนแรกที่ลงขายรุ่นนี้ (ฟรี)"}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </section>
-
-          {/* SECTION 2: Matching Comparable Listings (ONLY real listings in our catalog!) */}
-          <section className="space-y-4">
-            <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E5E0] pb-2.5">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#666662]">
-                  ส่วนที่ 2 · สินค้าใกล้เคียงบน SiamXO
-                </p>
-                <h2 className="mt-0.5 text-lg font-semibold text-[#141413]">
-                  {comparableListings.length > 0
-                    ? `พบ ${result.categoryNameTh}ที่เปิดเช่าอยู่จริง ${comparableListings.length} รายการ`
-                    : `ยังไม่มีรายการ${result.categoryNameTh}เปิดเช่าในตอนนี้`}
-                </h2>
-              </div>
-              {comparableListings.length > 0 ? (
-                <Link
-                  href={`/amulet/${result.categoryEntitySlug}`}
-                  className="text-[13px] font-medium text-[#666662] hover:text-[#141413]"
-                >
-                  ดูทั้งหมด →
-                </Link>
-              ) : null}
-            </div>
-
-            {comparableListings.length > 0 ? (
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
-                {comparableListings.map((item) => (
-                  <ListingCard key={item.id} listing={item} seller={getSellerById(item.sellerId)} />
-                ))}
-              </div>
+          <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-6 text-center transition hover:border-[#141413] cursor-pointer">
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt="ตัวอย่างรูปพระที่อัปโหลด"
+                className="max-h-72 w-full rounded-lg object-contain mb-3"
+              />
             ) : (
-              <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4">
-                <p className="text-sm text-[#666662]">
-                  ระบบจะไม่เดาราคาเองเมื่อยังไม่มีรายการจริงเทียบได้ — คุณสามารถฝากช่องทางไว้เพื่อรับแจ้งเตือนเมื่อมีผู้ขายลงรุ่นนี้เข้ามาใหม่ครับ
-                </p>
-                {alertSaved ? (
-                  <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-xs font-medium text-emerald-800">
-                    <CheckCircle2 className="h-4 w-4" />
-                    บันทึกคำขอแจ้งเตือนเรียบร้อย (MVP Preview)
-                  </div>
-                ) : (
-                  <form onSubmit={handleSaveAlert} className="flex flex-col sm:flex-row gap-2 max-w-md">
-                    <input
-                      type="text"
-                      required
-                      value={alertContact}
-                      onChange={(e) => setAlertContact(e.target.value)}
-                      placeholder="LINE ID หรืออีเมลสำหรับรับแจ้งเตือน"
-                      className="h-9 flex-1 rounded-lg border border-[#DCDCD6] px-3 text-sm focus:border-[#141413] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D4472C] px-4 text-xs font-semibold text-white hover:bg-[#B63920] cursor-pointer shrink-0"
-                    >
-                      <Bell className="h-3.5 w-3.5" />
-                      แจ้งเตือนเมื่อมีของเข้า
-                    </button>
-                  </form>
-                )}
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#F0F0EC] text-[#141413] mb-3">
+                <Camera className="h-7 w-7" />
               </div>
             )}
-          </section>
+            <span className="text-[15.5px] font-semibold text-[#141413]">
+              {file ? file.name : "คลิกเลือกรูปพระ หรือถ่ายจากมือถือ"}
+            </span>
+            <span className="mt-1 text-[13.5px] text-[#555550]">
+              รองรับ JPG, PNG, WebP (สูงสุด 6 MB)
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
+            />
+          </label>
+
+          <div>
+            <label className="mb-1.5 block text-[14.5px] font-semibold text-[#2E2E2B]">
+              คำใบ้เพิ่มเติม (ช่วยให้แม่นยำขึ้น)
+            </label>
+            <input
+              type="text"
+              value={hint}
+              onChange={(e) => setHint(e.target.value)}
+              placeholder="เช่น หลวงปู่อิ่ม, ลพ.คูณ ปี 36 ทองแดง"
+              className="h-11 w-full rounded-lg border border-[#DCDCD6] bg-[#F7F7F5] px-3.5 text-[15.5px] text-[#141413] placeholder:text-[#787872] focus:border-[#141413] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-[13.5px]">
+            <span className="text-[#555550]">ตัวอย่าง:</span>
+            {[
+              "พระสมเด็จ วัดระฆัง 2515",
+              "หลวงปู่ทวด หลังเตารีด 2505",
+              "ลพ.คูณ เจริญพรล่าง ปี 36",
+            ].map((sample) => (
+              <button
+                key={sample}
+                type="button"
+                onClick={() => setHint(sample)}
+                className="rounded-md border border-[#E0E0DA] bg-white px-2.5 py-1 text-[#2E2E2B] hover:border-[#141413] transition cursor-pointer"
+              >
+                {sample}
+              </button>
+            ))}
+          </div>
+
+          {error ? (
+            <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[14px] font-medium text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
+            </div>
+          ) : null}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#D4472C] px-4 text-[16px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-60"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" />
+                กำลังวิเคราะห์ข้อมูลพระ...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-5 w-5" />
+                วิเคราะห์ข้อมูลพระเครื่อง
+              </>
+            )}
+          </button>
+
+          <div className="flex items-start gap-2.5 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3.5 text-[13.5px] leading-relaxed text-[#4B4B47]">
+            <ShieldAlert className="h-4 w-4 text-[#D4472C] shrink-0 mt-0.5" />
+            <p>{amuletVerticalConfig.aiScanDisclaimer}</p>
+          </div>
+        </form>
+
+        {/* RIGHT COLUMN: Live AI Results (Visible Right Beside Photo!) */}
+        <div className="min-w-0 space-y-6">
+          {!result && !loading ? (
+            <div className="rounded-xl border border-[#E5E5E0] bg-[#FAFAFA] p-6 sm:p-8 space-y-4">
+              <h2 className="text-xl font-semibold text-[#141413]">
+                สิ่งที่จะแสดงหลังจากกดวิเคราะห์
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2 text-[15px] text-[#3B3B37]">
+                <div className="rounded-lg border border-[#E5E5E0] bg-white p-4">
+                  <div className="font-semibold text-[#141413]">ส่วนที่ 1 · สรุปข้อมูลพระ</div>
+                  <p className="mt-1 text-[14px] text-[#555550] leading-relaxed">
+                    ชื่อรุ่นที่คาดว่าใกล้เคียง วัด/สำนัก ปี พ.ศ. เนื้อพระ และจุดสังเกตเบื้องต้น 3–4 ข้อ
+                  </p>
+                </div>
+                <div className="rounded-lg border border-[#E5E5E0] bg-white p-4">
+                  <div className="font-semibold text-[#141413]">ส่วนที่ 2 · สินค้าใกล้เคียง</div>
+                  <p className="mt-1 text-[14px] text-[#555550] leading-relaxed">
+                    ดึงรายการพระที่เปิดเช่าอยู่จริงบน SiamXO มาให้เทียบดู (ไม่ปั้นราคากลางเอง)
+                  </p>
+                </div>
+              </div>
+              <p className="text-[14px] text-[#555550]">
+                แนะนำถ่ายรูปหน้า–หลังคมชัด พื้นหลังเรียบ ไม่มีแสงสะท้อนบังอักขระ จะช่วยให้ AI อ่านรายละเอียดได้แม่นที่สุดครับ
+              </p>
+            </div>
+          ) : null}
+
+          {loading ? (
+            <div className="rounded-xl border border-[#E5E5E0] bg-white p-10 text-center space-y-3">
+              <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#D4472C]" />
+              <p className="text-[17px] font-semibold text-[#141413]">
+                กำลังอ่านภาพและอักขระบนองค์พระ...
+              </p>
+              <p className="text-[14.5px] text-[#555550]">ใช้เวลาประมาณ 3–6 วินาที</p>
+            </div>
+          ) : null}
+
+          {result ? (
+            <>
+              {/* SECTION 1: Identification Summary */}
+              <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-7 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
+                  <div>
+                    <p className="text-[13px] font-semibold text-[#D4472C]">
+                      ส่วนที่ 1 · สรุปข้อมูลเบื้องต้น
+                    </p>
+                    <h2 className="mt-1 text-2xl sm:text-[26px] font-bold text-[#141413] leading-snug">
+                      {result.suggestedTitle}
+                    </h2>
+                  </div>
+                  <span className="rounded-md bg-[#F7F7F5] border border-[#E5E5E0] px-3 py-1 text-[13px] font-medium text-[#444440]">
+                    {result.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต MVP"}
+                  </span>
+                </div>
+
+                {/* Big, Clear Fact Grid */}
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
+                    <dt className="text-[13px] text-[#555550]">หมวด / เกจิที่ใกล้เคียง</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold text-[#141413]">
+                      <Link
+                        href={`/amulet/${result.categoryEntitySlug}`}
+                        className="hover:text-[#D4472C] hover:underline"
+                      >
+                        {result.categoryNameTh}
+                      </Link>
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
+                    <dt className="text-[13px] text-[#555550]">วัด / สำนัก</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold text-[#141413]">
+                      {String(result.extractedAttributes.temple || "ตรวจสอบจากองค์จริง")}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
+                    <dt className="text-[13px] text-[#555550]">ปี พ.ศ. (คาดการณ์)</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold tabular-nums text-[#141413]">
+                      {result.extractedAttributes.yearBe
+                        ? String(result.extractedAttributes.yearBe)
+                        : "ไม่ระบุ"}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
+                    <dt className="text-[13px] text-[#555550]">เนื้อพระ</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold text-[#141413]">
+                      {String(result.extractedAttributes.material || "ตรวจสอบจากองค์จริง")}
+                    </dd>
+                  </div>
+                </dl>
+
+                {/* Key Observations — Easy to read for all ages! */}
+                {result.keyObservations.length > 0 ? (
+                  <div className="space-y-2.5">
+                    <h3 className="text-[17px] font-bold text-[#141413]">
+                      จุดสังเกตเบื้องต้น
+                    </h3>
+                    <ul className="space-y-2.5 text-[16px] leading-relaxed text-[#2E2E2B]">
+                      {result.keyObservations.map((obs, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span className="mt-2.5 h-2 w-2 rounded-full bg-[#D4472C] shrink-0" />
+                          <span>{obs}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                <p className="text-[14px] text-[#555550] leading-relaxed">
+                  {result.confidenceNote}
+                </p>
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#EFEFEA] pt-4">
+                  <p className="text-[14.5px] text-[#4B4B47]">
+                    ต้องการเปิดเช่าองค์นี้? คุณกำหนดราคาเองได้ทั้งหมด
+                  </p>
+                  <Link
+                    href={`/sell?title=${encodeURIComponent(result.suggestedTitle)}&entity=${encodeURIComponent(result.categoryEntitySlug)}`}
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#141413] px-5 text-[15px] font-semibold text-white hover:bg-[#2C2C2A] transition shrink-0"
+                  >
+                    <Upload className="h-4 w-4" />
+                    {comparableListings.length > 0
+                      ? "ลงขายองค์นี้ฟรี (กรอกให้แล้ว)"
+                      : "เป็นคนแรกที่ลงขายรุ่นนี้ (ฟรี)"}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </section>
+
+              {/* SECTION 2: Matching Comparable Listings */}
+              <section className="space-y-4">
+                <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E5E0] pb-2.5">
+                  <div>
+                    <p className="text-[13px] font-semibold text-[#555550]">
+                      ส่วนที่ 2 · สินค้าใกล้เคียงบน SiamXO
+                    </p>
+                    <h2 className="mt-0.5 text-xl font-bold text-[#141413]">
+                      {comparableListings.length > 0
+                        ? `พบ ${result.categoryNameTh}ที่เปิดเช่าอยู่จริง ${comparableListings.length} รายการ`
+                        : `ยังไม่มีรายการ${result.categoryNameTh}เปิดเช่าในตอนนี้`}
+                    </h2>
+                  </div>
+                  {comparableListings.length > 0 ? (
+                    <Link
+                      href={`/amulet/${result.categoryEntitySlug}`}
+                      className="text-[14.5px] font-medium text-[#4B4B47] hover:text-[#141413] shrink-0"
+                    >
+                      ดูทั้งหมด →
+                    </Link>
+                  ) : null}
+                </div>
+
+                {comparableListings.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
+                    {comparableListings.map((item) => (
+                      <ListingCard
+                        key={item.id}
+                        listing={item}
+                        seller={getSellerById(item.sellerId)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4">
+                    <p className="text-[15.5px] text-[#4B4B47] leading-relaxed">
+                      ยังไม่มีรายการรุ่นนี้เปิดเช่าจริงบนเว็บ — ฝากช่องทางไว้เพื่อให้เราแจ้งเตือนเมื่อมีผู้ขายลงรุ่นนี้เข้ามาใหม่ได้เลยครับ
+                    </p>
+                    {alertSaved ? (
+                      <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-[14.5px] font-medium text-emerald-800">
+                        <CheckCircle2 className="h-4 w-4" />
+                        บันทึกคำขอแจ้งเตือนเรียบร้อยแล้ว
+                      </div>
+                    ) : (
+                      <form onSubmit={handleSaveAlert} className="flex flex-col sm:flex-row gap-2.5 max-w-lg">
+                        <input
+                          type="text"
+                          required
+                          value={alertContact}
+                          onChange={(e) => setAlertContact(e.target.value)}
+                          placeholder="LINE ID หรืออีเมลสำหรับรับแจ้งเตือน"
+                          className="h-11 flex-1 rounded-lg border border-[#DCDCD6] px-3.5 text-[15px] focus:border-[#141413] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-[#D4472C] px-5 text-[15px] font-semibold text-white hover:bg-[#B63920] cursor-pointer shrink-0"
+                        >
+                          <Bell className="h-4 w-4" />
+                          แจ้งเตือนเมื่อมีของเข้า
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                )}
+              </section>
+            </>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

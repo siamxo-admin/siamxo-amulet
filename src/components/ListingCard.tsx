@@ -49,23 +49,23 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
         </div>
       </div>
 
-      {/* Tight, crisp, zero-clutter typographic metadata */}
-      <div className="flex flex-1 flex-col pt-2.5">
-        <h3 className="line-clamp-2 text-[13.5px] font-medium text-[#141413] leading-[1.4] group-hover:text-[#D4472C] transition min-h-[2.8em]">
+      {/* Clear, readable typographic metadata for all ages */}
+      <div className="flex flex-1 flex-col pt-3">
+        <h3 className="line-clamp-2 text-[15.5px] font-semibold text-[#141413] leading-[1.42] group-hover:text-[#D4472C] transition min-h-[2.85em]">
           {listing.title}
         </h3>
 
         {metaLine ? (
-          <p className="mt-1 truncate text-[12px] text-[#666662]">{metaLine}</p>
+          <p className="mt-1 truncate text-[13.5px] text-[#4B4B47]">{metaLine}</p>
         ) : null}
 
-        <div className="mt-1.5 flex items-baseline justify-between gap-2">
-          <span className="text-[11px] text-[#888882] shrink-0">
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <span className="text-[12.5px] text-[#666662] shrink-0">
             {formatRelativeThai(listing.lastBumpedAt)}
           </span>
           <span
-            className={`text-[15.5px] font-semibold tabular-nums tracking-tight text-right ${
-              isSold ? "text-[#888882] line-through" : "text-[#141413]"
+            className={`text-[17.5px] font-bold tabular-nums tracking-tight text-right ${
+              isSold ? "text-[#787872] line-through" : "text-[#141413]"
             }`}
           >
             {listing.priceType === "call"
@@ -76,13 +76,13 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
           </span>
         </div>
 
-        <div className="mt-1 flex items-center gap-1 text-[11.5px] text-[#666662] truncate">
+        <div className="mt-1.5 flex items-center gap-1 text-[13px] text-[#4B4B47] truncate">
           {seller.kycVerified ? (
-            <BadgeCheck className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+            <BadgeCheck className="h-4 w-4 text-sky-600 shrink-0" />
           ) : null}
           <span className="truncate">{seller.displayName}</span>
-          <span className="text-[#B8B8B2]">·</span>
-          <span className="shrink-0 text-[#888882]">{listing.province}</span>
+          <span className="text-[#A8A8A0]">·</span>
+          <span className="shrink-0 text-[#666662]">{listing.province}</span>
         </div>
       </div>
     </Link>
