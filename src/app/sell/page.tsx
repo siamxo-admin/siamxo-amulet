@@ -162,16 +162,57 @@ function SellWizardInner() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [generatingCard, setGeneratingCard] = useState(false);
 
-  // Load saved seller contact info on mount
+  // Load saved seller contact & default guarantee (localStorage first, then live logged-in profile)
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(CONTACT_STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as { phone?: string; lineId?: string; province?: string };
+        const saved = JSON.parse(raw) as {
+          phone?: string;
+          lineId?: string;
+          province?: string;
+          defaultGuarantee?: string;
+        };
         if (saved.phone) setPhone(saved.phone);
         if (saved.lineId) setLineId(saved.lineId);
         if (saved.province) setProvince(saved.province);
+        if (saved.defaultGuarantee) {
+          const presets = ["รับประกันแท้ตลอดชีพ", "รับประกันแท้ 30 วัน", "พิจารณาตามรูป"];
+          if (presets.includes(saved.defaultGuarantee)) {
+            setGuarantee(saved.defaultGuarantee);
+          } else {
+            setGuarantee("อื่นๆ");
+            setGuaranteeOther(saved.defaultGuarantee);
+          }
+        }
       }
+    } catch {
+      // ignore
+    }
+
+    // Override with live logged-in profile from Supabase when available
+    fetch("/api/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const p = data?.profile;
+        if (!p) return;
+        if (p.phonePublic) setPhone(p.phonePublic);
+        if (p.lineIdPublic) setLineId(p.lineIdPublic);
+        if (p.province) setProvince(p.province);
+        if (p.defaultGuarantee) {
+          const presets = ["รับประกันแท้ตลอดชีพ", "รับประกันแท้ 30 วัน", "พิจารณาตามรูป"];
+          if (presets.includes(p.defaultGuarantee)) {
+            setGuarantee(p.defaultGuarantee);
+            setGuaranteeOther("");
+          } else {
+            setGuarantee("อื่นๆ");
+            setGuaranteeOther(p.defaultGuarantee);
+          }
+        }
+      })
+      .catch(() => {});
+
+    try {
       const lastCode = window.localStorage.getItem(LAST_STOCK_STORAGE_KEY);
       if (lastCode) {
         setSuggestedStockCode(incrementStockCode(lastCode));
@@ -261,27 +302,23 @@ function SellWizardInner() {
     if (incoming.length === 0) return;
     setPhotoError(null);
 
-    const added: SellPhoto[] = [];
+    // Create batch OUTSIDE setState updater so React Strict Mode double-invocation NEVER duplicates photos!
+    const batch: SellPhoto[] = incoming.slice(0, MAX_PHOTOS).map((file, i) => ({
+      id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
+      originalFile: file,
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+
     setPhotos((prev) => {
       const remaining = MAX_PHOTOS - prev.length;
       if (remaining <= 0) return prev;
-      for (let i = 0; i < Math.min(remaining, incoming.length); i++) {
-        const file = incoming[i];
-        const id = `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`;
-        const entry: SellPhoto = {
-          id,
-          originalFile: file,
-          file,
-          previewUrl: URL.createObjectURL(file),
-        };
-        added.push(entry);
-      }
-      return [...prev, ...added];
+      return [...prev, ...batch.slice(0, remaining)];
     });
 
     // Run dHash + WebP 2-version compression asynchronously per photo
     setTimeout(() => {
-      for (const item of added) {
+      for (const item of batch) {
         void enrichPhoto(item.id, item.file);
       }
     }, 0);
