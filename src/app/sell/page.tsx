@@ -31,6 +31,7 @@ import {
   type OptimizedImageVersions,
 } from "@/lib/image-optimize";
 import { AdSlot } from "@/components/AdSlot";
+import { ProvinceCombobox } from "@/components/ProvinceCombobox";
 import { SellPhotoEditorModal } from "@/components/SellPhotoEditorModal";
 import type { AiScanResult } from "@/types/collectible";
 
@@ -1431,17 +1432,7 @@ function SellWizardInner() {
               </div>
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">จังหวัด</label>
-                <select
-                  value={province}
-                  onChange={(e) => setProvince(e.target.value)}
-                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px]"
-                >
-                  {amuletVerticalConfig.provinces.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
+                <ProvinceCombobox value={province} onChange={setProvince} />
               </div>
             </div>
           </div>

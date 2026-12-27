@@ -1,4 +1,5 @@
 import type { VerticalConfig } from "@/types/collectible";
+import { THAILAND_PROVINCES } from "@/data/thailand-provinces";
 
 export const amuletVerticalConfig: VerticalConfig = {
   slug: "amulet",
@@ -123,34 +124,7 @@ export const amuletVerticalConfig: VerticalConfig = {
     "ภาคตะวันออก",
     "ภาคตะวันตก",
   ],
-  provinces: [
-    "กรุงเทพมหานคร",
-    "นนทบุรี",
-    "ปทุมธานี",
-    "สมุทรปราการ",
-    "นครปฐม",
-    "พระนครศรีอยุธยา",
-    "สุพรรณบุรี",
-    "ชลบุรี",
-    "ระยอง",
-    "นครราชสีมา",
-    "ขอนแก่น",
-    "อุบลราชธานี",
-    "เชียงใหม่",
-    "เชียงราย",
-    "ลำพูน",
-    "พิษณุโลก",
-    "นครสวรรค์",
-    "สงขลา",
-    "สุราษฎร์ธานี",
-    "นครศรีธรรมราช",
-    "ปัตตานี",
-    "ภูเก็ต",
-    "กาญจนบุรี",
-    "ราชบุรี",
-    "เพชรบุรี",
-    "ฉะเชิงเทรา",
-  ],
+  provinces: THAILAND_PROVINCES,
   entities: [
     {
       slug: "phra-somdej",

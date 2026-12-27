@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
-import { amuletVerticalConfig } from "@/config/verticals/amulet";
+import { ProvinceCombobox } from "@/components/ProvinceCombobox";
 import type { SellerProfilePayload } from "@/app/api/profile/route";
 
 const PRESET_GUARANTEES = [
@@ -188,17 +188,7 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
               <MapPin className="h-3.5 w-3.5 text-[#787872]" />
               จังหวัด
             </label>
-            <select
-              value={province}
-              onChange={(e) => setProvince(e.target.value)}
-              className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
-            >
-              {amuletVerticalConfig.provinces.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
+            <ProvinceCombobox value={province} onChange={setProvince} />
           </div>
         </div>
       </div>

@@ -16,6 +16,7 @@ import {
 import type { CatalogEntity, Listing, Seller, VerticalConfig } from "@/types/collectible";
 import { normalizeThaiQuery } from "@/lib/format";
 import { ListingCard } from "./ListingCard";
+import { ProvinceCombobox } from "./ProvinceCombobox";
 
 const PAGE_SIZE = 24;
 
@@ -422,21 +423,16 @@ export function MarketplaceBrowser({
 
         <div>
           <label className="mb-1 block text-[12.5px] font-semibold text-[#3B3B37]">จังหวัดผู้ขาย</label>
-          <select
+          <ProvinceCombobox
             value={province}
-            onChange={(e) => {
-              setProvince(e.target.value);
+            onChange={(val) => {
+              setProvince(val);
               resetToPage1();
             }}
-            className="w-full rounded-xl bg-[#F5F5F3] px-3 py-2 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
-          >
-            <option value="">ทุกจังหวัด</option>
-            {vertical.provinces.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+            provinces={vertical.provinces}
+            allowEmpty
+            emptyLabel="ทุกจังหวัด"
+          />
         </div>
       </div>
 
