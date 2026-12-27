@@ -398,52 +398,52 @@ export default function AiScanPage() {
           {result ? (
             <>
               {/* SECTION 1: Identification Summary */}
-              <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-7 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFEFEA] pb-4">
+              <section className="rounded-xl border border-cerulean-line border-t-[3px] border-t-cerulean bg-white p-5 sm:p-7 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-cerulean-line/70 pb-4">
                   <div>
-                    <p className="text-[13px] font-semibold text-[#D4472C]">
+                    <p className="text-[13px] font-semibold text-cerulean">
                       ส่วนที่ 1 · สรุปข้อมูลเบื้องต้น
                     </p>
-                    <h2 className="mt-1 text-2xl sm:text-[26px] font-bold text-[#141413] leading-snug">
+                    <h2 className="mt-1 text-2xl sm:text-[26px] font-bold text-ink leading-snug">
                       {result.suggestedTitle}
                     </h2>
                   </div>
-                  <span className="rounded-md bg-cerulean-soft border border-cerulean-line px-3 py-1 text-[13px] font-semibold text-cerulean">
+                  <span className="rounded-md bg-cerulean px-3 py-1 text-[13px] font-semibold text-white">
                     {result.mode === "live" ? "Gemini AI (Live)" : "โหมดสาธิต MVP"}
                   </span>
                 </div>
 
                 {/* Big, Clear Fact Grid */}
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
-                    <dt className="text-[13px] text-[#555550]">หมวด / เกจิที่ใกล้เคียง</dt>
-                    <dd className="mt-0.5 text-[17px] font-bold text-[#141413]">
+                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                    <dt className="text-[13px] font-medium text-cerulean-dark">หมวด / เกจิที่ใกล้เคียง</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold text-ink">
                       <Link
                         href={`/amulet/${result.categoryEntitySlug}`}
-                        className="hover:text-[#D4472C] hover:underline"
+                        className="hover:text-cerulean hover:underline"
                       >
                         {result.categoryNameTh}
                       </Link>
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
-                    <dt className="text-[13px] text-[#555550]">วัด / สำนัก</dt>
-                    <dd className="mt-0.5 text-[17px] font-bold text-[#141413]">
+                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                    <dt className="text-[13px] font-medium text-cerulean-dark">วัด / สำนัก</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold text-ink">
                       {String(result.extractedAttributes.temple || "ตรวจสอบจากองค์จริง")}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
-                    <dt className="text-[13px] text-[#555550]">ปี พ.ศ.</dt>
-                    <dd className="mt-0.5 text-[16px] font-bold tabular-nums text-[#141413]">
+                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                    <dt className="text-[13px] font-medium text-cerulean-dark">ปี พ.ศ.</dt>
+                    <dd className="mt-0.5 text-[16px] font-bold tabular-nums text-ink">
                       {result.yearLabel ||
                         (result.extractedAttributes.yearBe
                           ? String(result.extractedAttributes.yearBe)
                           : "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม")}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3">
-                    <dt className="text-[13px] text-[#555550]">เนื้อพระ</dt>
-                    <dd className="mt-0.5 text-[17px] font-bold text-[#141413]">
+                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/60 px-4 py-3">
+                    <dt className="text-[13px] font-medium text-cerulean-dark">เนื้อพระ</dt>
+                    <dd className="mt-0.5 text-[17px] font-bold text-ink">
                       {String(result.extractedAttributes.material || "ตรวจสอบจากองค์จริง")}
                     </dd>
                   </div>
@@ -459,15 +459,15 @@ export default function AiScanPage() {
 
                 {/* Visible Collector Codes / Serial Numbers (ไทย/อารบิก/โค้ดตอก) */}
                 {result.visibleCodes && result.visibleCodes.length > 0 ? (
-                  <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] px-4 py-3 space-y-2">
-                    <div className="text-[13.5px] font-semibold text-[#141413]">
+                  <div className="rounded-lg border border-cerulean-line bg-cerulean-soft/45 px-4 py-3 space-y-2">
+                    <div className="text-[13.5px] font-semibold text-cerulean-dark">
                       โค้ดและเลขรันที่มองเห็นในภาพ
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {result.visibleCodes.map((code, idx) => (
                         <span
                           key={idx}
-                          className="rounded-md border border-[#D4472C]/30 bg-white px-3 py-1 text-[15px] font-bold text-[#D4472C]"
+                          className="rounded-md border border-cerulean/35 bg-white px-3 py-1 text-[15px] font-bold text-cerulean"
                         >
                           {code}
                         </span>
@@ -479,13 +479,13 @@ export default function AiScanPage() {
                 {/* Key Observations — Easy to read for all ages! */}
                 {result.keyObservations.length > 0 ? (
                   <div className="space-y-2.5">
-                    <h3 className="text-[17px] font-bold text-[#141413]">
+                    <h3 className="text-[17px] font-bold text-ink">
                       จุดสังเกตเบื้องต้น
                     </h3>
                     <ul className="space-y-2.5 text-[16px] leading-relaxed text-[#2E2E2B]">
                       {result.keyObservations.map((obs, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
-                          <span className="mt-2.5 h-2 w-2 rounded-full bg-[#D4472C] shrink-0" />
+                          <span className="mt-2.5 h-2.5 w-2.5 rounded-full bg-sage shrink-0" />
                           <span>{obs}</span>
                         </li>
                       ))}
@@ -497,14 +497,14 @@ export default function AiScanPage() {
                   {result.confidenceNote}
                 </p>
 
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#EFEFEA] pt-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-cerulean-line/70 pt-4">
                   <p className="text-[14.5px] text-[#4B4B47]">
                     ต้องการเปิดเช่าองค์นี้? คุณกำหนดราคาเองได้ทั้งหมด
                   </p>
                   <button
                     type="button"
                     onClick={handleSendToSell}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#141413] px-5 text-[15px] font-semibold text-white hover:bg-[#2C2C2A] transition shrink-0 cursor-pointer"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-cerulean px-5 text-[15px] font-semibold text-white hover:bg-cerulean-dark transition shrink-0 cursor-pointer"
                   >
                     <Upload className="h-4 w-4" />
                     {comparableListings.length > 0
@@ -520,9 +520,9 @@ export default function AiScanPage() {
 
               {/* SECTION 2: Matching Comparable Listings */}
               <section className="space-y-4">
-                <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E5E0] pb-2.5">
+                <div className="flex items-baseline justify-between gap-2 border-b-2 border-sage-line pb-2.5">
                   <div>
-                    <p className="text-[13px] font-semibold text-[#555550]">
+                    <p className="text-[13px] font-semibold text-sage-dark">
                       ส่วนที่ 2 · สินค้าใกล้เคียงบน SiamXO
                     </p>
                     <h2 className="mt-0.5 text-xl font-bold text-[#141413]">

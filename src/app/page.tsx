@@ -18,25 +18,29 @@ export default function HomePage() {
       {/* Minimal editorial header strip — real listings start IMMEDIATELY above the fold! */}
       <section className="flex flex-col gap-3 border-b border-[#E5E5E0] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1.5">
-          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[#141413]">
+          <div className="inline-flex items-center gap-1.5 rounded-md border border-sage-line bg-sage-soft px-2.5 py-0.5 text-[12px] font-semibold text-sage-dark">
+            <span className="h-1.5 w-1.5 rounded-full bg-sage" />
+            ลงขายฟรี · ไม่มีโฆษณาแบนเนอร์รกตา
+          </div>
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-ink">
             ตลาดพระเครื่อง SiamXO
           </h1>
           <p className="text-[13.5px] sm:text-sm text-[#666662]">
-            ลงขายฟรี ไม่มีโฆษณาแบนเนอร์ · กรองละเอียดตามเนื้อพระ บัตรรับรอง และราคาปิดการขายจริง
+            กรองละเอียดตามเนื้อพระ บัตรรับรอง และราคาปิดการขายจริง
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/scan"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#DCDCD6] bg-white px-3.5 text-[13px] font-medium text-[#141413] hover:bg-[#F7F7F5] transition"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-cerulean/35 bg-cerulean-soft px-3.5 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
           >
-            <Camera className="h-3.5 w-3.5 text-[#D4472C]" />
+            <Camera className="h-3.5 w-3.5" />
             อัปโหลดรูปเช็กรุ่นฟรี
           </Link>
           <Link
             href={vertical.routeBase}
-            className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#141413] px-3.5 text-[13px] font-medium text-white hover:bg-[#2C2C2A] transition"
+            className="inline-flex h-9 items-center gap-1 rounded-lg bg-ink px-3.5 text-[13px] font-medium text-white hover:bg-[#2C2C2A] transition"
           >
             ดูทั้งหมด
           </Link>
@@ -62,7 +66,7 @@ export default function HomePage() {
           <h2 className="text-lg font-semibold text-[#141413]">พระเด่นแนะนำ</h2>
           <Link
             href={vertical.routeBase}
-            className="text-[13px] font-medium text-[#666662] hover:text-[#141413] inline-flex items-center gap-1"
+            className="text-[13px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
           >
             ดูทั้งหมด
             <ArrowRight className="h-3.5 w-3.5" />
@@ -86,7 +90,7 @@ export default function HomePage() {
           <h2 className="text-lg font-semibold text-[#141413]">ลงประกาศล่าสุด</h2>
           <Link
             href={vertical.routeBase}
-            className="text-[13px] font-medium text-[#666662] hover:text-[#141413] inline-flex items-center gap-1"
+            className="text-[13px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
           >
             กรองละเอียด
             <ArrowRight className="h-3.5 w-3.5" />
@@ -115,15 +119,15 @@ export default function HomePage() {
           </div>
           <Link
             href={vertical.routeBase}
-            className="shrink-0 text-[13px] font-medium text-[#666662] hover:text-[#141413]"
+            className="shrink-0 text-[13px] font-semibold text-cerulean hover:text-cerulean-dark"
           >
             ทั้งหมด →
           </Link>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-[#E5E5E0]">
+        <div className="overflow-x-auto rounded-lg border border-cerulean-line">
           <table className="w-full text-left text-[13.5px]">
-            <thead className="border-b border-[#E5E5E0] bg-[#FAFAFA] text-[12px] font-medium text-[#666662]">
+            <thead className="border-b border-cerulean-line bg-cerulean-soft/75 text-[12px] font-semibold text-cerulean-dark">
               <tr>
                 <th className="px-4 py-3">หมวด / พระเกจิ</th>
                 <th className="px-4 py-3">สายภาค</th>
@@ -133,11 +137,11 @@ export default function HomePage() {
             </thead>
             <tbody className="divide-y divide-[#F0F0EC] bg-white">
               {directoryEntities.map((entity) => (
-                <tr key={entity.slug} className="hover:bg-[#F7F7F5]/70 transition">
-                  <td className="px-4 py-3 font-medium text-[#141413]">
+                <tr key={entity.slug} className="hover:bg-cerulean-soft/35 transition">
+                  <td className="px-4 py-3 font-medium text-ink">
                     <Link
                       href={`${vertical.routeBase}/${entity.slug}`}
-                      className="hover:text-[#D4472C] hover:underline"
+                      className="hover:text-cerulean hover:underline"
                     >
                       {entity.nameTh}
                     </Link>
@@ -146,7 +150,7 @@ export default function HomePage() {
                   <td className="px-4 py-3 text-[#666662] hidden sm:table-cell truncate max-w-xs">
                     {entity.aliases.slice(0, 3).join(" · ")}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums font-medium text-[#141413]">
+                  <td className="px-4 py-3 text-right tabular-nums font-semibold text-sage-dark">
                     {entity.listingCount} องค์
                   </td>
                 </tr>
@@ -162,7 +166,7 @@ export default function HomePage() {
           <h2 className="text-lg font-semibold text-[#141413]">บทความและคู่มือ</h2>
           <Link
             href="/knowledge"
-            className="text-[13px] font-medium text-[#666662] hover:text-[#141413] inline-flex items-center gap-1"
+            className="text-[13px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
           >
             ทั้งหมด
             <ArrowRight className="h-3.5 w-3.5" />

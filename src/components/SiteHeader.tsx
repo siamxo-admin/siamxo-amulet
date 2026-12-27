@@ -33,7 +33,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E5E5E0]">
+    <header className="sticky top-0 z-40 w-full bg-white border-t-[3px] border-t-cerulean border-b border-[#E5E5E0]">
       {/* Primary Utility Bar */}
       <div className="mx-auto flex h-14 sm:h-15 max-w-[1320px] items-center justify-between gap-3 sm:gap-6 px-4 sm:px-6">
         {/* Brand */}
@@ -57,7 +57,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           <Link
             href="/scan"
             title="ค้นหาด้วยรูปภาพ"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#666662] hover:bg-[#EFEFEA] hover:text-[#141413] transition shrink-0"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-cerulean hover:bg-cerulean-soft transition shrink-0"
           >
             <Camera className="h-4 w-4" />
           </Link>
@@ -69,8 +69,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             href={vertical.routeBase}
             className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
               pathname === vertical.routeBase
-                ? "text-[#141413] bg-[#F7F7F5]"
-                : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
+                ? "text-cerulean bg-cerulean-soft font-semibold"
+                : "text-[#555550] hover:text-cerulean hover:bg-cerulean-soft/60"
             }`}
           >
             ตลาดพระ
@@ -79,8 +79,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             href="/scan"
             className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
               pathname === "/scan"
-                ? "text-[#141413] bg-[#F7F7F5]"
-                : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
+                ? "text-cerulean bg-cerulean-soft font-semibold"
+                : "text-[#555550] hover:text-cerulean hover:bg-cerulean-soft/60"
             }`}
           >
             สแกนรู้จักพระ
@@ -89,8 +89,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             href="/knowledge"
             className={`rounded-md px-3 py-1.5 text-[15px] font-medium transition ${
               pathname.startsWith("/knowledge")
-                ? "text-[#141413] bg-[#F7F7F5]"
-                : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
+                ? "text-cerulean bg-cerulean-soft font-semibold"
+                : "text-[#555550] hover:text-cerulean hover:bg-cerulean-soft/60"
             }`}
           >
             บทความ
@@ -146,8 +146,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             href={vertical.routeBase}
             className={`shrink-0 h-full inline-flex items-center border-b-2 transition ${
               pathname === vertical.routeBase
-                ? "border-[#141413] font-semibold text-[#141413]"
-                : "border-transparent text-[#666662] hover:text-[#141413]"
+                ? "border-cerulean font-semibold text-cerulean"
+                : "border-transparent text-[#666662] hover:text-cerulean"
             }`}
           >
             ทั้งหมด
@@ -161,8 +161,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                 href={href}
                 className={`shrink-0 h-full inline-flex items-center border-b-2 transition whitespace-nowrap ${
                   active
-                    ? "border-[#141413] font-semibold text-[#141413]"
-                    : "border-transparent text-[#666662] hover:text-[#141413]"
+                    ? "border-cerulean font-semibold text-cerulean"
+                    : "border-transparent text-[#666662] hover:text-cerulean"
                 }`}
               >
                 {entity.nameTh}

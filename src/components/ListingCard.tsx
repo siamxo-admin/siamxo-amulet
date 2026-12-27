@@ -38,7 +38,7 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
             ปิดการขายแล้ว
           </span>
         ) : listing.isFeatured ? (
-          <span className="absolute left-2 top-2 rounded bg-white/95 border border-[#E5E5E0] px-1.5 py-0.5 text-[10px] font-semibold text-[#141413]">
+          <span className="absolute left-2 top-2 rounded bg-sage-dark px-2 py-0.5 text-[10.5px] font-semibold text-white">
             แนะนำ
           </span>
         ) : null}
