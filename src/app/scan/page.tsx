@@ -19,6 +19,7 @@ import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
 import type { AiScanResult } from "@/types/collectible";
 import { ListingCard } from "@/components/ListingCard";
+import { AdSlot } from "@/components/AdSlot";
 
 const MAX_PHOTOS = 4;
 const PHOTO_LABELS = ["ด้านหน้า", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
@@ -370,12 +371,15 @@ export default function AiScanPage() {
           ) : null}
 
           {loading ? (
-            <div className="rounded-xl border border-[#E5E5E0] bg-white p-10 text-center space-y-3">
-              <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#D4472C]" />
-              <p className="text-[17px] font-semibold text-[#141413]">
-                กำลังอ่านภาพและอักขระบนองค์พระ...
-              </p>
-              <p className="text-[14.5px] text-[#555550]">ใช้เวลาประมาณ 3–6 วินาที</p>
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#E5E5E0] bg-white p-10 text-center space-y-3">
+                <Loader2 className="mx-auto h-8 w-8 animate-spin text-[#D4472C]" />
+                <p className="text-[17px] font-semibold text-[#141413]">
+                  กำลังอ่านภาพและอักขระบนองค์พระ...
+                </p>
+                <p className="text-[14.5px] text-[#555550]">ใช้เวลาประมาณ 3–6 วินาที</p>
+              </div>
+              <AdSlot label="ผู้สนับสนุน" />
             </div>
           ) : null}
 
@@ -489,6 +493,9 @@ export default function AiScanPage() {
                   </Link>
                 </div>
               </section>
+
+              {/* Persistent Ad / Sponsor Slot (stays visible after scan for policy compliance & RPM) */}
+              <AdSlot label="ผู้สนับสนุน" />
 
               {/* SECTION 2: Matching Comparable Listings */}
               <section className="space-y-4">
