@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  Check,
   CheckCircle2,
   Loader2,
   MapPin,
@@ -26,6 +28,7 @@ interface DashboardProfileFormProps {
 }
 
 export function DashboardProfileForm({ initialProfile }: DashboardProfileFormProps) {
+  const router = useRouter();
   const [displayName, setDisplayName] = useState(initialProfile.displayName);
   const [phonePublic, setPhonePublic] = useState(initialProfile.phonePublic);
   const [lineIdPublic, setLineIdPublic] = useState(initialProfile.lineIdPublic);
@@ -42,6 +45,7 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
   );
 
   const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -71,8 +75,10 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
+    setJustSaved(false);
     setSavedMsg(null);
     setErrorMsg(null);
+    const startTime = Date.now();
 
     const resolvedGuarantee =
       guaranteeSelect === "อื่นๆ"
@@ -94,6 +100,13 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
         }),
       });
       const data = await res.json();
+
+      // Smooth minimum duration (~700ms) so the user visibly feels the save action
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 700) {
+        await new Promise((r) => setTimeout(r, 700 - elapsed));
+      }
+
       if (!res.ok) {
         setErrorMsg(data.error || "บันทึกข้อมูลไม่สำเร็จ");
         return;
@@ -116,11 +129,14 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
         // ignore
       }
 
+      setJustSaved(true);
       setSavedMsg(
         data.needsMigration
           ? "บันทึกเบอร์โทร/LINE แล้ว (กรุณารันไฟล์ SQL 003 เพื่อบันทึกที่อยู่ผู้ส่งและกฎรับประกันลงฐานข้อมูลด้วย)"
           : "บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว — ระบบจะช่วยกรอกให้อัตโนมัติทุกครั้งที่ลงประกาศ"
       );
+      router.refresh();
+      setTimeout(() => setJustSaved(false), 3500);
     } catch {
       setErrorMsg("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่");
     } finally {
@@ -291,12 +307,41 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-cerulean px-6 text-[14.5px] font-semibold text-white shadow-sm hover:bg-cerulean-dark transition cursor-pointer disabled:opacity-60"
+          className={`inline-flex h-11 min-w-[190px] items-center justify-center gap-2 rounded-full px-6 text-[14.5px] font-semibold text-white shadow-sm transition cursor-pointer disabled:opacity-75 ${
+            justSaved
+              ? "bg-sage-dark"
+              : "bg-cerulean hover:bg-cerulean-dark"
+          }`}
         >
-          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          บันทึกข้อมูลส่วนตัว
+          {saving ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              กำลังบันทึก...
+            </>
+          ) : justSaved ? (
+            <>
+              <Check className="h-4 w-4" />
+              บันทึกเรียบร้อยแล้ว
+            </>
+          ) : (
+            <>
+              <Save className="h-4 w-4" />
+              บันทึกข้อมูลส่วนตัว
+            </>
+          )}
         </button>
       </div>
+
+      {/* Unmistakable floating Toast feedback */}
+      {justSaved ? (
+        <div
+          role="status"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-2xl bg-ink px-5 py-3.5 text-[14px] font-semibold text-white shadow-xl"
+        >
+          <CheckCircle2 className="h-5 w-5 text-sage shrink-0" />
+          <span>บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว</span>
+        </div>
+      ) : null}
     </form>
   );
 }
