@@ -26,7 +26,18 @@ export async function analyzeCollectibleWithAi(input: {
             role: "user",
             parts: [
               {
-                text: `${vertical.aiSystemPrompt}\nหมวดหมู่ที่มีในระบบ: ${entityList}\nคำใบ้จากผู้ใช้: ${input.hintText || "ไม่มี"}\nช่วยวิเคราะห์รูปและคืน JSON เท่านั้น`,
+                text: `${vertical.aiSystemPrompt}
+หมวดหมู่ที่มีในระบบ: ${entityList}
+คำใบ้จากผู้ใช้: ${input.hintText || "ไม่มี"}
+
+หน้าที่ของคุณคือระบุข้อมูลเบื้องต้นขององค์พระเท่านั้น (ห้ามประเมินหรือตั้งราคากลางเด็ดขาด):
+- suggestedTitle: ชื่อรุ่น/หัวข้อที่เหมาะสม
+- categoryEntitySlug: เลือก slug จากรายการหมวดหมู่
+- categoryNameTh: ชื่อหมวดหมู่ภาษาไทย
+- temple, edition, yearBe, material, casing
+- keyObservations: จุดสังเกตเบื้องต้น 3-4 ข้อ (เช่น พิมพ์ทรง, อักขระ, ผิว/เนื้อที่เห็น, ข้อมูลที่ควรเช็กเพิ่มจากองค์จริง)
+- confidenceNote: หมายเหตุระดับความมั่นใจอย่างซื่อสัตย์
+- suggestedDescription: คำบรรยายสำหรับลงประกาศขายอย่างสุภาพ`,
               },
               {
                 inlineData: {
@@ -45,14 +56,16 @@ export async function analyzeCollectibleWithAi(input: {
               suggestedTitle: { type: Type.STRING },
               categoryEntitySlug: { type: Type.STRING },
               categoryNameTh: { type: Type.STRING },
-              estimatedPriceMin: { type: Type.NUMBER },
-              estimatedPriceMax: { type: Type.NUMBER },
               confidenceNote: { type: Type.STRING },
               temple: { type: Type.STRING },
               edition: { type: Type.STRING },
               yearBe: { type: Type.NUMBER },
               material: { type: Type.STRING },
               casing: { type: Type.STRING },
+              keyObservations: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
               suggestedDescription: { type: Type.STRING },
               suggestedTags: {
                 type: Type.ARRAY,
@@ -63,9 +76,8 @@ export async function analyzeCollectibleWithAi(input: {
               "suggestedTitle",
               "categoryEntitySlug",
               "categoryNameTh",
-              "estimatedPriceMin",
-              "estimatedPriceMax",
               "confidenceNote",
+              "keyObservations",
               "suggestedDescription",
             ],
           },
@@ -81,9 +93,8 @@ export async function analyzeCollectibleWithAi(input: {
             vertical.entities.find((e) => e.slug === parsed.categoryEntitySlug)?.slug ??
             vertical.entities[0].slug,
           categoryNameTh: parsed.categoryNameTh,
-          estimatedPriceMin: Number(parsed.estimatedPriceMin) || 1000,
-          estimatedPriceMax: Number(parsed.estimatedPriceMax) || 15000,
           confidenceNote: parsed.confidenceNote,
+          keyObservations: Array.isArray(parsed.keyObservations) ? parsed.keyObservations : [],
           extractedAttributes: {
             temple: parsed.temple || "",
             edition: parsed.edition || "",
@@ -103,7 +114,7 @@ export async function analyzeCollectibleWithAi(input: {
     }
   }
 
-  // Graceful demo / heuristic fallback (works out-of-the-box before GEMINI_API_KEY is added)
+  // Graceful demo / heuristic fallback (works offline before GEMINI_API_KEY is added)
   const combined = normalizeThaiQuery(`${input.hintText ?? ""} ${input.fileName ?? ""}`);
   const matched =
     vertical.entities.find(
@@ -114,33 +125,52 @@ export async function analyzeCollectibleWithAi(input: {
     ) ?? vertical.entities[0];
 
   const yearMatch = combined.match(/\b(24\d{2}|25\d{2})\b/);
-  const yearBe = yearMatch ? Number(yearMatch[1]) : 2536;
-  const materialMatch = ["เนื้อผง", "เนื้อดิน", "เนื้อว่าน", "เนื้อทองแดง", "เนื้อนวะโลหะ", "เนื้อเงิน", "เนื้อทองผสม", "เนื้ออัลปาก้า"].find(
-    (m) => combined.includes(m.replace("เนื้อ", "")) || combined.includes(m)
-  );
-  const priceRange = matched.priceRangeThb ?? [1500, 15000];
-  const midLow = Math.max(priceRange[0], Math.round((matched.medianPriceThb ?? 5000) * 0.65 / 100) * 100);
-  const midHigh = Math.min(priceRange[1], Math.round((matched.medianPriceThb ?? 10000) * 1.45 / 100) * 100);
+  const shortYearMatch = !yearMatch ? combined.match(/ปี\s*(\d{2})\b/) : null;
+  const yearBe = yearMatch
+    ? Number(yearMatch[1])
+    : shortYearMatch
+    ? 2500 + Number(shortYearMatch[1])
+    : 2536;
+
+  const materialMatch = [
+    "เนื้อผง",
+    "เนื้อดิน",
+    "เนื้อว่าน",
+    "เนื้อทองแดง",
+    "เนื้อนวะโลหะ",
+    "เนื้อเงิน",
+    "เนื้อทองผสม",
+    "เนื้ออัลปาก้า",
+  ].find((m) => combined.includes(m.replace("เนื้อ", "")) || combined.includes(m));
+
+  const templeGuess =
+    matched.aliases.find((a) => a.startsWith("วัด")) ?? "ตรวจสอบจากองค์จริง";
 
   return {
     mode: "demo",
-    suggestedTitle: `${matched.nameTh} ${input.hintText?.trim() ? input.hintText.trim() : `รุ่นยอดนิยม ปี ${yearBe}`} ${materialMatch ?? "สภาพสวยเดิม"}`.trim(),
+    suggestedTitle: `${matched.nameTh} ${
+      input.hintText?.trim() ? input.hintText.trim() : `รุ่นยอดนิยม ปี ${yearBe}`
+    } ${materialMatch ?? ""}`.trim(),
     categoryEntitySlug: matched.slug,
     categoryNameTh: matched.nameTh,
-    estimatedPriceMin: midLow,
-    estimatedPriceMax: midHigh,
     confidenceNote:
       "โหมดสาธิต MVP (ยังไม่ได้ใส่ GEMINI_API_KEY) — ระบบจับคู่หมวดหมู่จากคำใบ้/ชื่อไฟล์ เมื่อใส่ API Key ใน .env.local จะวิเคราะห์ภาพจริงด้วย Gemini 2.5 Flash ทันที",
+    keyObservations: [
+      `ลักษณะเบื้องต้นใกล้เคียงสาย ${matched.nameTh} (${templeGuess})`,
+      `เนื้อที่ระบุ/คาดการณ์: ${materialMatch ?? "ควรตรวจสอบผิวและมวลสารจากรูปซูมชัดๆ"}`,
+      `แนะนำถ่ายเพิ่มมุมด้านหลัง ขอบตัด และใต้ฐาน (ถ้ามี) รวมถึงดูรหัสโค้ด/ตรายาง`,
+      `หากมีกล่องเดิมหรือบัตรรับรองพระแท้ ควรถ่ายคู่กันเพื่อให้ผู้ซื้อพิจารณาได้ง่ายขึ้น`,
+    ],
     extractedAttributes: {
-      temple: matched.aliases.find((a) => a.startsWith("วัด")) ?? "",
-      edition: "รุ่นยอดนิยม (ตรวจสอบจากองค์จริง)",
+      temple: templeGuess === "ตรวจสอบจากองค์จริง" ? "" : templeGuess,
+      edition: input.hintText?.trim() || "รุ่นยอดนิยม (ตรวจสอบจากองค์จริง)",
       yearBe,
       material: materialMatch ?? "เนื้อผง",
-      casing: "เลี่ยมกันน้ำ",
+      casing: "ไม่เลี่ยม",
       certificateIssuer: "none",
-      guarantee: "รับประกันแท้ 30 วัน",
+      guarantee: "พิจารณาตามรูป",
     },
-    suggestedDescription: `${matched.nameTh} สภาพสวยตามรูปจริง รายละเอียดคมชัด เหมาะสำหรับสะสมหรือบูชา สนใจสอบถามหรือขอดูรูปเพิ่มทุกมุมผ่านแชท/LINE ได้เลย (สามารถนัดรับหรือส่งพัสดุมีประกันได้)`,
+    suggestedDescription: `${matched.nameTh} สภาพสวยตามรูปจริง รายละเอียดคมชัด เหมาะสำหรับสะสมหรือบูชา สนใจสอบถามหรือขอดูรูปเพิ่มทุกมุมผ่านแชท/LINE ได้เลย (นัดรับหรือส่งพัสดุมีประกันได้)`,
     suggestedTags: [matched.nameTh, materialMatch ?? "สภาพสวย", `ปี ${yearBe}`],
     disclaimer: vertical.aiScanDisclaimer,
   };

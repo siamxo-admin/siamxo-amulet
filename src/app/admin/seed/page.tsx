@@ -129,7 +129,6 @@ export default function AdminSeedPage() {
         entitySlug: data.categoryEntitySlug,
         material: String(data.extractedAttributes.material ?? "เนื้อผง"),
         yearBe: data.extractedAttributes.yearBe ? String(data.extractedAttributes.yearBe) : "",
-        priceThb: row.priceThb || String(data.estimatedPriceMin),
         description: data.suggestedDescription,
       });
     } catch {

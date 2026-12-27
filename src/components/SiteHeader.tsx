@@ -75,7 +75,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                 : "text-[#555550] hover:text-[#141413] hover:bg-[#F7F7F5]"
             }`}
           >
-            เช็กราคาจากรูป
+            สแกนรู้จักพระ
           </Link>
           <Link
             href="/knowledge"

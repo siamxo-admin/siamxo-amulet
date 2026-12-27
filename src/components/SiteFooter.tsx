@@ -43,7 +43,7 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
             <ul className="space-y-2 text-[13px] text-[#666662]">
               <li>
                 <Link href="/scan" className="hover:text-[#141413] transition">
-                  เช็กรุ่น & ราคาจากรูป (ฟรี)
+                  สแกนรูปเช็กรุ่นเบื้องต้น (ฟรี)
                 </Link>
               </li>
               <li>

@@ -52,7 +52,6 @@ function SellWizardInner() {
       if (data.extractedAttributes.yearBe) setYearBe(String(data.extractedAttributes.yearBe));
       if (data.extractedAttributes.material) setMaterial(String(data.extractedAttributes.material));
       if (data.extractedAttributes.casing) setCasing(String(data.extractedAttributes.casing));
-      if (!price && data.estimatedPriceMin) setPrice(String(data.estimatedPriceMin));
     } finally {
       setAiLoading(false);
     }

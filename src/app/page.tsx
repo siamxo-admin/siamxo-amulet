@@ -3,7 +3,6 @@ import { ArrowRight, Camera } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
 import { MOCK_LISTINGS, getSellerById } from "@/data/mock-listings";
-import { formatThb } from "@/lib/format";
 import { ListingCard } from "@/components/ListingCard";
 
 export default function HomePage() {
@@ -12,7 +11,7 @@ export default function HomePage() {
   const featuredListings = activeListings.filter((l) => l.isFeatured).slice(0, 4);
   const featuredIds = new Set(featuredListings.map((l) => l.id));
   const latestListings = activeListings.filter((l) => !featuredIds.has(l.id)).slice(0, 8);
-  const priceTableEntities = vertical.entities.filter((e) => e.medianPriceThb).slice(0, 6);
+  const directoryEntities = vertical.entities.slice(0, 6);
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pt-4 pb-10 sm:px-6 sm:pt-5 space-y-7">
@@ -105,20 +104,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Clean Price Reference Table (real collector utility, PriceCharting-inspired!) */}
+      {/* Clean Category Directory Table (no arbitrary site-set median price!) */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-[#141413]">ดัชนีราคากลางเบื้องต้น</h2>
+            <h2 className="text-lg font-semibold text-[#141413]">หมวดพระยอดนิยม</h2>
             <p className="text-[12.5px] text-[#666662]">
-              ข้อมูลช่วงราคาตลาดอ้างอิงตามหมวดเกจิ/สายพระยอดนิยม (อัปเดตจากการปิดการขายและรายการเปิดเช่า)
+              เลือกดูรายการเปิดเช่าจริงแยกตามสายพระ กรองเทียบได้ตามสภาพ เนื้อ กรอบ และบัตรรับรอง
             </p>
           </div>
           <Link
-            href={`${vertical.routeBase}?includeSold=1`}
+            href={vertical.routeBase}
             className="shrink-0 text-[13px] font-medium text-[#666662] hover:text-[#141413]"
           >
-            Sold Archive →
+            ทั้งหมด →
           </Link>
         </div>
 
@@ -128,13 +127,12 @@ export default function HomePage() {
               <tr>
                 <th className="px-4 py-3">หมวด / พระเกจิ</th>
                 <th className="px-4 py-3">สายภาค</th>
-                <th className="px-4 py-3 text-right">ช่วงราคาตลาด</th>
-                <th className="px-4 py-3 text-right">ราคากลาง</th>
-                <th className="px-4 py-3 text-right hidden sm:table-cell">รายการ</th>
+                <th className="px-4 py-3 hidden sm:table-cell">รุ่น/คำค้นที่เกี่ยวข้อง</th>
+                <th className="px-4 py-3 text-right">จำนวนรายการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0F0EC] bg-white">
-              {priceTableEntities.map((entity) => (
+              {directoryEntities.map((entity) => (
                 <tr key={entity.slug} className="hover:bg-[#F7F7F5]/70 transition">
                   <td className="px-4 py-3 font-medium text-[#141413]">
                     <Link
@@ -145,16 +143,11 @@ export default function HomePage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-[#666662]">{entity.region ?? "-"}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-[#666662]">
-                    {entity.priceRangeThb
-                      ? `${formatThb(entity.priceRangeThb[0])} – ${formatThb(entity.priceRangeThb[1])}`
-                      : "-"}
+                  <td className="px-4 py-3 text-[#666662] hidden sm:table-cell truncate max-w-xs">
+                    {entity.aliases.slice(0, 3).join(" · ")}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums font-semibold text-[#141413]">
-                    {entity.medianPriceThb ? formatThb(entity.medianPriceThb) : "-"}
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums text-[#666662] hidden sm:table-cell">
-                    {entity.listingCount}
+                  <td className="px-4 py-3 text-right tabular-nums font-medium text-[#141413]">
+                    {entity.listingCount} องค์
                   </td>
                 </tr>
               ))}

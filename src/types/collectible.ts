@@ -127,9 +127,8 @@ export interface AiScanResult {
   suggestedTitle: string;
   categoryEntitySlug: string;
   categoryNameTh: string;
-  estimatedPriceMin: number;
-  estimatedPriceMax: number;
   confidenceNote: string;
+  keyObservations: string[];
   extractedAttributes: Record<string, string | number | boolean | undefined>;
   suggestedDescription: string;
   suggestedTags: string[];
