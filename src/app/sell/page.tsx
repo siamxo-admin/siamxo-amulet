@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  GripVertical,
   Loader2,
   Package,
   Plus,
@@ -37,8 +38,19 @@ import type { AiScanResult } from "@/types/collectible";
 const MAX_PHOTOS = 4;
 const MAX_TAGS = 8;
 const MAX_TAG_LEN = 30;
-const PHOTO_LABELS = ["ด้านหน้า (ปก)", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
 const CONTACT_STORAGE_KEY = "siamxo-seller-contact-v1";
+const LAST_STOCK_STORAGE_KEY = "siamxo-last-stock-code-v1";
+
+function incrementStockCode(code: string): string {
+  const trimmed = code.trim();
+  if (!trimmed) return "SX-001";
+  const match = trimmed.match(/^(.*?)(\d+)$/);
+  if (!match) return `${trimmed}-2`;
+  const prefix = match[1];
+  const digits = match[2];
+  const nextNum = String(Number(digits) + 1).padStart(digits.length, "0");
+  return `${prefix}${nextNum}`;
+}
 
 type PriceMode = "fixed" | "call" | "show";
 
@@ -102,6 +114,8 @@ function stripGuessedYearFromTitle(raw: string): string {
 function SellWizardInner() {
   const params = useSearchParams();
   const [photos, setPhotos] = useState<SellPhoto[]>([]);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -119,12 +133,14 @@ function SellWizardInner() {
   const [material, setMaterial] = useState("เนื้อผง");
   const [materialOther, setMaterialOther] = useState("");
   const [casing, setCasing] = useState("ไม่เลี่ยม");
+  const [casingOther, setCasingOther] = useState("");
   const [certIssuer, setCertIssuer] = useState("none");
   const [certIssuerOther, setCertIssuerOther] = useState("");
   const [guarantee, setGuarantee] = useState("รับประกันแท้ 30 วัน");
   const [guaranteeOther, setGuaranteeOther] = useState("");
   const [hasBox, setHasBox] = useState(false);
   const [stockCode, setStockCode] = useState("");
+  const [suggestedStockCode, setSuggestedStockCode] = useState("SX-001");
   const [tags, setTags] = useState<string[]>([]);
   const [tagDraft, setTagDraft] = useState("");
 
@@ -156,6 +172,10 @@ function SellWizardInner() {
         if (saved.phone) setPhone(saved.phone);
         if (saved.lineId) setLineId(saved.lineId);
         if (saved.province) setProvince(saved.province);
+      }
+      const lastCode = window.localStorage.getItem(LAST_STOCK_STORAGE_KEY);
+      if (lastCode) {
+        setSuggestedStockCode(incrementStockCode(lastCode));
       }
     } catch {
       // ignore
@@ -190,7 +210,10 @@ function SellWizardInner() {
       setMaterialOther(matched === "อื่นๆ" && rawMaterial !== "อื่นๆ" ? rawMaterial : "");
     }
     if (data.extractedAttributes.casing) {
-      setCasing(matchCasingOption(String(data.extractedAttributes.casing)));
+      const rawCasing = String(data.extractedAttributes.casing).trim();
+      const matchedCasing = matchCasingOption(rawCasing);
+      setCasing(matchedCasing);
+      setCasingOther(matchedCasing === "อื่นๆ" && rawCasing !== "อื่นๆ" ? rawCasing : "");
     }
     if (data.suggestedDescription) {
       setDescription(data.suggestedDescription);
@@ -285,6 +308,19 @@ function SellWizardInner() {
     });
   }
 
+  function reorderPhoto(sourceId: string, targetId: string) {
+    if (sourceId === targetId) return;
+    setPhotos((prev) => {
+      const fromIdx = prev.findIndex((p) => p.id === sourceId);
+      const toIdx = prev.findIndex((p) => p.id === targetId);
+      if (fromIdx < 0 || toIdx < 0) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  }
+
   function handleSaveEditedPhoto(id: string, editedFile: File, note: string) {
     setPhotos((prev) =>
       prev.map((p) => {
@@ -358,7 +394,7 @@ function SellWizardInner() {
   const duplicateMatches = useMemo(() => {
     return findDuplicateHashes(
       photos.map((p, idx) => ({
-        label: PHOTO_LABELS[idx] ?? `รูป ${idx + 1}`,
+        label: idx === 0 ? "รูปปก" : `รูปที่ ${idx + 1}`,
         hash: p.dhash ?? "",
       }))
     );
@@ -427,6 +463,14 @@ function SellWizardInner() {
     await new Promise((r) => setTimeout(r, 1000));
     setSaveStep(2);
     await new Promise((r) => setTimeout(r, 1000));
+    if (stockCode.trim()) {
+      try {
+        window.localStorage.setItem(LAST_STOCK_STORAGE_KEY, stockCode.trim());
+        setSuggestedStockCode(incrementStockCode(stockCode.trim()));
+      } catch {
+        // ignore
+      }
+    }
     setSaving(false);
     setSubmitted(true);
   }
@@ -613,6 +657,10 @@ function SellWizardInner() {
     amuletVerticalConfig.entities.find((e) => e.slug === entitySlug)?.nameTh ?? entitySlug;
   const resolvedMaterial =
     material === "อื่นๆ" ? materialOther.trim() || "อื่นๆ" : material;
+  const resolvedCasing =
+    casing === "อื่นๆ"
+      ? casingOther.trim() || "อื่นๆ"
+      : casingOptions.find((o) => o.value === casing)?.label ?? casing;
   const resolvedCert =
     certIssuer === "none"
       ? "ไม่มีบัตรรับรอง"
@@ -782,7 +830,9 @@ function SellWizardInner() {
             </label>
             {storageStats ? (
               <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-sage-dark tabular-nums">
-                WebP ลด {storageStats.pct}% ({formatBytes(storageStats.full + storageStats.thumb)})
+                {storageStats.pct > 0
+                  ? `WebP ลด ${storageStats.pct}% (${formatBytes(storageStats.full + storageStats.thumb)})`
+                  : `WebP พร้อมอัป (${formatBytes(storageStats.full + storageStats.thumb)})`}
               </span>
             ) : null}
           </div>
@@ -831,28 +881,59 @@ function SellWizardInner() {
                 {photos.map((photo, idx) => (
                   <div
                     key={photo.id}
-                    className={`group relative overflow-hidden rounded-xl bg-[#F5F5F3] ${
-                      idx === 0 ? "ring-2 ring-cerulean" : "ring-1 ring-black/[0.06]"
+                    draggable
+                    onDragStart={(e) => {
+                      setDraggingId(photo.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", photo.id);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      if (dragOverId !== photo.id) setDragOverId(photo.id);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverId === photo.id) setDragOverId(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const src = draggingId || e.dataTransfer.getData("text/plain");
+                      if (src) reorderPhoto(src, photo.id);
+                      setDraggingId(null);
+                      setDragOverId(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggingId(null);
+                      setDragOverId(null);
+                    }}
+                    className={`group relative overflow-hidden rounded-xl bg-[#F5F5F3] transition cursor-grab active:cursor-grabbing ${
+                      draggingId === photo.id
+                        ? "opacity-45 scale-[0.98]"
+                        : dragOverId === photo.id
+                        ? "ring-2 ring-brand ring-offset-1"
+                        : idx === 0
+                        ? "ring-2 ring-cerulean"
+                        : "ring-1 ring-black/[0.06]"
                     }`}
                   >
                     <div className="relative h-36 w-full">
                       <img
                         src={photo.previewUrl}
                         alt={photo.file.name}
-                        className="h-full w-full object-contain p-1"
+                        draggable={false}
+                        className="h-full w-full object-contain p-1 select-none pointer-events-none"
                       />
+                      <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                        <GripVertical className="h-3 w-3" />
+                        {photo.editNote ? photo.editNote : "ลากสลับ"}
+                      </span>
                       <span
                         className={`absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-semibold text-white ${
                           idx === 0 ? "bg-cerulean" : "bg-black/65"
                         }`}
                       >
-                        {idx === 0 ? "รูปปก" : PHOTO_LABELS[idx] ?? `รูป ${idx + 1}`}
+                        {idx === 0 ? "รูปปก" : `รูปที่ ${idx + 1}`}
                       </span>
-                      {photo.editNote ? (
-                        <span className="absolute left-1.5 top-1.5 rounded-full bg-sage-dark/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                          {photo.editNote}
-                        </span>
-                      ) : null}
                       <button
                         type="button"
                         onClick={() => removePhoto(photo.id)}
@@ -917,7 +998,7 @@ function SellWizardInner() {
               {photos.length < MAX_PHOTOS ? (
                 <label className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F5F5F3] text-[13px] font-medium text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean transition cursor-pointer">
                   <Plus className="h-4 w-4" />
-                  <span>เพิ่มรูป{PHOTO_LABELS[photos.length] ? ` (${PHOTO_LABELS[photos.length]})` : ""}</span>
+                  <span>เพิ่มรูปที่ {photos.length + 1} (ลง 1–4 รูปตามที่มีจริงได้เลย)</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -974,9 +1055,18 @@ function SellWizardInner() {
                   type="text"
                   value={stockCode}
                   onChange={(e) => setStockCode(e.target.value)}
-                  placeholder="เช่น A-001"
+                  placeholder={`เช่น ${suggestedStockCode}`}
                   className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink tabular-nums focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
+                {!stockCode ? (
+                  <button
+                    type="button"
+                    onClick={() => setStockCode(suggestedStockCode)}
+                    className="mt-1 text-[11.5px] font-medium text-cerulean hover:underline cursor-pointer"
+                  >
+                    + รันถัดไป ({suggestedStockCode})
+                  </button>
+                ) : null}
               </div>
             </div>
 
@@ -1136,6 +1226,16 @@ function SellWizardInner() {
                     </option>
                   ))}
                 </select>
+                {casing === "อื่นๆ" ? (
+                  <input
+                    required
+                    type="text"
+                    value={casingOther}
+                    onChange={(e) => setCasingOther(e.target.value)}
+                    placeholder="เช่น กรอบสแตนเลส, ถักเชือก"
+                    className="mt-2 h-9 w-full rounded-xl bg-cerulean-soft/60 px-3 text-[13px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                  />
+                ) : null}
               </div>
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">บัตรรับรอง</label>
@@ -1393,7 +1493,7 @@ function SellWizardInner() {
               <div className="flex justify-between gap-3">
                 <dt className="text-[#555550] shrink-0">เนื้อพระ / กรอบ</dt>
                 <dd className="font-medium text-ink text-right">
-                  {resolvedMaterial} · {casing} {hasBox ? "· กล่องเดิม" : ""}
+                  {resolvedMaterial} · {resolvedCasing} {hasBox ? "· กล่องเดิม" : ""}
                 </dd>
               </div>
               <div className="flex justify-between gap-3">

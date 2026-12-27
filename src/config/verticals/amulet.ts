@@ -76,6 +76,7 @@ export const amuletVerticalConfig: VerticalConfig = {
         { value: "ตลับเงิน", label: "ตลับเงิน" },
         { value: "กรอบทอง", label: "กรอบทองคำแท้" },
         { value: "ตลับทอง", label: "ตลับทองคำ" },
+        { value: "อื่นๆ", label: "อื่นๆ (ระบุเอง)" },
       ],
     },
     {
