@@ -11,6 +11,8 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/api/",
           "/admin/",
+          "/dashboard",
+          "/login",
           "/*?sort=*",
           "/*?min_price=*",
           "/*?max_price=*",

@@ -127,3 +127,21 @@ flowchart LR
 - **สัปดาห์ที่ 3 (AI Scan/Search + SEO + Seed 100 องค์):** หน้า `/scan` ค้นหาด้วยรูป + Semantic Search + Auto Sitemap/`robots.txt` + Sold Archive + **ลงพระ 100 องค์แรกครบ** + บทความ Knowledge Hub 20 บทความแรก
 - **สัปดาห์ที่ 4 (Share Card + Trust + Launch):** สร้างรูป Showcase Card แชร์ลง FB/LINE + AI จับรูปซ้ำ + ปุ่มแจ้งรายงาน + ติด GA4/Search Console → **Launch!**
 - **เดือนที่ 2–6:** ดูรายละเอียดใน [03-financials-and-growth-playbook.md](./03-financials-and-growth-playbook.md)
+
+---
+
+## 7. ไอเดียต่อยอดที่คัดเลือกแล้ว (จาก Pitch รอบล่าสุด)
+- **รหัสสต็อก / กล่องเก็บ (`stock_code` เช่น `A-001`, `A-095`):** ผูกกับรายการพระและแสดงบนการ์ดขายพระ ให้พ่อค้าหาของเจอไวใน 5 วิ
+- **การ์ดขายพระหน้า–หลังคู่กัน + QR + รหัสสต็อก:** อัปเกรด `ShareCardGenerator` ให้วางรูปหน้า–หลังคู่กันเพิ่มพลัง Viral บน FB/LINE
+- **AI Gatekeeper + โควต้า `/scan`:** ดักรูปที่ไม่ใช่พระเครื่องก่อนบันทึก + จำกัด Guest 3 ครั้ง/วัน (ล็อกอินด้วย LINE/Email ได้เพิ่ม)
+- **เครื่องคำนวณราคาเลี่ยมทอง/ตลับทอง (`/tools/gold-casing`):** ดึง Traffic ซ้ำฟรีโดยไม่เปลืองค่า API
+- **Pro Shop (499 บ./เดือน — เฟสกลาง):** ตู้พระไม่จำกัด + ป้าย Verified + ระบบสต็อกกล่อง + พิมพ์ใบปะหน้าพัสดุ Thermal `100×150 มม.` *(ส่วนราคาปักหมุด VIP แนะนำเริ่มใกล้เคียง ENNXO ที่ 49–79 บ./7 วัน เพื่อเร่ง Conversion)*
+
+### วิธีเปิดใช้ LINE Login จริง (3 นาที)
+1. เข้า `https://developers.line.biz/console/` → สร้าง Provider (`SiamXO`) → สร้าง Channel ประเภท **LINE Login** (Web app)
+2. ในแท็บ **LINE Login** → ใส่ **Callback URL**:
+   - Local: `http://localhost:3000/api/auth/line/callback`
+   - Vercel: `https://siamxo.vercel.app/api/auth/line/callback`
+   - Domain จริง: `https://siamxo.com/api/auth/line/callback`
+3. ก๊อป `Channel ID` → `LINE_CHANNEL_ID` และ `Channel secret` → `LINE_CHANNEL_SECRET` ใส่ใน `.env.local` และ Vercel (Type: **Secret**)
+4. เปลี่ยนสถานะ Channel จาก *Developing* → *Published* เพื่อให้คนทั่วไปล็อกอินได้

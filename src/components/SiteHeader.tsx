@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { Camera, Menu, Plus, Search, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Camera, Menu, Plus, Search, User, X } from "lucide-react";
 import type { VerticalConfig } from "@/types/collectible";
 import { BrandLogo } from "./BrandLogo";
 
@@ -16,6 +16,14 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userName, setUserName] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((data) => setUserName(data.user?.displayName ?? null))
+      .catch(() => {});
+  }, [pathname]);
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -88,6 +96,13 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             บทความ
           </Link>
           <span className="mx-1.5 h-5 w-px bg-[#E5E5E0]" />
+          <Link
+            href={userName ? "/dashboard" : "/login"}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#DCDCD6] bg-white px-3 text-[14px] font-medium text-[#141413] hover:bg-[#F7F7F5] transition max-w-[140px]"
+          >
+            <User className="h-4 w-4 text-[#666662] shrink-0" />
+            <span className="truncate">{userName || "เข้าสู่ระบบ"}</span>
+          </Link>
           <Link
             href="/sell"
             className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#D4472C] px-4 text-[14.5px] font-semibold text-white hover:bg-[#B63920] transition"
@@ -188,6 +203,13 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </Link>
           <Link href="/sell" onClick={() => setMobileMenuOpen(false)} className="rounded-md px-2.5 py-2 font-medium text-[#141413] hover:bg-[#F7F7F5]">
             ลงประกาศขายฟรี
+          </Link>
+          <Link
+            href={userName ? "/dashboard" : "/login"}
+            onClick={() => setMobileMenuOpen(false)}
+            className="rounded-md px-2.5 py-2 font-medium text-[#141413] hover:bg-[#F7F7F5] border-t border-[#F0F0EC] mt-1 pt-2.5"
+          >
+            {userName ? `บัญชีของฉัน (${userName})` : "เข้าสู่ระบบ / สมัครด้วย LINE"}
           </Link>
         </div>
       ) : null}
