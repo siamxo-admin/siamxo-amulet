@@ -17,7 +17,10 @@ import {
   X,
 } from "lucide-react";
 import {
+  getPlanDisplayLabel,
   getSubscriptionAmountThb,
+  LAUNCH_PROMO_ENDS_LABEL_TH,
+  LAUNCH_PROMO_FREE_LISTINGS,
   PRICING_PLANS,
   type BillingCycle,
   type PaidPlanTier,
@@ -46,60 +49,77 @@ const COMPARISON_ROWS: {
   free: string;
   pro: string;
   premium: string;
+  premiumPlus: string;
 }[] = [
   {
     label: "จำนวนประกาศที่เปิดขายพร้อมกัน",
-    free: "4 องค์ (ช่วงเปิดตัว: ไม่จำกัด)",
+    free: `โปรเปิดตัว ${LAUNCH_PROMO_FREE_LISTINGS} องค์ (ปกติ 4)`,
     pro: "สูงสุด 50 องค์",
-    premium: "ไม่จำกัดองค์",
+    premium: "สูงสุด 200 องค์",
+    premiumPlus: "สูงสุด 500 องค์",
+  },
+  {
+    label: "แนะนำสินค้าตามวันเดือนปีเกิดลูกค้า",
+    free: "—",
+    pro: "—",
+    premium: "รองรับ (เร็วๆ นี้)",
+    premiumPlus: "รองรับ · ลำดับก่อน (เร็วๆ นี้)",
   },
   {
     label: "จำนวนรูปถ่ายต่อประกาศ",
-    free: "4 รูป (ความละเอียดมาตรฐาน)",
-    pro: "8 รูป (ความละเอียด HD)",
-    premium: "12 รูป (ความละเอียด HD)",
+    free: "4 รูป (มาตรฐาน)",
+    pro: "8 รูป (HD)",
+    premium: "12 รูป (HD)",
+    premiumPlus: "12 รูป (HD)",
   },
   {
     label: "กล้องส่องพระ (Mouse Hover Zoom)",
     free: "—",
     pro: "รองรับ",
     premium: "รองรับ",
+    premiumPlus: "รองรับ",
   },
   {
     label: "ระยะเวลาแสดงประกาศ",
-    free: "30 วัน (ครบกำหนดพักไว้)",
-    pro: "60 วัน (กดเปิดขายใหม่ได้ทันที)",
-    premium: "1 ปี (365 วัน · กดเปิดใหม่ได้)",
+    free: "30 วัน (พักไว้เมื่อครบ)",
+    pro: "60 วัน (Toggle เปิดใหม่ได้)",
+    premium: "1 ปี (365 วัน)",
+    premiumPlus: "1 ปี (365 วัน)",
   },
   {
     label: "จัดชุดโปรโมชัน (Bundle สไตล์ Steam)",
     free: "—",
-    pro: "สูงสุด 3 ชุดพร้อมกัน",
+    pro: "สูงสุด 3 ชุด",
     premium: "ไม่จำกัดชุด",
+    premiumPlus: "ไม่จำกัดชุด",
   },
   {
     label: "ปักหมุดแผนที่ Google Maps หน้าร้าน",
     free: "—",
-    pro: "แสดงกรอบแผนที่ + กดนำทาง",
-    premium: "แสดงกรอบแผนที่ + กดนำทาง",
+    pro: "แสดงกรอบ + กดนำทาง",
+    premium: "แสดงกรอบ + กดนำทาง",
+    premiumPlus: "แสดงกรอบ + กดนำทาง",
   },
   {
     label: "โฆษณาหน้าสินค้า & หน้าติดต่อผู้ขาย",
     free: "มีโฆษณา / สปอนเซอร์",
     pro: "ไร้โฆษณา 100%",
-    premium: "ไร้โฆษณา + ซ่อนสินค้าคู่แข่ง",
+    premium: "ไร้โฆษณา + ซ่อนคู่แข่ง",
+    premiumPlus: "ไร้โฆษณา + ซ่อนคู่แข่ง",
   },
   {
     label: "ปกหน้าร้าน & ป้ายระดับสมาชิก",
     free: "ปกมาตรฐาน",
-    pro: "ปกหน้าร้านเอง + ป้าย Pro",
-    premium: "ปกหน้าร้านเอง + ป้าย Premium",
+    pro: "ปกเอง + ป้าย Pro",
+    premium: "ปกเอง + ป้าย Premium",
+    premiumPlus: "ปกเอง + ป้าย Premium+",
   },
   {
     label: "ลงหลายองค์พร้อมกัน (Bulk Import)",
     free: "—",
     pro: "—",
     premium: "รองรับ",
+    premiumPlus: "รองรับ",
   },
 ];
 
@@ -257,43 +277,48 @@ export function PricingCheckoutClient({
             </span>
           </button>
         </div>
-        <p className="text-[12.5px] text-[#666662]">
+        <p className="text-[12.5px] text-[#666662] text-center">
           {cycle === "yearly"
             ? "จ่ายเพียง 10 เดือน ใช้งานได้เต็ม 12 เดือน ประหยัดทันที 2 เดือน"
             : "ไม่มีผูกมัดต่ออายุอัตโนมัติ · สแกนจ่าย PromptPay แนบสลิปบนเว็บได้ทันที"}
         </p>
       </div>
 
-      {/* 3 Tier Cards: Free / Pro / Premium */}
-      <div className="grid gap-5 lg:grid-cols-3 lg:items-stretch">
+      {/* 4 Tier Cards: Free / Pro / Premium / Premium+ */}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 xl:items-stretch">
         {/* FREE CARD */}
-        <div className="card-float p-6 sm:p-7 flex flex-col justify-between space-y-6">
+        <div className="card-float p-5 sm:p-6 flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <div className="space-y-1">
-              <div className="text-[13px] font-bold uppercase tracking-wider text-[#787872]">
+              <div className="text-[12.5px] font-bold uppercase tracking-wider text-[#787872]">
                 Free
               </div>
-              <h2 className="text-xl font-bold text-ink">สมาชิกทั่วไป</h2>
-              <p className="text-[13.5px] text-[#555550]">
-                สำหรับนักสะสมทั่วไปที่อยากลองลงขายพระเครื่องฟรี
+              <h2 className="text-lg font-bold text-ink">สมาชิกทั่วไป</h2>
+              <p className="text-[12.5px] text-[#555550] leading-snug">
+                ลองลงขายฟรี · โปรเปิดตัวถึง {LAUNCH_PROMO_ENDS_LABEL_TH}
               </p>
             </div>
 
-            <div className="flex items-baseline gap-1.5 border-y border-black/[0.06] py-4">
-              <span className="text-4xl font-extrabold tabular-nums text-ink">฿0</span>
-              <span className="text-[14px] text-[#666662]">/ ตลอดไป</span>
+            <div className="border-y border-black/[0.06] py-3.5 space-y-0.5">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-3xl font-extrabold tabular-nums text-ink">฿0</span>
+                <span className="text-[13px] text-[#666662]">/ ตลอดไป</span>
+              </div>
+              <p className="text-[11.5px] text-sage-dark font-medium">
+                โปรเปิดตัวสูงสุด {LAUNCH_PROMO_FREE_LISTINGS} องค์ (ปกติ 4)
+              </p>
             </div>
 
-            <ul className="space-y-2.5 text-[14px] text-[#3B3B37]">
+            <ul className="space-y-2 text-[13px] text-[#3B3B37]">
               {[
-                "ลงขายได้สูงสุด 4 องค์ (ช่วงเปิดตัว: ไม่จำกัด)",
-                "อัปโหลดได้สูงสุด 4 รูป/องค์ (ความละเอียดมาตรฐาน)",
-                "อายุประกาศ 30 วัน (ครบกำหนดพักประกาศ)",
-                "สตูดิโอจัดกรอบ 1:1 + ตัดพื้นหลัง + การ์ดแชร์ QR",
-                "AI สแกนเช็กรุ่นพระเครื่องเบื้องต้นฟรี",
+                `เปิดขายได้ ${LAUNCH_PROMO_FREE_LISTINGS} องค์ ถึง ${LAUNCH_PROMO_ENDS_LABEL_TH}`,
+                "อัปโหลด 4 รูป/องค์ (ความละเอียดมาตรฐาน)",
+                "อายุประกาศ 30 วัน (ครบกำหนดพักไว้ ไม่ลบ)",
+                "จัดกรอบ 1:1 + ตัดพื้นหลัง + การ์ดแชร์ QR",
+                "AI สแกนเช็กรุ่นเบื้องต้นฟรี",
               ].map((line) => (
-                <li key={line} className="flex items-start gap-2.5">
-                  <Check className="h-4.5 w-4.5 text-sage-dark shrink-0 mt-0.5" />
+                <li key={line} className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-sage-dark shrink-0 mt-0.5" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -302,13 +327,13 @@ export function PricingCheckoutClient({
 
           <div>
             {currentTier === "free" && isLoggedIn ? (
-              <div className="flex h-11 w-full items-center justify-center rounded-full bg-[#F3F3F0] text-[14px] font-semibold text-[#555550]">
+              <div className="flex h-10 w-full items-center justify-center rounded-full bg-[#F3F3F0] text-[13px] font-semibold text-[#555550]">
                 แพ็กเกจปัจจุบันของคุณ
               </div>
             ) : (
               <Link
                 href={isLoggedIn ? "/sell" : "/login?next=/sell"}
-                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#F3F3F0] text-[14px] font-semibold text-ink hover:bg-[#E5E5E0] transition"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-[#F3F3F0] text-[13.5px] font-semibold text-ink hover:bg-[#E5E5E0] transition"
               >
                 เริ่มลงขายฟรีเลย
               </Link>
@@ -317,58 +342,57 @@ export function PricingCheckoutClient({
         </div>
 
         {/* PRO CARD */}
-        <div className="card-float p-6 sm:p-7 flex flex-col justify-between space-y-6 ring-1 ring-cerulean/25">
+        <div className="card-float p-5 sm:p-6 flex flex-col justify-between space-y-5 ring-1 ring-cerulean/25">
           <div className="space-y-4">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-bold uppercase tracking-wider text-cerulean">
+                <span className="text-[12.5px] font-bold uppercase tracking-wider text-cerulean">
                   Pro
                 </span>
                 {currentTier === "pro" ? (
-                  <span className="rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-bold text-cerulean">
-                    {planExpiresAt
-                      ? `ใช้งานถึง ${formatThaiDate(planExpiresAt)}`
-                      : "ใช้งานอยู่"}
+                  <span className="rounded-full bg-cerulean-soft px-2 py-0.5 text-[10.5px] font-bold text-cerulean">
+                    {planExpiresAt ? `ถึง ${formatThaiDate(planExpiresAt)}` : "ใช้งานอยู่"}
                   </span>
                 ) : null}
               </div>
-              <h2 className="text-xl font-bold text-ink">Pro Shop</h2>
-              <p className="text-[13.5px] text-[#555550]">{PRICING_PLANS.pro.tagline}</p>
+              <h2 className="text-lg font-bold text-ink">Pro Shop</h2>
+              <p className="text-[12.5px] text-[#555550] leading-snug">
+                {PRICING_PLANS.pro.tagline}
+              </p>
             </div>
 
-            <div className="border-y border-black/[0.06] py-4 space-y-1">
+            <div className="border-y border-black/[0.06] py-3.5 space-y-0.5">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-4xl font-extrabold tabular-nums text-ink">
+                <span className="text-3xl font-extrabold tabular-nums text-ink">
                   ฿
                   {(cycle === "yearly"
                     ? PRICING_PLANS.pro.yearlyThb
                     : PRICING_PLANS.pro.monthlyThb
                   ).toLocaleString("th-TH")}
                 </span>
-                <span className="text-[14px] text-[#666662]">
+                <span className="text-[13px] text-[#666662]">
                   {cycle === "yearly" ? "/ ปี" : "/ เดือน"}
                 </span>
               </div>
-              <p className="text-[12px] text-cerulean font-medium">
+              <p className="text-[11.5px] text-cerulean font-medium">
                 {cycle === "yearly"
-                  ? "เฉลี่ยเพียง ฿166/เดือน (ประหยัด ฿398)"
-                  : "หรือรายปี ฿1,990 (ฟรี 2 เดือน)"}
+                  ? "เฉลี่ย ฿166/ด. (ประหยัด ฿398)"
+                  : "รายปี ฿1,990 (ฟรี 2 เดือน)"}
               </p>
             </div>
 
-            <ul className="space-y-2.5 text-[14px] text-[#3B3B37]">
+            <ul className="space-y-2 text-[13px] text-[#3B3B37]">
               {[
-                "เปิดขายได้พร้อมกันสูงสุด 50 องค์",
-                "อัปโหลด 8 รูป/องค์ ความละเอียด HD คมชัด",
-                "กล้องส่องพระ (Mouse Hover Zoom) ส่องมวลสาร/โค้ดได้",
-                "อายุประกาศ 60 วัน + กด Toggle เปิดขายใหม่ใน 1 คลิก",
-                "จัดชุดโปรโมชัน (Bundle สไตล์ Steam) สูงสุด 3 ชุด",
-                "ปักหมุดแผนที่ Google Maps หน้าร้าน + ปุ่มนำทาง",
-                "หน้าสินค้า & หน้าติดต่อผู้ขายไร้โฆษณา 100%",
-                "อัปโหลดรูปปกหน้าร้านเอง + ป้ายร้าน Pro",
+                "เปิดขายพร้อมกันสูงสุด 50 องค์",
+                "8 รูป/องค์ ความละเอียด HD",
+                "กล้องส่องพระ (Mouse Hover Zoom)",
+                "อายุประกาศ 60 วัน + Toggle เปิดใหม่ได้",
+                "จัดชุดโปรโมชัน (Bundle) สูงสุด 3 ชุด",
+                "ปักหมุดแผนที่ Google Maps หน้าร้าน",
+                "ไร้โฆษณา 100% + ปกหน้าร้านเอง",
               ].map((line) => (
-                <li key={line} className="flex items-start gap-2.5">
-                  <Check className="h-4.5 w-4.5 text-cerulean shrink-0 mt-0.5" />
+                <li key={line} className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-cerulean shrink-0 mt-0.5" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -380,15 +404,15 @@ export function PricingCheckoutClient({
               <button
                 type="button"
                 onClick={() => openCheckout("pro")}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-cerulean text-[14.5px] font-semibold text-white hover:bg-cerulean-dark transition cursor-pointer"
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-cerulean text-[13.5px] font-semibold text-white hover:bg-cerulean-dark transition cursor-pointer"
               >
                 <QrCode className="h-4 w-4" />
-                {currentTier === "pro" ? "ต่ออายุแพ็กเกจ Pro" : "สมัคร Pro (สแกนจ่าย QR)"}
+                {currentTier === "pro" ? "ต่ออายุ Pro" : "สมัคร Pro"}
               </button>
             ) : (
               <Link
                 href="/login?next=/pricing"
-                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-cerulean text-[14.5px] font-semibold text-white hover:bg-cerulean-dark transition"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-cerulean text-[13.5px] font-semibold text-white hover:bg-cerulean-dark transition"
               >
                 เข้าสู่ระบบเพื่อสมัคร Pro
               </Link>
@@ -397,64 +421,63 @@ export function PricingCheckoutClient({
         </div>
 
         {/* PREMIUM CARD (Highlighted Best Value) */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A262E] via-[#1B2B34] to-[#131E24] p-6 sm:p-7 text-white shadow-[0_14px_38px_rgba(16,32,40,0.22)] ring-2 ring-amber-400/70 flex flex-col justify-between space-y-6">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A262E] via-[#1B2B34] to-[#131E24] p-5 sm:p-6 text-white shadow-[0_14px_38px_rgba(16,32,40,0.22)] ring-2 ring-amber-400/75 flex flex-col justify-between space-y-5">
           <div className="space-y-4">
             <div className="space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-[13px] font-bold uppercase tracking-wider text-amber-300">
-                  <Crown className="h-4 w-4" />
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-bold uppercase tracking-wider text-amber-300">
+                  <Crown className="h-3.5 w-3.5" />
                   Premium
                 </span>
                 {currentTier === "premium" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] font-bold text-sage-dark">
-                    {planExpiresAt
-                      ? `ใช้งานถึง ${formatThaiDate(planExpiresAt)}`
-                      : "ใช้งานอยู่"}
+                  <span className="rounded-full bg-sage-soft px-2 py-0.5 text-[10.5px] font-bold text-sage-dark">
+                    {planExpiresAt ? `ถึง ${formatThaiDate(planExpiresAt)}` : "ใช้งานอยู่"}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1A1A18]">
-                    <Sparkles className="h-3 w-3" />
-                    คุ้มที่สุด · เพิ่มแค่ ฿100
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-400 px-2 py-0.5 text-[10.5px] font-extrabold text-[#1A1A18]">
+                    <Sparkles className="h-2.5 w-2.5" />
+                    คุ้มสุด
                   </span>
                 )}
               </div>
-              <h2 className="text-xl font-bold text-white">Premium Shop</h2>
-              <p className="text-[13.5px] text-[#C2D4DD]">{PRICING_PLANS.premium.tagline}</p>
+              <h2 className="text-lg font-bold text-white">Premium Shop</h2>
+              <p className="text-[12.5px] text-[#C2D4DD] leading-snug">
+                {PRICING_PLANS.premium.tagline}
+              </p>
             </div>
 
-            <div className="border-y border-white/15 py-4 space-y-1">
+            <div className="border-y border-white/15 py-3.5 space-y-0.5">
               <div className="flex items-baseline gap-1.5">
-                <span className="text-4xl font-extrabold tabular-nums text-white">
+                <span className="text-3xl font-extrabold tabular-nums text-white">
                   ฿
                   {(cycle === "yearly"
                     ? PRICING_PLANS.premium.yearlyThb
                     : PRICING_PLANS.premium.monthlyThb
                   ).toLocaleString("th-TH")}
                 </span>
-                <span className="text-[14px] text-white/70">
+                <span className="text-[13px] text-white/70">
                   {cycle === "yearly" ? "/ ปี" : "/ เดือน"}
                 </span>
               </div>
-              <p className="text-[12px] text-amber-300 font-medium">
+              <p className="text-[11.5px] text-amber-300 font-medium">
                 {cycle === "yearly"
-                  ? "เฉลี่ยเพียง ฿249/เดือน (ประหยัด ฿598)"
-                  : "หรือรายปี ฿2,990 (ฟรี 2 เดือน · ถูกกว่าเว็บพระรุ่นเก่า)"}
+                  ? "เฉลี่ย ฿249/ด. (ประหยัด ฿598)"
+                  : "รายปี ฿2,990 (ฟรี 2 เดือน)"}
               </p>
             </div>
 
-            <ul className="space-y-2.5 text-[14px] text-white/90">
+            <ul className="space-y-2 text-[13px] text-white/90">
               {[
-                "เปิดขายได้ ไม่จำกัดจำนวนองค์",
-                "อัปโหลดได้สูงสุด 12 รูป/องค์ ระดับ HD + กล้องส่องพระ Hover Zoom",
-                "อายุประกาศยาว 1 ปีเต็ม (365 วัน) + Toggle เปิดขายใหม่คัดสต็อก",
-                "จัดชุดโปรโมชัน (Bundle สไตล์ Steam) ไม่จำกัดชุด",
-                "ปักหมุดแผนที่ Google Maps หน้าร้าน + ปุ่มเปิดนำทาง",
-                "ไร้โฆษณา 100% + ซ่อนสินค้าคู่แข่งในหน้าพระของคุณ",
-                "เครื่องมือลงหลายองค์พร้อมกัน (Bulk Import)",
-                "ป้ายสีทอง Premium + ดันลำดับการมองเห็นในหน้าแนะนำ",
+                "เปิดขายพร้อมกันสูงสุด 200 องค์",
+                "แนะนำสินค้าจากระบบวันเดือนปีเกิด*",
+                "12 รูป/องค์ HD + กล้องส่องพระ Hover Zoom",
+                "อายุประกาศ 1 ปี (365 วัน) + Toggle เปิดใหม่",
+                "จัดชุด Bundle ไม่จำกัด + Google Maps",
+                "ไร้โฆษณา + ซ่อนสินค้าคู่แข่งในหน้าพระ",
+                "Bulk Import ลงหลายองค์ + ป้าย Premium",
               ].map((line) => (
-                <li key={line} className="flex items-start gap-2.5">
-                  <Check className="h-4.5 w-4.5 text-amber-300 shrink-0 mt-0.5" />
+                <li key={line} className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -466,23 +489,115 @@ export function PricingCheckoutClient({
               <button
                 type="button"
                 onClick={() => openCheckout("premium")}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-amber-400 text-[14.5px] font-extrabold text-[#1A1A18] hover:bg-amber-300 transition cursor-pointer shadow-md"
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-amber-400 text-[13.5px] font-extrabold text-[#1A1A18] hover:bg-amber-300 transition cursor-pointer shadow-md"
               >
                 <QrCode className="h-4 w-4" />
-                {currentTier === "premium"
-                  ? "ต่ออายุแพ็กเกจ Premium"
-                  : "สมัคร Premium (สแกนจ่าย QR)"}
+                {currentTier === "premium" ? "ต่ออายุ Premium" : "สมัคร Premium"}
               </button>
             ) : (
               <Link
                 href="/login?next=/pricing"
-                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-400 text-[14.5px] font-extrabold text-[#1A1A18] hover:bg-amber-300 transition"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-amber-400 text-[13.5px] font-extrabold text-[#1A1A18] hover:bg-amber-300 transition"
               >
                 เข้าสู่ระบบเพื่อสมัคร Premium
               </Link>
             )}
           </div>
         </div>
+
+        {/* PREMIUM+ CARD */}
+        <div className="card-float p-5 sm:p-6 flex flex-col justify-between space-y-5 ring-1 ring-amber-500/35 bg-gradient-to-b from-[#FFFBF2] to-white">
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-bold uppercase tracking-wider text-amber-800">
+                  <Crown className="h-3.5 w-3.5 text-amber-600" />
+                  Premium+
+                </span>
+                {currentTier === "premium_plus" ? (
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-900">
+                    {planExpiresAt ? `ถึง ${formatThaiDate(planExpiresAt)}` : "ใช้งานอยู่"}
+                  </span>
+                ) : null}
+              </div>
+              <h2 className="text-lg font-bold text-ink">Premium+ ร้านใหญ่</h2>
+              <p className="text-[12.5px] text-[#555550] leading-snug">
+                {PRICING_PLANS.premium_plus.tagline}
+              </p>
+            </div>
+
+            <div className="border-y border-black/[0.06] py-3.5 space-y-0.5">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-3xl font-extrabold tabular-nums text-ink">
+                  ฿
+                  {(cycle === "yearly"
+                    ? PRICING_PLANS.premium_plus.yearlyThb
+                    : PRICING_PLANS.premium_plus.monthlyThb
+                  ).toLocaleString("th-TH")}
+                </span>
+                <span className="text-[13px] text-[#666662]">
+                  {cycle === "yearly" ? "/ ปี" : "/ เดือน"}
+                </span>
+              </div>
+              <p className="text-[11.5px] text-amber-800 font-medium">
+                {cycle === "yearly"
+                  ? "เฉลี่ย ฿416/ด. (ประหยัด ฿998)"
+                  : "รายปี ฿4,990 (ฟรี 2 เดือน)"}
+              </p>
+            </div>
+
+            <ul className="space-y-2 text-[13px] text-[#3B3B37]">
+              {[
+                "เปิดขายพร้อมกันสูงสุด 500 องค์",
+                "แนะนำก่อนจากระบบวันเดือนปีเกิด*",
+                "ทุกสิทธิ์ในแพ็กเกจ Premium ครบทั้งหมด",
+                "12 รูป/องค์ HD + กล้องส่องพระ Hover Zoom",
+                "อายุประกาศ 1 ปี (365 วัน) + Bundle ไม่จำกัด",
+                "Google Maps + ไร้โฆษณา + ซ่อนคู่แข่ง",
+                "ดันลำดับมองเห็นสูงสุด + ป้าย Premium+",
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <Check className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => openCheckout("premium_plus")}
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-amber-600 text-[13.5px] font-bold text-white hover:bg-amber-700 transition cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+                {currentTier === "premium_plus" ? "ต่ออายุ Premium+" : "สมัคร Premium+"}
+              </button>
+            ) : (
+              <Link
+                href="/login?next=/pricing"
+                className="inline-flex h-10 w-full items-center justify-center rounded-full bg-amber-600 text-[13.5px] font-bold text-white hover:bg-amber-700 transition"
+              >
+                เข้าสู่ระบบเพื่อสมัคร Premium+
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Clear Policy Footnotes */}
+      <div className="rounded-2xl bg-[#F7F7F4] px-5 py-3.5 text-[12.5px] text-[#555550] leading-relaxed space-y-1">
+        <p>
+          • <strong>เงื่อนไขโปรเปิดตัว Free Tier:</strong> เปิดขายได้สูงสุด{" "}
+          <strong>{LAUNCH_PROMO_FREE_LISTINGS} องค์</strong> ถึงวันที่{" "}
+          <strong>{LAUNCH_PROMO_ENDS_LABEL_TH}</strong> (หลังจบโปรกลับสู่เกณฑ์ปกติ 4 องค์)
+          โดยระบบ<strong>ไม่ลบรูปภาพหรือข้อมูลทิ้ง</strong> — เพียงพักประกาศส่วนเกินไว้ให้เลือกเปิดขายต่อหรืออัปเกรดได้ทุกเมื่อ
+        </p>
+        <p>
+          • <strong>*ระบบแนะนำสินค้าจากวันเดือนปีเกิด:</strong> อยู่ระหว่างเปิดใช้งานเมื่อจำนวนรายการในตลาดครบเกณฑ์
+          ร้าน <strong>Premium / Premium+</strong> จะได้รับสิทธิ์เข้าร่วมแนะนำโดยอัตโนมัติทันทีที่เปิดระบบ
+        </p>
       </div>
 
       {/* Recent Payment Submissions Status (for logged-in user) */}
@@ -500,7 +615,7 @@ export function PricingCheckoutClient({
               >
                 <div>
                   <span className="font-bold text-ink">
-                    {s.targetPlan === "premium" ? "Premium" : "Pro"} (
+                    {getPlanDisplayLabel(s.targetPlan)} (
                     {s.billingCycle === "yearly" ? "รายปี" : "รายเดือน"})
                   </span>{" "}
                   ·{" "}
@@ -539,27 +654,33 @@ export function PricingCheckoutClient({
           <h2 className="text-[18px] font-bold text-ink">เปรียบเทียบสิทธิประโยชน์ทั้งหมด</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[13.5px]">
+          <table className="w-full min-w-[760px] text-left text-[13.5px]">
             <thead>
               <tr className="bg-[#F7F7F4] text-[#555550] border-b border-black/[0.06]">
                 <th className="px-5 py-3.5 font-semibold">ฟีเจอร์ / สิทธิ์</th>
-                <th className="px-4 py-3.5 font-semibold text-center">Free (฿0)</th>
-                <th className="px-4 py-3.5 font-semibold text-center text-cerulean">
+                <th className="px-3.5 py-3.5 font-semibold text-center">Free (฿0)</th>
+                <th className="px-3.5 py-3.5 font-semibold text-center text-cerulean">
                   Pro (฿199/ด.)
                 </th>
-                <th className="px-4 py-3.5 font-bold text-center text-amber-800 bg-amber-50/60">
+                <th className="px-3.5 py-3.5 font-bold text-center text-amber-900 bg-amber-50/70">
                   Premium (฿299/ด.)
+                </th>
+                <th className="px-3.5 py-3.5 font-bold text-center text-amber-800">
+                  Premium+ (฿499/ด.)
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.05]">
               {COMPARISON_ROWS.map((row) => (
                 <tr key={row.label} className="hover:bg-[#FAF9F7]">
-                  <td className="px-5 py-3.5 font-medium text-ink">{row.label}</td>
-                  <td className="px-4 py-3.5 text-center text-[#666662]">{row.free}</td>
-                  <td className="px-4 py-3.5 text-center font-medium text-ink">{row.pro}</td>
-                  <td className="px-4 py-3.5 text-center font-semibold text-ink bg-amber-50/35">
+                  <td className="px-5 py-3 font-medium text-ink">{row.label}</td>
+                  <td className="px-3.5 py-3 text-center text-[#666662]">{row.free}</td>
+                  <td className="px-3.5 py-3 text-center font-medium text-ink">{row.pro}</td>
+                  <td className="px-3.5 py-3 text-center font-semibold text-ink bg-amber-50/35">
                     {row.premium}
+                  </td>
+                  <td className="px-3.5 py-3 text-center font-semibold text-ink">
+                    {row.premiumPlus}
                   </td>
                 </tr>
               ))}
@@ -585,7 +706,7 @@ export function PricingCheckoutClient({
               <div>
                 <h2 className="text-lg font-bold text-ink flex items-center gap-2">
                   <QrCode className="h-5 w-5 text-cerulean" />
-                  สมัครแพ็กเกจ {checkoutPlan === "premium" ? "Premium" : "Pro"} (
+                  สมัครแพ็กเกจ {getPlanDisplayLabel(checkoutPlan)} (
                   {cycle === "yearly" ? "รายปี" : "รายเดือน"})
                 </h2>
                 <p className="text-[13px] text-[#555550] mt-0.5">
@@ -613,7 +734,7 @@ export function PricingCheckoutClient({
                   <h3 className="text-[16px] font-bold text-ink">ส่งสลิปเรียบร้อยแล้วครับ!</h3>
                   <p className="text-[13px] text-[#4B4B47] leading-relaxed">
                     ทีมงานจะตรวจสอบยอดโอนและเปิดสิทธิ์แพ็กเกจ{" "}
-                    <strong>{checkoutPlan === "premium" ? "Premium" : "Pro"}</strong>{" "}
+                    <strong>{getPlanDisplayLabel(checkoutPlan)}</strong>{" "}
                     ให้คุณโดยเร็วที่สุด (ปกติภายใน 15–30 นาที)
                   </p>
                 </div>
@@ -627,7 +748,6 @@ export function PricingCheckoutClient({
               </div>
             ) : (
               <form onSubmit={handleSubmitSlip} className="space-y-4">
-                {/* Step 1: PromptPay QR Box */}
                 <div className="rounded-2xl border border-[#DCE6EC] bg-[#F7FAFC] p-4 text-center space-y-3">
                   <div className="text-[12.5px] font-bold text-cerulean">
                     1. สแกน QR PromptPay เพื่อโอนยอด ฿{checkoutAmount.toLocaleString("th-TH")}.00
@@ -668,7 +788,6 @@ export function PricingCheckoutClient({
                   )}
                 </div>
 
-                {/* Step 2: Upload Slip */}
                 <div className="space-y-2">
                   <label className="block text-[13px] font-bold text-ink">
                     2. แนบรูปสลิปการโอนเงิน *
@@ -705,7 +824,6 @@ export function PricingCheckoutClient({
                   </label>
                 </div>
 
-                {/* Optional Transfer Note */}
                 <div>
                   <label className="mb-1 block text-[12.5px] font-semibold text-[#555550]">
                     หมายเหตุ / เวลาโอน (ไม่บังคับ)

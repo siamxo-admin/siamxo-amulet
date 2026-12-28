@@ -62,7 +62,7 @@ export default async function DashboardSettingsPage({
               <span className="text-cerulean">{planLimits.labelTh}</span>
             </div>
             <p className="text-[12.5px] text-[#666662]">
-              ดูรายละเอียดราคาและเปรียบเทียบสิทธิ์ Free / Pro / Premium ได้ที่หน้าแพ็กเกจและราคา
+              ดูรายละเอียดราคาและเปรียบเทียบสิทธิ์ Free / Pro / Premium / Premium+ ได้ที่หน้าแพ็กเกจและราคา
             </p>
           </div>
         </div>

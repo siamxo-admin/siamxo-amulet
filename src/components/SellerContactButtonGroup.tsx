@@ -40,6 +40,7 @@ export function SellerContactButtonGroup({
   const isProOrAdmin =
     seller.planTier === "pro" ||
     seller.planTier === "premium" ||
+    seller.planTier === "premium_plus" ||
     seller.planTier === "admin";
   const hasDirectContactSponsor = Boolean(DIRECT_SPONSORS.contact_modal);
 

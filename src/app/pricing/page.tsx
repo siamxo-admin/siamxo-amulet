@@ -10,14 +10,14 @@ import { PricingCheckoutClient } from "@/components/PricingCheckoutClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "แพ็กเกจและราคา (Free / Pro / Premium) — SiamXO",
+  title: "แพ็กเกจและราคา (Free / Pro / Premium / Premium+) — SiamXO",
   description:
-    "เปรียบเทียบแพ็กเกจเปิดร้านพระเครื่องบน SiamXO เริ่มต้นฟรี หรืออัปเกรด Pro ฿199/เดือน และ Premium ฿299/เดือน พร้อมกล้องส่องพระ HD, จัดชุด Bundle และแผนที่ร้าน",
+    "เปรียบเทียบแพ็กเกจเปิดร้านพระเครื่องบน SiamXO เริ่มต้นฟรี หรืออัปเกรด Pro ฿199 (50 องค์), Premium ฿299 (200 องค์) และ Premium+ ฿499 (500 องค์) พร้อมกล้องส่องพระ HD และระบบแนะนำตามวันเกิด",
 };
 
 export default async function PricingPage() {
   const session = await getCurrentSession();
-  let currentTier: "free" | "pro" | "premium" | "admin" = "free";
+  let currentTier: "free" | "pro" | "premium" | "premium_plus" | "admin" = "free";
   let planExpiresAt: string | null = null;
   let initialSubmissions: {
     id: string;
@@ -72,7 +72,7 @@ export default async function PricingPage() {
           แพ็กเกจและราคาเปิดร้านบน SiamXO
         </h1>
         <p className="text-[15px] text-[#555550] leading-relaxed">
-          เริ่มต้นลงขายได้ฟรี หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), ปักหมุดแผนที่ Google Maps และหน้าร้านไร้โฆษณาในราคาสบายกระเป๋า
+          เริ่มต้นลงขายได้ฟรี (โปรเปิดตัวสูงสุด 15 องค์) หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), แผนที่ร้าน และระบบแนะนำพระตามวันเกิดในราคาสบายกระเป๋า
         </p>
       </div>
 

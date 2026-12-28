@@ -77,7 +77,7 @@ export interface Seller {
   avatarUrl?: string;
   coverUrl?: string;
   googleMapsUrl?: string;
-  planTier?: "free" | "pro" | "premium" | "admin";
+  planTier?: "free" | "pro" | "premium" | "premium_plus" | "admin";
   planExpiresAt?: string | null;
   visibilityStatus?: "normal" | "restricted" | "suspended";
 }

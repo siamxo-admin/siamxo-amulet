@@ -52,7 +52,10 @@ export default async function DashboardPage() {
           : "Email";
 
   const daysToPlanExpiry =
-    profile.planExpiresAt && (planLimits.tier === "pro" || planLimits.tier === "premium")
+    profile.planExpiresAt &&
+    (planLimits.tier === "pro" ||
+      planLimits.tier === "premium" ||
+      planLimits.tier === "premium_plus")
       ? Math.ceil((Date.parse(profile.planExpiresAt) - Date.now()) / (24 * 60 * 60 * 1000))
       : null;
 
@@ -104,6 +107,8 @@ export default async function DashboardPage() {
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                     planLimits.tier === "admin"
                       ? "bg-ink text-white"
+                      : planLimits.tier === "premium_plus"
+                      ? "bg-amber-600 text-white"
                       : planLimits.tier === "premium"
                       ? "bg-amber-500 text-white"
                       : planLimits.tier === "pro"
@@ -111,7 +116,9 @@ export default async function DashboardPage() {
                       : "bg-[#EFEFEA] text-[#555550]"
                   }`}
                 >
-                  {planLimits.tier === "premium" || planLimits.tier === "pro" ? (
+                  {planLimits.tier === "premium_plus" ||
+                  planLimits.tier === "premium" ||
+                  planLimits.tier === "pro" ? (
                     <Crown className="h-3 w-3" />
                   ) : null}
                   {planLimits.badgeLabel}

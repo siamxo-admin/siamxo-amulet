@@ -116,7 +116,12 @@ export default async function ShopStorefrontPage({
                   <h1 className="text-xl sm:text-2xl font-bold text-ink">
                     {seller.displayName}
                   </h1>
-                  {seller.planTier === "premium" ? (
+                  {seller.planTier === "premium_plus" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
+                      <Crown className="h-3 w-3" />
+                      Premium+ Shop
+                    </span>
+                  ) : seller.planTier === "premium" ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
                       <Crown className="h-3 w-3" />
                       Premium Shop

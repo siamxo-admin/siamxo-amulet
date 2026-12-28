@@ -38,7 +38,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
     displayName: string;
     avatarUrl?: string;
     shopSlug?: string;
-    planTier?: "free" | "pro" | "premium" | "admin";
+    planTier?: "free" | "pro" | "premium" | "premium_plus" | "admin";
   } | null>(null);
 
   useEffect(() => {
@@ -300,6 +300,8 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
                         sessionUser.planTier === "admin"
                           ? "bg-ink text-white"
+                          : sessionUser.planTier === "premium_plus"
+                          ? "bg-amber-600 text-white"
                           : sessionUser.planTier === "premium"
                           ? "bg-amber-500 text-white"
                           : sessionUser.planTier === "pro"
@@ -307,11 +309,15 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                           : "bg-[#EFEFEA] text-[#555550]"
                       }`}
                     >
-                      {sessionUser.planTier === "premium" || sessionUser.planTier === "pro" ? (
+                      {sessionUser.planTier === "premium_plus" ||
+                      sessionUser.planTier === "premium" ||
+                      sessionUser.planTier === "pro" ? (
                         <Crown className="h-2.5 w-2.5" />
                       ) : null}
                       {sessionUser.planTier === "admin"
                         ? "Admin"
+                        : sessionUser.planTier === "premium_plus"
+                        ? "Premium+"
                         : sessionUser.planTier === "premium"
                         ? "Premium"
                         : sessionUser.planTier === "pro"

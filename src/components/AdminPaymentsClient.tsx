@@ -22,7 +22,7 @@ interface AdminPaymentRow {
   lineId: string;
   currentPlanTier: string;
   currentPlanExpiresAt: string | null;
-  targetPlan: "pro" | "premium";
+  targetPlan: "pro" | "premium" | "premium_plus";
   billingCycle: "monthly" | "yearly";
   amountThb: number;
   transferNote: string;
@@ -64,9 +64,15 @@ export function AdminPaymentsClient() {
   }, []);
 
   async function handleReview(row: AdminPaymentRow, decision: "approve" | "reject") {
+    const planLabel =
+      row.targetPlan === "premium_plus"
+        ? "PREMIUM+"
+        : row.targetPlan === "premium"
+        ? "PREMIUM"
+        : "PRO";
     const label =
       decision === "approve"
-        ? `อนุมัติเปลี่ยนบัญชี "${row.displayName}" เป็น ${row.targetPlan.toUpperCase()} (${
+        ? `อนุมัติเปลี่ยนบัญชี "${row.displayName}" เป็น ${planLabel} (${
             row.billingCycle === "yearly" ? "1 ปี" : "30 วัน"
           }) ยอด ฿${row.amountThb.toLocaleString("th-TH")} ใช่หรือไม่?`
         : `ยืนยันปฏิเสธสลิปของ "${row.displayName}" ใช่หรือไม่?`;
@@ -193,7 +199,13 @@ export function AdminPaymentsClient() {
                       </Link>
                       <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11.5px] font-bold text-amber-900">
                         <Crown className="h-3 w-3" />
-                        ขอสมัคร {row.targetPlan === "premium" ? "Premium" : "Pro"} (
+                        ขอสมัคร{" "}
+                        {row.targetPlan === "premium_plus"
+                          ? "Premium+"
+                          : row.targetPlan === "premium"
+                          ? "Premium"
+                          : "Pro"}{" "}
+                        (
                         {row.billingCycle === "yearly" ? "รายปี" : "รายเดือน"})
                       </span>
                     </div>

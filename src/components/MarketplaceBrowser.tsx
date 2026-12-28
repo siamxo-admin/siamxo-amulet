@@ -244,7 +244,8 @@ export function MarketplaceBrowser({
       }
       const tierBonus = (sellerId: string) => {
         const tier = sellerMap.get(sellerId)?.planTier;
-        if (tier === "premium" || tier === "admin") return 0.4;
+        if (tier === "premium_plus" || tier === "admin") return 0.6;
+        if (tier === "premium") return 0.4;
         if (tier === "pro") return 0.2;
         return 0;
       };

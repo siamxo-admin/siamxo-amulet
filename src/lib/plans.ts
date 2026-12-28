@@ -1,5 +1,5 @@
-export type PlanTier = "free" | "pro" | "premium" | "admin";
-export type PaidPlanTier = "pro" | "premium";
+export type PlanTier = "free" | "pro" | "premium" | "premium_plus" | "admin";
+export type PaidPlanTier = "pro" | "premium" | "premium_plus";
 export type BillingCycle = "monthly" | "yearly";
 
 export interface PlanLimits {
@@ -8,15 +8,15 @@ export interface PlanLimits {
   badgeLabel: string;
   /** Null = unlimited active listings */
   maxActiveListings: number | null;
-  /** Standard cap shown on /pricing even when launch promo unlocks Free */
+  /** Standard cap shown on /pricing even during launch promo */
   nominalListingCap: number | null;
-  launchUnlimitedFree: boolean;
+  launchPromoActive: boolean;
   maxPhotosPerListing: number;
   /** Max edge pixels for uploaded full-res image (Free standard vs HD) */
   photoFullEdgePx: number;
   /** Optical mouse-hover zoom ("กล้องส่องพระ") on /item/[id] */
   allowHoverZoom: boolean;
-  /** Days a listing remains active before auto-pausing (Free 30 / Pro 60 / Premium 365) */
+  /** Days a listing remains active before auto-pausing (Free 30 / Pro 60 / Premium+ 365) */
   listingDurationDays: number;
   canUploadCover: boolean;
   coverIsEarlyAccess: boolean;
@@ -27,15 +27,23 @@ export interface PlanLimits {
   canBulkImport: boolean;
   hideAds: boolean;
   hideCompetitorRelated: boolean;
+  /** Eligible to be featured in the Birth-Date / Auspicious Matching recommendation engine */
+  featuredInBirthMatch: boolean;
 }
 
 /**
  * Early-access launch switches:
- * - Free members can try unlimited listings & cover banners during early launch.
- * - Flip to `false` once traffic matures to enforce Free's 4-listing cap & Pro+ covers.
+ * - Free members can list up to 15 active items (normally 4) through June 30, 2027.
+ * - After the launch promo ends (or when toggled off), Free reverts to 4 items without deleting any photos/data.
  */
 export const EARLY_ACCESS_COVER_ENABLED = true;
-export const EARLY_ACCESS_UNLIMITED_FREE_LISTINGS = true;
+export const LAUNCH_PROMO_FREE_LISTINGS = 15;
+export const LAUNCH_PROMO_ENDS_ISO = "2027-06-30T23:59:59+07:00";
+export const LAUNCH_PROMO_ENDS_LABEL_TH = "30 มิ.ย. 2570";
+
+export function isLaunchPromoActive(): boolean {
+  return Date.now() <= Date.parse(LAUNCH_PROMO_ENDS_ISO);
+}
 
 export const PRICING_PLANS: Record<
   PaidPlanTier,
@@ -49,18 +57,39 @@ export const PRICING_PLANS: Record<
 > = {
   pro: {
     name: "Pro",
-    tagline: "สำหรับพ่อค้าพระและร้านค้าเปิดใหม่",
+    tagline: "สำหรับพ่อค้าพระและร้านเปิดใหม่",
     monthlyThb: 199,
     yearlyThb: 1990,
   },
   premium: {
     name: "Premium",
-    tagline: "เพิ่มอีกแค่ 100 บ. ปลดล็อกครบจบทุกฟีเจอร์",
+    tagline: "เพิ่มแค่ ฿100 ได้ 200 องค์ + แนะนำตามวันเกิด",
     monthlyThb: 299,
     yearlyThb: 2990,
     recommended: true,
   },
+  premium_plus: {
+    name: "Premium+",
+    tagline: "สำหรับร้านใหญ่ สต็อกเยอะ สูงสุด 500 องค์",
+    monthlyThb: 499,
+    yearlyThb: 4990,
+  },
 };
+
+export function getPlanDisplayLabel(tier: PlanTier | string | undefined | null): string {
+  switch (tier) {
+    case "admin":
+      return "Admin";
+    case "premium_plus":
+      return "Premium+";
+    case "premium":
+      return "Premium";
+    case "pro":
+      return "Pro";
+    default:
+      return "Free";
+  }
+}
 
 export function getSubscriptionAmountThb(
   tier: PaidPlanTier,
@@ -75,17 +104,24 @@ export function getBillingCycleDays(cycle: BillingCycle): number {
 }
 
 export function normalizePlanTier(raw: unknown): PlanTier {
-  if (raw === "pro" || raw === "premium" || raw === "admin") return raw;
+  if (raw === "pro" || raw === "premium" || raw === "premium_plus" || raw === "admin") {
+    return raw;
+  }
   return "free";
 }
 
 export function isPaidTier(tier: PlanTier | string | undefined | null): boolean {
-  return tier === "pro" || tier === "premium" || tier === "admin";
+  return (
+    tier === "pro" ||
+    tier === "premium" ||
+    tier === "premium_plus" ||
+    tier === "admin"
+  );
 }
 
 /**
  * Resolves the effective active tier taking `plan_expires_at` and admin override into account.
- * Expired Pro/Premium accounts gracefully fall back to `free` without deleting any listings or photos.
+ * Expired paid accounts gracefully fall back to `free` without deleting any listings or photos.
  */
 export function resolveEffectivePlanTier(
   rawTier: unknown,
@@ -95,7 +131,10 @@ export function resolveEffectivePlanTier(
   if (isAdmin) return "admin";
   const normalized = normalizePlanTier(rawTier);
   if (normalized === "admin") return "admin";
-  if ((normalized === "pro" || normalized === "premium") && planExpiresAt) {
+  if (
+    (normalized === "pro" || normalized === "premium" || normalized === "premium_plus") &&
+    planExpiresAt
+  ) {
     const expMs = Date.parse(planExpiresAt);
     if (Number.isFinite(expMs) && expMs < Date.now()) {
       return "free";
@@ -114,7 +153,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       badgeLabel: "Admin",
       maxActiveListings: null,
       nominalListingCap: null,
-      launchUnlimitedFree: false,
+      launchPromoActive: false,
       maxPhotosPerListing: 12,
       photoFullEdgePx: 1800,
       allowHoverZoom: true,
@@ -127,6 +166,31 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canBulkImport: true,
       hideAds: true,
       hideCompetitorRelated: true,
+      featuredInBirthMatch: true,
+    };
+  }
+
+  if (effective === "premium_plus") {
+    return {
+      tier: "premium_plus",
+      labelTh: "Premium+",
+      badgeLabel: "Premium+",
+      maxActiveListings: 500,
+      nominalListingCap: 500,
+      launchPromoActive: false,
+      maxPhotosPerListing: 12,
+      photoFullEdgePx: 1800,
+      allowHoverZoom: true,
+      listingDurationDays: 365,
+      canUploadCover: true,
+      coverIsEarlyAccess: false,
+      canCreateBundle: true,
+      maxActiveBundles: null,
+      canUseGoogleMaps: true,
+      canBulkImport: true,
+      hideAds: true,
+      hideCompetitorRelated: true,
+      featuredInBirthMatch: true,
     };
   }
 
@@ -135,9 +199,9 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       tier: "premium",
       labelTh: "Premium",
       badgeLabel: "Premium",
-      maxActiveListings: null,
-      nominalListingCap: null,
-      launchUnlimitedFree: false,
+      maxActiveListings: 200,
+      nominalListingCap: 200,
+      launchPromoActive: false,
       maxPhotosPerListing: 12,
       photoFullEdgePx: 1800,
       allowHoverZoom: true,
@@ -150,6 +214,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canBulkImport: true,
       hideAds: true,
       hideCompetitorRelated: true,
+      featuredInBirthMatch: true,
     };
   }
 
@@ -160,7 +225,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       badgeLabel: "Pro",
       maxActiveListings: 50,
       nominalListingCap: 50,
-      launchUnlimitedFree: false,
+      launchPromoActive: false,
       maxPhotosPerListing: 8,
       photoFullEdgePx: 1800,
       allowHoverZoom: true,
@@ -173,16 +238,18 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canBulkImport: false,
       hideAds: true,
       hideCompetitorRelated: false,
+      featuredInBirthMatch: false,
     };
   }
 
+  const promoActive = isLaunchPromoActive();
   return {
     tier: "free",
     labelTh: "Free",
     badgeLabel: "Free",
-    maxActiveListings: EARLY_ACCESS_UNLIMITED_FREE_LISTINGS ? null : 4,
+    maxActiveListings: promoActive ? LAUNCH_PROMO_FREE_LISTINGS : 4,
     nominalListingCap: 4,
-    launchUnlimitedFree: EARLY_ACCESS_UNLIMITED_FREE_LISTINGS,
+    launchPromoActive: promoActive,
     maxPhotosPerListing: 4,
     photoFullEdgePx: 1080,
     allowHoverZoom: false,
@@ -195,6 +262,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
     canBulkImport: false,
     hideAds: false,
     hideCompetitorRelated: false,
+    featuredInBirthMatch: false,
   };
 }
 

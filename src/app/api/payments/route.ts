@@ -34,7 +34,12 @@ export async function GET(req: NextRequest) {
   const planParam = req.nextUrl.searchParams.get("plan");
   const cycleParam = req.nextUrl.searchParams.get("cycle");
 
-  const targetPlan: PaidPlanTier = planParam === "pro" ? "pro" : "premium";
+  const targetPlan: PaidPlanTier =
+    planParam === "pro"
+      ? "pro"
+      : planParam === "premium_plus"
+      ? "premium_plus"
+      : "premium";
   const billingCycle: BillingCycle = cycleParam === "yearly" ? "yearly" : "monthly";
   const amountThb = getSubscriptionAmountThb(targetPlan, billingCycle);
 
@@ -121,8 +126,11 @@ export async function POST(req: NextRequest) {
     const transferNote = String(formData.get("transferNote") ?? "").trim().slice(0, 240);
     const slipFile = formData.get("slip");
 
-    if (rawPlan !== "pro" && rawPlan !== "premium") {
-      return NextResponse.json({ error: "กรุณาเลือกแพ็กเกจ Pro หรือ Premium" }, { status: 400 });
+    if (rawPlan !== "pro" && rawPlan !== "premium" && rawPlan !== "premium_plus") {
+      return NextResponse.json(
+        { error: "กรุณาเลือกแพ็กเกจ Pro, Premium หรือ Premium+" },
+        { status: 400 }
+      );
     }
     if (rawCycle !== "monthly" && rawCycle !== "yearly") {
       return NextResponse.json({ error: "กรุณาเลือกรอบบิลรายเดือนหรือรายปี" }, { status: 400 });
