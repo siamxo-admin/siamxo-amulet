@@ -38,7 +38,10 @@ import {
 import { AdSlot } from "@/components/AdSlot";
 import { ProvinceCombobox } from "@/components/ProvinceCombobox";
 import { MonkCombobox } from "@/components/MonkCombobox";
-import { SellPhotoEditorModal } from "@/components/SellPhotoEditorModal";
+import {
+  SellPhotoEditorModal,
+  type PhotoEditState,
+} from "@/components/SellPhotoEditorModal";
 import type { AiScanResult } from "@/types/collectible";
 
 const MAX_PHOTOS = 4;
@@ -67,6 +70,7 @@ interface SellPhoto {
   file: File;
   previewUrl: string;
   editNote?: string;
+  editState?: PhotoEditState;
   dhash?: string;
   optimized?: OptimizedImageVersions;
 }
@@ -459,7 +463,12 @@ function SellWizardInner() {
     });
   }
 
-  function handleSaveEditedPhoto(id: string, editedFile: File, note: string) {
+  function handleSaveEditedPhoto(
+    id: string,
+    editedFile: File,
+    note: string,
+    state: PhotoEditState
+  ) {
     setPhotos((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p;
@@ -469,6 +478,7 @@ function SellWizardInner() {
           file: editedFile,
           previewUrl: URL.createObjectURL(editedFile),
           editNote: note,
+          editState: state,
         };
       })
     );
@@ -486,6 +496,7 @@ function SellWizardInner() {
           file: p.originalFile,
           previewUrl: URL.createObjectURL(p.originalFile),
           editNote: undefined,
+          editState: undefined,
         };
       })
     );
@@ -1232,7 +1243,11 @@ function SellWizardInner() {
                         : "ring-1 ring-black/[0.06]"
                     }`}
                   >
-                    <div className="relative h-36 w-full">
+                    <div
+                      onClick={() => setEditingPhotoId(photo.id)}
+                      title="คลิกเพื่อจัดกรอบ / ขยับตำแหน่งภาพ"
+                      className="relative h-36 w-full cursor-pointer"
+                    >
                       <img
                         src={photo.previewUrl}
                         alt={photo.file.name}
@@ -1256,7 +1271,10 @@ function SellWizardInner() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => removePhoto(photo.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removePhoto(photo.id);
+                        }}
                         aria-label="ลบรูป"
                         className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 shadow-sm text-[#444440] hover:text-red-600 cursor-pointer"
                       >
@@ -1305,10 +1323,14 @@ function SellWizardInner() {
                       <button
                         type="button"
                         onClick={() => setEditingPhotoId(photo.id)}
-                        className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-semibold text-ink hover:bg-[#F3F3F0] cursor-pointer"
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold transition cursor-pointer ${
+                          idx === 0
+                            ? "bg-cerulean-soft text-cerulean hover:bg-cerulean hover:text-white"
+                            : "text-ink hover:bg-[#F3F3F0]"
+                        }`}
                       >
-                        <Wand2 className="h-3 w-3 text-cerulean" />
-                        แต่งรูป
+                        <Wand2 className="h-3 w-3" />
+                        จัดกรอบ
                       </button>
                     </div>
                   </div>
@@ -1345,7 +1367,7 @@ function SellWizardInner() {
           </button>
 
           <p className="text-[12px] text-[#666662] leading-relaxed px-1">
-            แนะนำแต่งพื้นหลังเฉพาะรูปปก แล้วเก็บภาพที่ 2–4 แบบเดิมไว้ให้ผู้ซื้อพิจารณา
+            แตะที่รูปหรือกด <strong>&ldquo;จัดกรอบ&rdquo;</strong> เพื่อขยับพระให้อยู่กลางกรอบ 1:1 (แนะนำแต่งเฉพาะรูปปก แล้วเก็บภาพที่ 2–4 แบบเดิมไว้ให้ผู้ซื้อพิจารณา)
           </p>
         </div>
 
@@ -1825,7 +1847,10 @@ function SellWizardInner() {
         <SellPhotoEditorModal
           originalFile={editingPhoto.originalFile}
           isCover={editingPhotoIndex === 0}
-          onSave={(file, note) => handleSaveEditedPhoto(editingPhoto.id, file, note)}
+          initialState={editingPhoto.editState}
+          onSave={(file, note, state) =>
+            handleSaveEditedPhoto(editingPhoto.id, file, note, state)
+          }
           onReset={() => handleResetPhoto(editingPhoto.id)}
           onClose={() => setEditingPhotoId(null)}
         />
@@ -1934,7 +1959,7 @@ function SellWizardInner() {
                 className="h-10 rounded-full bg-brand px-5 text-[14px] font-semibold text-white hover:bg-brand-dark transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {isLoggedIn === false
-                  ? "เข้าสู่ระบบด้วย LINE / อีเมล เพื่อเผยแพร่"
+                  ? "เข้าสู่ระบบด้วย LINE / Google เพื่อเผยแพร่"
                   : "ยืนยันและเผยแพร่ประกาศ"}
               </button>
             </div>

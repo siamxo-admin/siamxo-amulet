@@ -115,6 +115,27 @@ export async function processImageVersions(
 
 export type FrameMode = "original" | "contain" | "cover";
 
+/** Safe-zone inner ratio (82% of 1:1 square = 9% clean breathing margin per side) */
+export const SAFE_FRAME_RATIO = 0.82;
+
+export interface PhotoTransform {
+  /** Horizontal offset as fraction of output canvas width (-0.5 to 0.5, 0 = centered) */
+  offsetX: number;
+  /** Vertical offset as fraction of output canvas height (-0.5 to 0.5, 0 = centered) */
+  offsetY: number;
+  /** Zoom multiplier on top of base fit (0.5 to 3.0, default 1.0) */
+  zoom: number;
+  /** Rotation in degrees (-180 to 180, default 0) */
+  rotationDeg: number;
+}
+
+export const DEFAULT_PHOTO_TRANSFORM: PhotoTransform = {
+  offsetX: 0,
+  offsetY: 0,
+  zoom: 1,
+  rotationDeg: 0,
+};
+
 export interface StudioBackdrop {
   id: string;
   label: string;
@@ -122,6 +143,7 @@ export interface StudioBackdrop {
   outerColor: string;
   cssPreview: string;
   ring: string;
+  isDark?: boolean;
 }
 
 export const STUDIO_BACKDROPS: StudioBackdrop[] = [
@@ -148,6 +170,7 @@ export const STUDIO_BACKDROPS: StudioBackdrop[] = [
     outerColor: "#11110F",
     cssPreview: "radial-gradient(circle at 50% 42%, #3D3D38 0%, #11110F 100%)",
     ring: "border-[#3B3B37]",
+    isDark: true,
   },
   {
     id: "warm-gold",
@@ -164,6 +187,7 @@ export const STUDIO_BACKDROPS: StudioBackdrop[] = [
     outerColor: "#290B0B",
     cssPreview: "radial-gradient(circle at 50% 42%, #752624 0%, #290B0B 100%)",
     ring: "border-[#662422]",
+    isDark: true,
   },
 ];
 
@@ -189,38 +213,68 @@ function fillBackdrop(
 }
 
 /**
+ * Computes base fitted dimensions inside a square canvas of size S
+ * so CSS live preview and Canvas export match 100% pixel-for-pixel.
+ */
+export function computeBaseFitRect(
+  naturalWidth: number,
+  naturalHeight: number,
+  mode: FrameMode,
+  stageSize = 100
+): { width: number; height: number } {
+  if (!naturalWidth || !naturalHeight) {
+    return { width: stageSize * SAFE_FRAME_RATIO, height: stageSize * SAFE_FRAME_RATIO };
+  }
+  if (mode === "contain") {
+    const maxInner = stageSize * SAFE_FRAME_RATIO;
+    const scale = Math.min(maxInner / naturalWidth, maxInner / naturalHeight);
+    return { width: naturalWidth * scale, height: naturalHeight * scale };
+  }
+  const scale = Math.max(stageSize / naturalWidth, stageSize / naturalHeight);
+  return { width: naturalWidth * scale, height: naturalHeight * scale };
+}
+
+/**
  * Renders a photo into either its original aspect or a clean 1:1 square studio canvas.
- * Supports smooth radial studio spotlight gradients + optional soft contact shadow for cutouts.
+ * Supports pan, zoom, rotation, smooth radial studio spotlight gradients, and optional cutout shadow.
  */
 export async function renderFramedPhoto(
   source: Blob | File,
   mode: FrameMode,
   backdrop: StudioBackdrop | string = STUDIO_BACKDROPS[0],
   outputSize = 1600,
-  addCutoutShadow = false
+  addCutoutShadow = false,
+  transform: PhotoTransform = DEFAULT_PHOTO_TRANSFORM
 ): Promise<File> {
   const img = await decodeImage(source);
   const canvas = document.createElement("canvas");
+  const { offsetX, offsetY, zoom, rotationDeg } = {
+    ...DEFAULT_PHOTO_TRANSFORM,
+    ...transform,
+  };
 
   if (mode === "original") {
     const scale = Math.min(1, outputSize / Math.max(img.naturalWidth, img.naturalHeight));
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const rotatedQuarter = Math.abs(Math.round(rotationDeg) % 180) === 90;
+    const baseW = Math.max(1, Math.round(img.naturalWidth * scale));
+    const baseH = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.width = rotatedQuarter ? baseH : baseW;
+    canvas.height = rotatedQuarter ? baseW : baseH;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas context unavailable");
     fillBackdrop(ctx, canvas.width, canvas.height, backdrop);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    if (rotationDeg) ctx.rotate((rotationDeg * Math.PI) / 180);
     if (addCutoutShadow) {
-      ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
       ctx.shadowBlur = Math.round(canvas.width * 0.035);
       ctx.shadowOffsetY = Math.round(canvas.height * 0.014);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      ctx.restore();
-    } else {
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     }
+    ctx.drawImage(img, -baseW / 2, -baseH / 2, baseW, baseH);
+    ctx.restore();
   } else {
     canvas.width = outputSize;
     canvas.height = outputSize;
@@ -230,31 +284,24 @@ export async function renderFramedPhoto(
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    let dw = outputSize;
-    let dh = outputSize;
-    if (mode === "contain") {
-      const maxInner = outputSize * 0.86;
-      const scale = Math.min(maxInner / img.naturalWidth, maxInner / img.naturalHeight);
-      dw = img.naturalWidth * scale;
-      dh = img.naturalHeight * scale;
-    } else {
-      const scale = Math.max(outputSize / img.naturalWidth, outputSize / img.naturalHeight);
-      dw = img.naturalWidth * scale;
-      dh = img.naturalHeight * scale;
-    }
-    const dx = (outputSize - dw) / 2;
-    const dy = (outputSize - dh) / 2;
+    const { width: baseW, height: baseH } = computeBaseFitRect(
+      img.naturalWidth,
+      img.naturalHeight,
+      mode,
+      outputSize
+    );
 
+    ctx.save();
+    ctx.translate(outputSize / 2 + offsetX * outputSize, outputSize / 2 + offsetY * outputSize);
+    if (rotationDeg) ctx.rotate((rotationDeg * Math.PI) / 180);
+    if (zoom !== 1) ctx.scale(zoom, zoom);
     if (addCutoutShadow) {
-      ctx.save();
       ctx.shadowColor = "rgba(0, 0, 0, 0.30)";
       ctx.shadowBlur = Math.round(outputSize * 0.036);
       ctx.shadowOffsetY = Math.round(outputSize * 0.015);
-      ctx.drawImage(img, dx, dy, dw, dh);
-      ctx.restore();
-    } else {
-      ctx.drawImage(img, dx, dy, dw, dh);
     }
+    ctx.drawImage(img, -baseW / 2, -baseH / 2, baseW, baseH);
+    ctx.restore();
   }
 
   const { blob, mimeType } = await canvasToBlobWithFallback(canvas, 0.86);
