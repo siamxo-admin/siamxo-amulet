@@ -19,6 +19,7 @@ import {
   fetchListingByIdWithFallback,
   fetchListingsWithFallback,
 } from "@/lib/supabase/data";
+import { fetchBundlesForListing } from "@/lib/supabase/bundles";
 import {
   buildLineUrl,
   formatRelativeThai,
@@ -28,6 +29,7 @@ import {
 import { ListingGallery } from "@/components/ListingGallery";
 import { ListingCard } from "@/components/ListingCard";
 import { ShareCardGenerator } from "@/components/ShareCardGenerator";
+import { SteamBundleCard } from "@/components/SteamBundleCard";
 import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
@@ -60,9 +62,10 @@ export default async function ListingDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [detail, pool] = await Promise.all([
+  const [detail, pool, itemBundles] = await Promise.all([
     fetchListingByIdWithFallback(id),
     fetchListingsWithFallback(),
+    fetchBundlesForListing(id),
   ]);
   if (!detail) notFound();
 
@@ -131,18 +134,6 @@ export default async function ListingDetailPage({
   };
 
   const isSold = listing.status === "sold";
-  const attrsRecord = listing.attributes as Record<string, unknown>;
-  const isBundle = Boolean(attrsRecord.isBundle);
-  const bundleCount = Number(attrsRecord.bundleCount ?? 0);
-  const bundleLabel = attrsRecord.bundleLabel ? String(attrsRecord.bundleLabel) : "";
-  const bundleItems = Array.isArray(attrsRecord.bundleItems)
-    ? attrsRecord.bundleItems.map(String).filter(Boolean)
-    : [];
-  const pricePerItem =
-    isBundle && listing.priceType === "fixed" && bundleCount >= 2 && listing.priceThb > 0
-      ? Math.round(listing.priceThb / bundleCount)
-      : null;
-
   const attrRows = vertical.attributes
     .map((field) => {
       const raw = listing.attributes[field.key];
@@ -208,39 +199,27 @@ export default async function ListingDetailPage({
 
       {/* Main 2-column Detail Layout */}
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
-        {/* Left: Gallery & Description */}
+        {/* Left: Gallery, Steam-Style Bundle Recommendations & Description */}
         <div className="space-y-6">
           <ListingGallery media={listing.media} />
+
+          {/* Steam-Style Bundle Recommendation when this item belongs to 1+ active Bundles */}
+          {!isSold && itemBundles.length > 0 ? (
+            <div className="space-y-3">
+              {itemBundles.map((bundle) => (
+                <SteamBundleCard
+                  key={bundle.id}
+                  bundle={bundle}
+                  highlightListingId={listing.id}
+                  compact
+                />
+              ))}
+            </div>
+          ) : null}
 
           {/* Description */}
           <div className="rounded-xl border border-[#E5E5E0] bg-white p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#141413]">รายละเอียดเพิ่มเติม</h2>
-            {isBundle ? (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-bold text-amber-950">
-                    รายการขายแบบชุด (Bundle)
-                    {bundleLabel ? ` · ${bundleLabel}` : ""}
-                  </span>
-                  {bundleCount >= 2 ? (
-                    <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[12px] font-semibold text-white">
-                      รวม {bundleCount} องค์
-                    </span>
-                  ) : null}
-                </div>
-                {bundleItems.length > 0 ? (
-                  <ol className="list-decimal list-inside space-y-1 text-[14px] text-amber-950/90">
-                    {bundleItems.map((bItem, i) => (
-                      <li key={i}>{bItem}</li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-[13px] text-amber-900/85">
-                    จำหน่ายยกชุดตามรูปภาพ กรุณาสอบถามรายละเอียดแต่ละองค์เพิ่มเติมกับผู้ขายโดยตรง
-                  </p>
-                )}
-              </div>
-            ) : null}
             {Array.isArray((listing.attributes as Record<string, unknown>).blessings) &&
             ((listing.attributes as Record<string, unknown>).blessings as string[]).length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -304,12 +283,6 @@ export default async function ListingDetailPage({
                 <span className="rounded-full bg-[#FAF8F3] border border-[#E9E4DA] px-2.5 py-0.5 font-mono">
                   #{listing.id}
                 </span>
-                {isBundle ? (
-                  <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                    ขายยกชุด{bundleCount >= 2 ? ` ${bundleCount} องค์` : ""}
-                    {bundleLabel ? ` · ${bundleLabel}` : ""}
-                  </span>
-                ) : null}
                 <span className="inline-flex items-center gap-1">
                   <Eye className="h-3.5 w-3.5" />
                   {listing.viewCount.toLocaleString("th-TH")} ครั้ง
@@ -333,11 +306,6 @@ export default async function ListingDetailPage({
                     ? "พระโชว์"
                     : formatThb(listing.priceThb)}
                 </span>
-                {pricePerItem && !isSold ? (
-                  <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900 tabular-nums">
-                    เฉลี่ย {formatThb(pricePerItem)} / องค์
-                  </span>
-                ) : null}
                 {listing.priceType === "negotiable" && !isSold ? (
                   <span className="rounded-full bg-[#FAF8F3] border border-[#E9E4DA] px-2.5 py-0.5 text-xs font-medium text-[#57534E]">
                     ต่อรองได้

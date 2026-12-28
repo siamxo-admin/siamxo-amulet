@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   Camera,
   ExternalLink,
+  Layers,
   Phone,
   Settings,
   ShieldAlert,
@@ -99,6 +100,13 @@ export default async function DashboardPage() {
 
           {/* Compact Quick-Action Pills tucked right into the header */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/dashboard/bundles"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-amber-100/90 px-4 text-[13.5px] font-semibold text-amber-950 hover:bg-amber-600 hover:text-white transition"
+            >
+              <Layers className="h-4 w-4" />
+              <span>จัดชุดโปร (Bundle)</span>
+            </Link>
             <Link
               href="/scan"
               className="inline-flex h-10 items-center gap-2 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"

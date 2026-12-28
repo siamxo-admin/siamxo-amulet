@@ -91,8 +91,8 @@ export default async function DashboardSettingsPage({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-[13px]">
           {[
             {
-              title: "ลงขายแบบชุด (Bundle)",
-              desc: "ชุดกรรมการ, แพ็กคู่, เหมาชุด, ยกลัง พร้อมคำนวณราคาเฉลี่ยต่อองค์",
+              title: "จัดชุดโปรโมชัน (Bundle)",
+              desc: "จับคู่พระหลายองค์ขายราคาโปร แสดงหมวดชุดสุดคุ้มและแนะนำอัตโนมัติในหน้าสินค้าแต่ละองค์",
               unlocked: planLimits.canCreateBundle,
             },
             {

@@ -111,19 +111,6 @@ export async function POST(req: NextRequest) {
       ? body.media.slice(0, planLimits.maxPhotosPerListing)
       : [];
 
-    // Enforce Pro-only Bundle listing feature server-side
-    const rawAttrs = (body.attributes ?? {}) as Record<string, unknown>;
-    const wantsBundle = Boolean(rawAttrs.isBundle);
-    if (wantsBundle && !planLimits.canCreateBundle) {
-      return NextResponse.json(
-        {
-          error:
-            "ฟีเจอร์ลงขายแบบชุด (Bundle) สงวนสิทธิ์เฉพาะสมาชิกแพ็กเกจรายเดือน (Pro Shop) เท่านั้นครับ",
-        },
-        { status: 403 }
-      );
-    }
-
     if (!title) {
       return NextResponse.json({ error: "กรุณากรอกหัวข้อประกาศ" }, { status: 400 });
     }
@@ -164,33 +151,9 @@ export async function POST(req: NextRequest) {
       await admin.from("profiles").update(profilePatch).eq("id", session.userId);
     }
 
-    // 4. Insert listing (sanitize bundle metadata cleanly)
-    const sanitizedAttrs: Record<string, unknown> = { ...rawAttrs };
-    if (wantsBundle) {
-      const rawCount = Math.floor(Number(rawAttrs.bundleCount ?? 2));
-      const bundleCount = Number.isFinite(rawCount) ? Math.min(999, Math.max(2, rawCount)) : 2;
-      const bundleLabel = String(rawAttrs.bundleLabel ?? "").trim().slice(0, 40);
-      const bundleItems = Array.isArray(rawAttrs.bundleItems)
-        ? rawAttrs.bundleItems
-            .map((item) => String(item).trim().slice(0, 80))
-            .filter(Boolean)
-            .slice(0, 15)
-        : [];
-      sanitizedAttrs.isBundle = true;
-      sanitizedAttrs.bundleCount = bundleCount;
-      if (bundleLabel) sanitizedAttrs.bundleLabel = bundleLabel;
-      else delete sanitizedAttrs.bundleLabel;
-      if (bundleItems.length > 0) sanitizedAttrs.bundleItems = bundleItems;
-      else delete sanitizedAttrs.bundleItems;
-    } else {
-      delete sanitizedAttrs.isBundle;
-      delete sanitizedAttrs.bundleCount;
-      delete sanitizedAttrs.bundleLabel;
-      delete sanitizedAttrs.bundleItems;
-    }
-
+    // 4. Insert listing
     const attributes = {
-      ...sanitizedAttrs,
+      ...(body.attributes ?? {}),
       ...(contactPhone ? { contactPhone } : {}),
       ...(contactLineId ? { contactLineId } : {}),
     };

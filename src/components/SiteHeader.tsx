@@ -215,6 +215,16 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             ตลาดพระ
           </Link>
           <Link
+            href="/bundles"
+            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
+              pathname.startsWith("/bundles")
+                ? "text-cerulean bg-cerulean-soft font-semibold"
+                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
+            }`}
+          >
+            จัดชุดสุดคุ้ม
+          </Link>
+          <Link
             href="/scan"
             className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
               pathname === "/scan"
@@ -374,6 +384,9 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
         <div className="md:hidden border-t border-black/[0.06] bg-white px-4 py-3 flex flex-col gap-1 text-[14.5px]">
           <Link href={vertical.routeBase} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
             ตลาดพระเครื่องทั้งหมด
+          </Link>
+          <Link href="/bundles" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-amber-800 hover:bg-amber-50">
+            จัดชุดสุดคุ้ม (Bundle)
           </Link>
           <Link href="/scan" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-cerulean hover:bg-cerulean-soft">
             สแกนรูปเช็กรุ่น (ฟรี)

@@ -141,3 +141,37 @@ export interface AiScanResult {
   suggestedTags: string[];
   disclaimer: string;
 }
+
+export type BundleStatus = "active" | "sold" | "archived";
+
+export interface BundleListingItem {
+  /** Database UUID for relational operations */
+  dbId: string;
+  /** Public route ID (public_code ?? dbId) for /item/[id] */
+  id: string;
+  title: string;
+  priceThb: number;
+  priceType: PriceType;
+  status: ListingStatus;
+  thumbUrl: string;
+  entitySlug: string;
+  province: string;
+}
+
+export interface BundleView {
+  id: string;
+  sellerId: string;
+  title: string;
+  description: string;
+  bundlePriceThb: number;
+  originalTotalThb: number;
+  discountThb: number;
+  discountPct: number;
+  status: BundleStatus;
+  /** True only when bundle is active AND all constituent listings (>=2) are active with fixed price */
+  isAvailable: boolean;
+  unavailableReason?: string;
+  createdAt: string;
+  items: BundleListingItem[];
+  seller: Seller;
+}

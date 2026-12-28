@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Layers } from "lucide-react";
+import { BadgeCheck } from "lucide-react";
 import type { Listing, Seller } from "@/types/collectible";
 import { formatRelativeThai, formatThb } from "@/lib/format";
 import { AmuletVisual } from "./AmuletVisual";
@@ -17,14 +17,8 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
   const yearBe = listing.attributes.yearBe;
   const material = listing.attributes.material;
   const isSold = listing.status === "sold";
-  const isBundle = Boolean(listing.attributes.isBundle);
-  const bundleCount = Number(listing.attributes.bundleCount ?? 0);
-  const bundleLabel = listing.attributes.bundleLabel
-    ? String(listing.attributes.bundleLabel)
-    : "";
 
   const metaLine = [
-    isBundle && bundleLabel ? bundleLabel : "",
     material ? String(material) : "",
     yearBe ? `ปี ${yearBe}` : "",
     hasCert ? `บัตร${String(listing.attributes.certificateIssuer)}` : "",
@@ -45,11 +39,6 @@ export function ListingCard({ listing, seller }: ListingCardProps) {
         {isSold ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-ink/85 px-2.5 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-sm">
             ปิดการขายแล้ว
-          </span>
-        ) : isBundle ? (
-          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-amber-600/95 px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm backdrop-blur-xs">
-            <Layers className="h-3 w-3" />
-            {bundleCount >= 2 ? `ชุด ${bundleCount} องค์` : "ขายยกชุด"}
           </span>
         ) : listing.isFeatured ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-sage-dark px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm">
