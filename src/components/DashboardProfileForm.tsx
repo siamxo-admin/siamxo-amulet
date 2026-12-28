@@ -214,9 +214,7 @@ export function DashboardProfileForm({
 
       setJustSaved(true);
       setSavedMsg(
-        data.needsMigration
-          ? "บันทึกข้อมูลหลักแล้ว (กรุณารันไฟล์ SQL 003 และ 005 ใน Supabase เพื่อบันทึกข้อมูลเพิ่มเติมครบทุกช่อง)"
-          : "บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว — ระบบจะช่วยกรอกให้อัตโนมัติทุกครั้งที่ลงประกาศ"
+        "บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว — ระบบจะช่วยกรอกให้อัตโนมัติทุกครั้งที่ลงประกาศ"
       );
       router.refresh();
       setTimeout(() => setJustSaved(false), 3500);

@@ -100,18 +100,12 @@ function LoginFormInner() {
         </div>
 
         {!lineConfigured || !googleConfigured ? (
-          <p className="text-[11.5px] text-center text-[#787872] leading-relaxed">
+          <p className="text-[12px] text-center text-[#787872] leading-relaxed">
             {!googleConfigured ? (
-              <span>
-                Google Login พร้อมใช้งานหลังตั้งค่า <code>GOOGLE_CLIENT_ID</code> และ{" "}
-                <code>GOOGLE_CLIENT_SECRET</code>
-              </span>
+              <span>ช่องทาง Google กำลังเปิดให้บริการเร็ว ๆ นี้</span>
             ) : null}
             {!lineConfigured ? (
-              <span className="block">
-                LINE Login พร้อมใช้งานหลังตั้งค่า <code>LINE_CHANNEL_ID</code> และ{" "}
-                <code>LINE_CHANNEL_SECRET</code>
-              </span>
+              <span className="block">ช่องทาง LINE กำลังเปิดให้บริการเร็ว ๆ นี้</span>
             ) : null}
           </p>
         ) : null}

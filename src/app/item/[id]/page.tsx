@@ -167,7 +167,7 @@ export default async function ListingDetailPage({
       {isSold ? (
         <div className="mb-4 rounded-2xl border border-[#1A1A1A]/15 bg-[#1A1A1A] px-5 py-4 text-white flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-bold">รายการนี้ปิดการขายแล้ว (Sold Archive)</p>
+            <p className="text-sm font-bold">รายการนี้ปิดการขายแล้ว</p>
             <p className="text-xs text-white/75 mt-0.5">
               เก็บหน้านี้ไว้เป็นข้อมูลอ้างอิงราคากลาง — คุณสามารถเลือกชมรายการรุ่นใกล้เคียงที่ยังเปิดเช่าอยู่ด้านล่างได้ครับ
             </p>

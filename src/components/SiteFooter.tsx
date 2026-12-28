@@ -53,7 +53,7 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
               </li>
               <li>
                 <Link href={`${vertical.routeBase}?includeSold=1`} className="hover:text-[#141413] transition">
-                  คลังราคาปิดการขาย (Sold Archive)
+                  ประวัติราคาปิดการขาย
                 </Link>
               </li>
               <li>

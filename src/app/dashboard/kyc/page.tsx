@@ -180,7 +180,7 @@ export default function DashboardKycPage() {
             {statusData.idLast4 ? ` · เลขท้ายบัตร ${statusData.idLast4}` : ""}
           </p>
           <p className="text-[12.5px] text-[#787872]">
-            รูปบัตรประชาชนถูกลบออกจากระบบแล้วหลังอนุมัติ เหลือเก็บเฉพาะข้อมูลยืนยันแบบปลอดภัยตาม PDPA
+            ข้อมูลการยืนยันตัวตนของคุณถูกจัดเก็บเป็นความลับตามนโยบายความเป็นส่วนตัว
           </p>
         </div>
       ) : statusData?.kycStatus === "pending" || justSubmitted ? (
@@ -190,8 +190,7 @@ export default function DashboardKycPage() {
           </div>
           <h2 className="text-xl font-bold text-ink">อยู่ระหว่างรอทีมงานตรวจสอบ</h2>
           <p className="text-[14px] text-[#555550] max-w-md mx-auto leading-relaxed">
-            ได้รับคำขอและภาพยืนยันตัวตนของคุณเรียบร้อยแล้ว ทีมงานจะตรวจสอบและแจ้งผลภายใน 24–48 ชั่วโมง
-            เมื่ออนุมัติแล้วระบบจะลบรูปบัตรประชาชนทิ้งทันทีอัตโนมัติครับ
+            ได้รับคำขอและภาพยืนยันตัวตนของคุณเรียบร้อยแล้ว ทีมงานจะตรวจสอบและแจ้งผลภายใน 24–48 ชั่วโมงครับ
           </p>
         </div>
       ) : (
@@ -210,11 +209,11 @@ export default function DashboardKycPage() {
           <div className="card-float p-5 bg-[#F7F9FA] flex items-start gap-3">
             <Lock className="h-5 w-5 text-cerulean shrink-0 mt-0.5" />
             <div className="text-[13.5px] text-[#3B3B37] leading-relaxed space-y-1">
-              <div className="font-bold text-ink">หลักการดูแลข้อมูลส่วนบุคคล (PDPA)</div>
+              <div className="font-bold text-ink">ข้อมูลของคุณถูกเก็บเป็นความลับ</div>
               <p>
-                • <strong>รูปบัตรประชาชน:</strong> ใช้เทียบใบหน้าและชื่อเท่านั้น และจะ <strong>ถูกลบออกจากระบบทันที</strong> เมื่อกดอนุมัติหรือปฏิเสธ
-                <br />• <strong>เลขบัตร 13 หลัก:</strong> ระบบไม่เก็บเลขเต็มแบบอ่านได้ — เก็บเฉพาะรหัสเข้ารหัสทางเดียว (Hash) และเลขท้าย 4 หลัก
-                <br />• <strong>รูป Selfie ถือป้าย:</strong> เก็บไว้ในพื้นที่ปิดที่เข้าถึงได้เฉพาะผู้ดูแลระบบ เพื่อเป็นหลักฐานการตรวจสอบย้อนหลัง
+                เราใช้รูปบัตรประชาชนเพื่อตรวจสอบความตรงกันของชื่อและใบหน้าเท่านั้น
+                <strong> ไม่แสดงข้อมูลส่วนตัวหรือเลขบัตรประชาชนให้บุคคลอื่นเห็นบนหน้าเว็บ</strong>{" "}
+                และเก็บรักษาเฉพาะเท่าที่จำเป็นตามนโยบายความเป็นส่วนตัว
               </p>
             </div>
           </div>
@@ -256,7 +255,7 @@ export default function DashboardKycPage() {
                   className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14px] tabular-nums text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
                 <p className="mt-1 text-[11.5px] text-[#787872]">
-                  ไม่เก็บเลขเต็ม — เก็บเฉพาะ Hash และเลขท้าย 4 หลัก
+                  เก็บเป็นความลับ ไม่แสดงบนหน้าเว็บ
                 </p>
               </div>
             </div>
@@ -337,8 +336,7 @@ export default function DashboardKycPage() {
                   2. รูปหน้าบัตรประชาชน *
                 </div>
                 <p className="text-[12px] text-[#666662] leading-snug">
-                  <strong>แนะนำปิด/ขีดฆ่าช่องศาสนา</strong> (ไม่ต้องส่งหลังบัตร) —{" "}
-                  <span className="text-brand font-medium">ระบบลบรูปนี้ทิ้งทันทีหลังตรวจ</span>
+                  <strong>แนะนำปิด/ขีดฆ่าช่องศาสนา</strong> (ไม่ต้องส่งหลังบัตร)
                 </p>
 
                 {idCardPreview ? (
@@ -389,9 +387,9 @@ export default function DashboardKycPage() {
               <span>
                 ข้าพเจ้ายินยอมให้ SiamXO ตรวจสอบข้อมูลยืนยันตัวตนตาม{" "}
                 <Link href="/privacy" className="underline text-cerulean">
-                  นโยบายความเป็นส่วนตัว (PDPA)
+                  นโยบายความเป็นส่วนตัว
                 </Link>{" "}
-                โดยเข้าใจว่ารูปบัตรประชาชนจะถูกลบออกทันทีหลังตรวจสอบเสร็จ และเก็บรักษาเฉพาะรูป Selfie ถือป้าย ชื่อจริง รหัสแฮชเลขบัตร และบันทึกเวลาไว้เป็นหลักฐานภายในเท่านั้น
+                และรับรองว่าข้อมูลที่ยื่นเป็นความจริงทุกประการ
               </span>
             </label>
 

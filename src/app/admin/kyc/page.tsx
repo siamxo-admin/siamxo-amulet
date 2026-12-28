@@ -69,8 +69,8 @@ export default function AdminKycPage() {
   async function decide(id: string, action: "approve" | "reject") {
     const label =
       action === "approve"
-        ? "ยืนยันอนุมัติ KYC และลบรูปบัตรประชาชนทิ้งทันที?"
-        : "ยืนยันปฏิเสธคำขอและลบรูปบัตรประชาชนทิ้งทันที?";
+        ? "ยืนยันอนุมัติการยืนยันตัวตนของร้านนี้?"
+        : "ยืนยันปฏิเสธคำขอยืนยันตัวตนของร้านนี้?";
     if (!window.confirm(label)) return;
 
     setBusyId(id);
@@ -107,11 +107,10 @@ export default function AdminKycPage() {
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
             <BadgeCheck className="h-6 w-6 text-cerulean" />
-            ตรวจอนุมัติยืนยันตัวตน (KYC — Admin เท่านั้น)
+            ตรวจอนุมัติยืนยันตัวตน
           </h1>
           <p className="text-[13.5px] text-[#666662]">
-            กดอนุมัติหรือปฏิเสธแล้ว <strong>รูปบัตรประชาชนจะถูกลบออกจาก Storage ทันที</strong>{" "}
-            เหลือเก็บเฉพาะรูป Selfie ถือป้าย + ชื่อจริง + Hash เลขบัตร + IP Log ไว้ตรวจสอบย้อนหลัง
+            ตรวจสอบข้อมูลผู้ขายที่ยื่นยืนยันตัวตน และจัดการอนุมัติหรือปฏิเสธคำขอได้จากที่นี่
           </p>
         </div>
 
@@ -141,7 +140,7 @@ export default function AdminKycPage() {
           <BadgeCheck className="h-8 w-8 text-cerulean mx-auto" />
           <p className="text-[15.5px] font-bold text-ink">ยังไม่มีคำขอยืนยันตัวตน</p>
           <p className="text-[13.5px] text-[#666662]">
-            เมื่อผู้ขายยื่นเอกสารจากหน้า /dashboard/kyc คำขอจะมาแสดงที่นี่
+            เมื่อผู้ขายยื่นเอกสารยืนยันตัวตน รายการจะแสดงที่นี่
           </p>
         </div>
       ) : (
@@ -178,14 +177,13 @@ export default function AdminKycPage() {
                       )}
                       {r.bankName ? ` · ธนาคาร: ${r.bankName}` : ""}
                       {` · ยื่นเมื่อ ${new Date(r.createdAt).toLocaleString("th-TH")}`}
-                      {r.submittedIp ? ` · IP: ${r.submittedIp}` : ""}
                     </div>
                   </div>
 
                   {r.idCardDeleted ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-3 py-1 text-[11.5px] font-semibold text-sage-dark">
                       <Trash2 className="h-3.5 w-3.5" />
-                      ลบรูปบัตรแล้ว (PDPA)
+                      ลบสำเนาบัตรแล้ว
                     </span>
                   ) : null}
                 </div>
@@ -194,7 +192,7 @@ export default function AdminKycPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <div className="text-[12.5px] font-semibold text-[#555550]">
-                      1. Selfie ถือป้าย (เก็บเป็นหลักฐานยืนยันย้อนหลัง)
+                      1. รูปถ่ายยืนยันตัวตนถือป้าย
                     </div>
                     {r.selfieUrl ? (
                       <a
@@ -214,7 +212,7 @@ export default function AdminKycPage() {
 
                   <div className="space-y-1.5">
                     <div className="text-[12.5px] font-semibold text-[#555550]">
-                      2. หน้าบัตรประชาชน (จะถูกลบทันทีหลังตัดสิน)
+                      2. รูปด้านหน้าบัตรประชาชน
                     </div>
                     {r.idCardUrl ? (
                       <a
@@ -250,7 +248,7 @@ export default function AdminKycPage() {
                         className="inline-flex h-10 items-center gap-1.5 rounded-full bg-sage-dark px-5 text-[13px] font-semibold text-white hover:brightness-95 cursor-pointer disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        อนุมัติ KYC + ลบรูปบัตร
+                        อนุมัติยืนยันตัวตน
                       </button>
                       <button
                         type="button"
@@ -259,7 +257,7 @@ export default function AdminKycPage() {
                         className="inline-flex h-10 items-center gap-1.5 rounded-full bg-red-600 px-5 text-[13px] font-semibold text-white hover:bg-red-700 cursor-pointer disabled:opacity-50"
                       >
                         <XCircle className="h-4 w-4" />
-                        ปฏิเสธ + ลบรูปบัตร
+                        ปฏิเสธคำขอ
                       </button>
                     </div>
                   </div>

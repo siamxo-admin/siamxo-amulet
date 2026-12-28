@@ -293,7 +293,7 @@ export default function AdminSeedPage() {
             นำเข้าพระเครื่องแบบกลุ่มด้วย AI (Bulk Importer)
           </h1>
           <p className="mt-1 text-sm text-[#666662]">
-            ลากรูปเข้าทีเดียวสูงสุด 20 องค์ → ตรวจรูปซ้ำ (dHash) → AI เติมข้อมูล + สร้างสคริปต์ TikTok/Reels → ส่งออก JSON/CSV
+            ลากรูปเข้าทีเดียวสูงสุด 20 องค์ → ช่วยตรวจรูปซ้ำ → ช่วยร่างข้อมูล + สคริปต์วิดีโอ → ดาวน์โหลดรายการ
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
@@ -321,7 +321,7 @@ export default function AdminSeedPage() {
           คลิกเลือกหรือลากรูปพระเครื่องหลายไฟล์พร้อมกัน (สูงสุด 20 รูป/ล็อต)
         </span>
         <span className="mt-1 text-xs text-[#666662]">
-          ระบบคำนวณ dHash ในเบราว์เซอร์เพื่อจับรูปซ้ำทันที · ไม่มีการอัปโหลดขึ้นคลาวด์ภายนอกจนกว่าจะเชื่อม R2
+          ช่วยตรวจสอบรูปซ้ำให้อัตโนมัติก่อนลงประกาศจริง
         </span>
         <input
           type="file"
@@ -420,7 +420,7 @@ export default function AdminSeedPage() {
                     <div className="flex items-center gap-1.5 rounded bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                       <span>
-                        แจ้งเตือนรูปซ้ำ/คล้าย: ใกล้เคียงกับ <strong>{dup.duplicateOfLabel}</strong> (ระยะ dHash {dup.distance}/64)
+                        แจ้งเตือนรูปซ้ำ/คล้าย: ใกล้เคียงกับ <strong>{dup.duplicateOfLabel}</strong>
                       </span>
                     </div>
                   ) : null}

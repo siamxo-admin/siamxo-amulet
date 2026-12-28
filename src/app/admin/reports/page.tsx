@@ -122,10 +122,10 @@ export default function AdminReportsPage() {
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
             <ShieldAlert className="h-6 w-6 text-brand" />
-            จัดการรายงานและคำชี้แจง (Admin เท่านั้น)
+            จัดการรายงานและคำชี้แจง
           </h1>
           <p className="text-[13.5px] text-[#666662]">
-            ตรวจสอบหลักฐานแบบปิด ลดการมองเห็นชั่วคราว และปลดล็อกบัญชีเมื่อผู้ขายชี้แจงเรียบร้อย
+            ตรวจสอบหลักฐานแบบส่วนตัว ปรับการมองเห็นชั่วคราว และปลดล็อกบัญชีเมื่อชี้แจงเรียบร้อย
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export default function AdminReportsPage() {
           <ShieldCheck className="h-8 w-8 text-sage-dark mx-auto" />
           <p className="text-[15.5px] font-bold text-ink">ยังไม่มีรายงานปัญหาเข้ามา</p>
           <p className="text-[13.5px] text-[#666662]">
-            เมื่อสมาชิกส่งรายงานพร้อมภาพหลักฐานจากหน้า /report รายการจะมาปรากฏที่นี่
+            เมื่อสมาชิกส่งรายงานพร้อมภาพหลักฐาน รายการจะมาปรากฏที่นี่
           </p>
         </div>
       ) : (
@@ -232,7 +232,7 @@ export default function AdminReportsPage() {
                   {r.evidenceUrls.length > 0 ? (
                     <div className="space-y-1.5">
                       <div className="text-[12px] font-semibold text-[#666662]">
-                        ภาพหลักฐานจากผู้แจ้ง ({r.evidenceUrls.length} รูป · ลิงก์ลับชั่วคราว):
+                        ภาพหลักฐานจากผู้แจ้ง ({r.evidenceUrls.length} รูป):
                       </div>
                       <div className="flex flex-wrap gap-2.5">
                         {r.evidenceUrls.map((url, idx) => (
@@ -285,7 +285,7 @@ export default function AdminReportsPage() {
                     type="text"
                     value={notes[r.id] ?? ""}
                     onChange={(e) => setNotes((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                    placeholder="ข้อความแจ้งเจ้าของร้าน (เห็นเฉพาะเจ้าของร้านใน /dashboard) หรือบันทึกแอดมิน..."
+                    placeholder="ข้อความแจ้งเจ้าของร้าน หรือบันทึกเพิ่มเติม..."
                     className="h-9 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[13px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                   />
 
