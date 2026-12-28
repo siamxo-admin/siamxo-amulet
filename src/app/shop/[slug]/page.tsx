@@ -73,7 +73,7 @@ export default async function ShopStorefrontPage({
 
       {/* Storefront Header Card with Cover Banner + Shop Avatar */}
       <section className="card-float overflow-hidden">
-        <div className="relative h-36 sm:h-52 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+        <div className="relative z-0 h-36 sm:h-52 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
           {seller.coverUrl ? (
             <img
               src={seller.coverUrl}
@@ -83,11 +83,11 @@ export default async function ShopStorefrontPage({
           ) : null}
         </div>
 
-        <div className="px-5 pb-6 sm:px-7 sm:pb-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0 -mt-10 sm:-mt-12">
+        <div className="relative z-10 px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4 min-w-0">
               <div
-                className="flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-3xl font-bold text-white ring-4 ring-white shadow-md"
+                className="relative z-10 -mt-14 sm:-mt-16 flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-3xl font-bold text-white ring-4 ring-white shadow-md"
                 style={{ backgroundColor: seller.avatarColor }}
               >
                 {seller.avatarUrl ? (
@@ -100,7 +100,7 @@ export default async function ShopStorefrontPage({
                   seller.displayName.slice(0, 1)
                 )}
               </div>
-              <div className="min-w-0 space-y-1.5 pt-1 sm:pt-0 sm:pb-0.5">
+              <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-bold text-ink">
                     {seller.displayName}

@@ -59,6 +59,13 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
 
     if (!fullProfile.error && fullProfile.data) {
       const d = fullProfile.data;
+      // Backfill DB avatar_url once from current OAuth session if the user logged in before migration 005
+      if (!d.avatar_url && session.avatarUrl) {
+        await admin
+          .from("profiles")
+          .update({ avatar_url: session.avatarUrl })
+          .eq("id", session.userId);
+      }
       profile = {
         displayName: d.display_name || session.displayName,
         bio: d.bio || "",

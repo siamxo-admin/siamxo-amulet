@@ -232,7 +232,7 @@ export function DashboardProfileForm({
       {/* Storefront Appearance: Avatar + Cover Banner */}
       <section className="card-float overflow-hidden">
         {/* Live Cover Preview */}
-        <div className="relative h-36 sm:h-48 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+        <div className="relative z-0 h-36 sm:h-48 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
           {coverUrl ? (
             <img
               src={coverUrl}
@@ -297,10 +297,10 @@ export function DashboardProfileForm({
         </div>
 
         {/* Avatar Overlay Bar */}
-        <div className="px-6 pb-5 sm:px-7">
-          <div className="flex flex-wrap items-end justify-between gap-4 -mt-10 sm:-mt-12">
-            <div className="flex items-end gap-4">
-              <div className="relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-brand ring-4 ring-white shadow-md flex items-center justify-center text-2xl font-bold text-white">
+        <div className="relative z-10 px-6 pt-4 pb-5 sm:px-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="relative z-10 -mt-14 sm:-mt-16 h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-brand ring-4 ring-white shadow-md flex items-center justify-center text-2xl font-bold text-white">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -311,7 +311,7 @@ export function DashboardProfileForm({
                   displayName.slice(0, 1)
                 )}
               </div>
-              <div className="pb-1">
+              <div>
                 <div className="text-[16px] font-bold text-ink">{displayName}</div>
                 <p className="text-[12.5px] text-[#666662]">
                   รูปโปรไฟล์ที่อัปโหลดเองจะถูกยึดเป็นหลักทุกช่องทาง (LINE และ Google)
