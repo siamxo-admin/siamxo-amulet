@@ -58,7 +58,7 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
               </li>
               <li>
                 <Link href="/report" className="hover:text-cerulean transition">
-                  ตรวจสอบรายชื่อร้องเรียน / แจ้งปัญหา
+                  แจ้งปัญหา / รายงานประกาศ
                 </Link>
               </li>
               <li>

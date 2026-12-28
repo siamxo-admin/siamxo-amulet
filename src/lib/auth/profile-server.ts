@@ -12,11 +12,15 @@ export interface LinkedProvidersInfo {
 export async function loadSellerProfile(session: SessionUser): Promise<{
   profile: SellerProfilePayload;
   linked: LinkedProvidersInfo;
+  visibilityStatus: "normal" | "restricted" | "suspended";
+  restrictionNote: string | null;
   listingCount: number;
   activeCount: number;
 }> {
   let listingCount = 0;
   let activeCount = 0;
+  let visibilityStatus: "normal" | "restricted" | "suspended" = "normal";
+  let restrictionNote: string | null = null;
   let profile: SellerProfilePayload = {
     displayName: session.displayName,
     bio: "",
@@ -48,7 +52,7 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     const fullProfile = await admin
       .from("profiles")
       .select(
-        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, plan_tier"
+        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, plan_tier, visibility_status, restriction_note"
       )
       .eq("id", session.userId)
       .maybeSingle();
@@ -73,6 +77,11 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
         googleConnected: Boolean(d.google_sub),
         googleEmail: d.google_email || null,
       };
+      visibilityStatus =
+        d.visibility_status === "restricted" || d.visibility_status === "suspended"
+          ? d.visibility_status
+          : "normal";
+      restrictionNote = d.restriction_note || null;
     } else {
       // Fallback if 003/004/005 migrations haven't been run yet
       const midProfile = await admin
@@ -122,5 +131,5 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     }
   }
 
-  return { profile, linked, listingCount, activeCount };
+  return { profile, linked, visibilityStatus, restrictionNote, listingCount, activeCount };
 }

@@ -32,6 +32,40 @@ export async function ensureMediaBucket(bucketName: string): Promise<boolean> {
   return true;
 }
 
+export const PRIVATE_EVIDENCE_BUCKET = "siamxo-evidence";
+
+/**
+ * Ensures the PRIVATE `siamxo-evidence` bucket exists (public: false).
+ * Report & appeal images are NEVER exposed publicly; only admins view short-lived signed URLs.
+ */
+export async function ensurePrivateEvidenceBucket(): Promise<boolean> {
+  const supabase = createSupabaseAdminClient();
+  if (!supabase) return false;
+
+  const { data: buckets, error } = await supabase.storage.listBuckets();
+  if (error) {
+    console.error("Failed to list buckets:", error.message);
+    return false;
+  }
+  if (buckets.some((b) => b.name === PRIVATE_EVIDENCE_BUCKET)) {
+    return true;
+  }
+
+  const { error: createError } = await supabase.storage.createBucket(
+    PRIVATE_EVIDENCE_BUCKET,
+    {
+      public: false,
+      fileSizeLimit: 6 * 1024 * 1024,
+      allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"],
+    }
+  );
+  if (createError) {
+    console.error("Failed to create private evidence bucket:", createError.message);
+    return false;
+  }
+  return true;
+}
+
 /**
  * Seeds the active vertical and its catalog_entities idempotently (upsert).
  */
@@ -103,7 +137,7 @@ const LISTING_SELECT_FULL = `
   seller_id,
   entity:catalog_entities(slug),
   media:listing_media(id, r2_key, webp_urls, sort_order),
-  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, plan_tier)
+  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, plan_tier, visibility_status)
 `;
 
 const LISTING_SELECT = `
@@ -145,6 +179,10 @@ function mapRowToListingAndSeller(
       sellerRaw.plan_tier === "pro" || sellerRaw.plan_tier === "admin"
         ? sellerRaw.plan_tier
         : "free",
+    visibilityStatus:
+      sellerRaw.visibility_status === "restricted" || sellerRaw.visibility_status === "suspended"
+        ? sellerRaw.visibility_status
+        : "normal",
   };
 
   const mediaRows = Array.isArray(r.media) ? r.media : [];
@@ -222,26 +260,47 @@ export async function fetchListingsWithFallback(): Promise<{
   }
 
   try {
-    const { data: rows, error } = await supabase
+    const fullRes = await supabase
       .from("listings")
-      .select(LISTING_SELECT)
+      .select(LISTING_SELECT_FULL)
       .in("status", ["active", "sold"])
       .order("is_featured", { ascending: false })
       .order("last_bumped_at", { ascending: false })
       .limit(300);
 
+    const { data: rows, error } =
+      fullRes.error && fullRes.error.message.includes("column")
+        ? await supabase
+            .from("listings")
+            .select(LISTING_SELECT)
+            .in("status", ["active", "sold"])
+            .order("is_featured", { ascending: false })
+            .order("last_bumped_at", { ascending: false })
+            .limit(300)
+        : fullRes;
+
     if (error || !rows || rows.length === 0) {
       return { source: "supabase", listings: [], sellers: [] };
     }
 
+    const mapped = (rows as Record<string, unknown>[])
+      .map((row) => mapRowToListingAndSeller(row, true))
+      // Hide suspended accounts silently (no public shaming)
+      .filter((item) => item.seller.visibilityStatus !== "suspended");
+
+    // Push restricted accounts to the end and remove featured boost while pending appeal
+    const normalItems = mapped.filter((m) => m.seller.visibilityStatus !== "restricted");
+    const restrictedItems = mapped
+      .filter((m) => m.seller.visibilityStatus === "restricted")
+      .map((m) => ({ ...m, listing: { ...m.listing, isFeatured: false } }));
+
     const sellerMap = new Map<string, Seller>();
     const listings: Listing[] = [];
-    for (const row of rows as Record<string, unknown>[]) {
-      const mapped = mapRowToListingAndSeller(row, true);
-      if (!sellerMap.has(mapped.seller.id)) {
-        sellerMap.set(mapped.seller.id, mapped.seller);
+    for (const item of [...normalItems, ...restrictedItems]) {
+      if (!sellerMap.has(item.seller.id)) {
+        sellerMap.set(item.seller.id, item.seller);
       }
-      listings.push(mapped.listing);
+      listings.push(item.listing);
     }
 
     return {

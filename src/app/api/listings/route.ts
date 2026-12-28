@@ -72,6 +72,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Block suspended accounts from creating new listings (polite internal notice)
+  const { data: visRow } = await admin
+    .from("profiles")
+    .select("visibility_status")
+    .eq("id", session.userId)
+    .maybeSingle();
+  if (visRow?.visibility_status === "suspended") {
+    return NextResponse.json(
+      {
+        error:
+          "บัญชีของคุณอยู่ระหว่างระงับการลงประกาศชั่วคราว กรุณาส่งหลักฐานชี้แจงในหน้าบัญชีของฉันเพื่อให้ทีมงานตรวจสอบ",
+      },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = (await req.json()) as CreateListingBody;
     const title = String(body.title ?? "").trim().slice(0, 160);

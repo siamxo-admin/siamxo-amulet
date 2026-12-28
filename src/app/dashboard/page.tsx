@@ -17,6 +17,7 @@ import { loadSellerProfile } from "@/lib/auth/profile-server";
 import { getPlanLimits } from "@/lib/plans";
 import { fetchSellerListings } from "@/lib/supabase/data";
 import { DashboardListingsManager } from "@/components/DashboardListingsManager";
+import { DashboardAppealBanner } from "@/components/DashboardAppealBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,10 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const [{ profile, linked, listingCount, activeCount }, myListings] = await Promise.all([
+  const [
+    { profile, linked, visibilityStatus, restrictionNote, listingCount, activeCount },
+    myListings,
+  ] = await Promise.all([
     loadSellerProfile(session),
     fetchSellerListings(session.userId),
   ]);
@@ -46,6 +50,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
+      <DashboardAppealBanner
+        visibilityStatus={visibilityStatus}
+        restrictionNote={restrictionNote}
+      />
+
       {/* Top Profile Header (with compact Quick Actions on the right) + Read-Only Stats Strip */}
       <div className="card-float overflow-hidden">
         <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
@@ -102,13 +111,22 @@ export default async function DashboardPage() {
               <span>ดูหน้าร้าน</span>
             </Link>
             {isAdmin ? (
-              <Link
-                href="/admin/seed"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-sage-soft px-4 text-[13.5px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
-              >
-                <Store className="h-4 w-4" />
-                <span>ลงทีละหลายองค์</span>
-              </Link>
+              <>
+                <Link
+                  href="/admin/seed"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-sage-soft px-4 text-[13.5px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
+                >
+                  <Store className="h-4 w-4" />
+                  <span>ลงทีละหลายองค์</span>
+                </Link>
+                <Link
+                  href="/admin/reports"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-amber-50 px-4 text-[13.5px] font-semibold text-amber-900 hover:bg-amber-700 hover:text-white transition"
+                >
+                  <ShieldAlert className="h-4 w-4" />
+                  <span>ตรวจรายงาน</span>
+                </Link>
+              </>
             ) : null}
           </div>
         </div>

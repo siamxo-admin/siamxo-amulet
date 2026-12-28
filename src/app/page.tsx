@@ -22,7 +22,12 @@ export default async function HomePage() {
   const sellerMap = new Map(sellers.map((s) => [s.id, s]));
   const getSeller = (id: string) => sellerMap.get(id) ?? sellers[0];
 
-  const activeListings = listings.filter((l) => l.status === "active");
+  const activeListings = listings.filter((l) => {
+    if (l.status !== "active") return false;
+    const seller = sellerMap.get(l.sellerId);
+    // Keep restricted/suspended accounts off homepage without public shaming
+    return !seller?.visibilityStatus || seller.visibilityStatus === "normal";
+  });
   const featuredListings = activeListings.filter((l) => l.isFeatured).slice(0, 4);
   const featuredIds = new Set(featuredListings.map((l) => l.id));
   const latestListings = activeListings.filter((l) => !featuredIds.has(l.id)).slice(0, 8);

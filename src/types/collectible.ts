@@ -77,6 +77,7 @@ export interface Seller {
   avatarUrl?: string;
   coverUrl?: string;
   planTier?: "free" | "pro" | "admin";
+  visibilityStatus?: "normal" | "restricted" | "suspended";
 }
 
 export interface ListingMedia {
