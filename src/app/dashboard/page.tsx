@@ -129,8 +129,12 @@ export default async function DashboardPage() {
           <div className="px-6 py-4">
             <div className="text-[12px] font-medium text-[#666662]">แพ็กเกจร้านค้า</div>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-lg font-bold text-ink">Free Member</span>
-              <span className="text-[12px] text-[#787872]">4 รูป/องค์</span>
+              <span className="text-lg font-bold text-ink">
+                {isAdmin ? "Admin" : "Free Member"}
+              </span>
+              <span className="text-[12px] text-[#787872]">
+                {isAdmin ? "8 รูป/องค์" : "4 รูป/องค์"}
+              </span>
             </div>
           </div>
         </div>

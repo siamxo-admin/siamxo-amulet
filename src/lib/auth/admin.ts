@@ -1,6 +1,9 @@
 import type { SessionUser } from "./session";
 
-const DEFAULT_ADMIN_EMAILS = ["siamxo.admin@gmail.com"];
+const DEFAULT_ADMIN_EMAILS = [
+  "siamxo.admin@gmail.com",
+  "b.soravit@gmail.com",
+];
 
 export function isAdminSession(session: SessionUser | null | undefined): boolean {
   if (!session) return false;

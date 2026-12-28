@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
 import {
@@ -41,6 +41,7 @@ import { SellPhotoEditorModal } from "@/components/SellPhotoEditorModal";
 import type { AiScanResult } from "@/types/collectible";
 
 const MAX_PHOTOS = 4;
+const MAX_ADMIN_PHOTOS = 8;
 const MAX_TAGS = 8;
 const MAX_TAG_LEN = 30;
 const CONTACT_STORAGE_KEY = "siamxo-seller-contact-v1";
@@ -122,6 +123,10 @@ function SellWizardInner() {
   const router = useRouter();
   const params = useSearchParams();
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const maxPhotos = isAdmin ? MAX_ADMIN_PHOTOS : MAX_PHOTOS;
+  const maxPhotosRef = useRef(MAX_PHOTOS);
+  maxPhotosRef.current = maxPhotos;
   const [resumedNotice, setResumedNotice] = useState(false);
   const [photos, setPhotos] = useState<SellPhoto[]>([]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -180,8 +185,14 @@ function SellWizardInner() {
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setIsLoggedIn(Boolean(data?.user)))
-      .catch(() => setIsLoggedIn(false));
+      .then((data) => {
+        setIsLoggedIn(Boolean(data?.user));
+        setIsAdmin(Boolean(data?.isAdmin));
+      })
+      .catch(() => {
+        setIsLoggedIn(false);
+        setIsAdmin(false);
+      });
 
     if (params.get("resume") === "1") {
       consumeSellDraft().then((draft) => {
@@ -362,7 +373,8 @@ function SellWizardInner() {
     setPhotoError(null);
 
     // Create batch OUTSIDE setState updater so React Strict Mode double-invocation NEVER duplicates photos!
-    const batch: SellPhoto[] = incoming.slice(0, MAX_PHOTOS).map((file, i) => ({
+    const limit = maxPhotosRef.current;
+    const batch: SellPhoto[] = incoming.slice(0, limit).map((file, i) => ({
       id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
       originalFile: file,
       file,
@@ -370,7 +382,7 @@ function SellWizardInner() {
     }));
 
     setPhotos((prev) => {
-      const remaining = MAX_PHOTOS - prev.length;
+      const remaining = limit - prev.length;
       if (remaining <= 0) return prev;
       return [...prev, ...batch.slice(0, remaining)];
     });
@@ -1061,7 +1073,7 @@ function SellWizardInner() {
             ลงประกาศขายพระเครื่อง
           </h1>
           <p className="text-[14.5px] text-[#555550]">
-            ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดได้สูงสุด 4 รูป/องค์
+            ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดได้สูงสุด {maxPhotos} รูป/องค์
           </p>
         </div>
         <Link
@@ -1106,7 +1118,7 @@ function SellWizardInner() {
         <div className="lg:sticky lg:top-20 lg:self-start card-float p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-[15px] font-bold text-ink">
-              1. รูปถ่ายพระจริง ({photos.length}/{MAX_PHOTOS}) *
+              1. รูปถ่ายพระจริง ({photos.length}/{maxPhotos}) *
             </label>
           </div>
 
@@ -1132,7 +1144,7 @@ function SellWizardInner() {
                 <Camera className="h-6 w-6" />
               </div>
               <span className="text-[15px] font-semibold text-ink">
-                เลือกรูปพระจริง (อย่างน้อย 1 · สูงสุด {MAX_PHOTOS} รูป)
+                เลือกรูปพระจริง (อย่างน้อย 1 · สูงสุด {maxPhotos} รูป)
               </span>
               <span className="mt-1 text-[12.5px] text-[#666662]">
                 กด <strong>Ctrl+V</strong> วางรูปได้ · รองรับ JPG, PNG
@@ -1268,10 +1280,10 @@ function SellWizardInner() {
                 ))}
               </div>
 
-              {photos.length < MAX_PHOTOS ? (
+              {photos.length < maxPhotos ? (
                 <label className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#F5F5F3] text-[13px] font-medium text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean transition cursor-pointer">
                   <Plus className="h-4 w-4" />
-                  <span>เพิ่มรูปที่ {photos.length + 1} (ลง 1–4 รูปตามที่มีจริงได้เลย)</span>
+                  <span>เพิ่มรูปที่ {photos.length + 1} (ลง 1–{maxPhotos} รูปตามที่มีจริงได้เลย)</span>
                   <input
                     type="file"
                     accept="image/*"
