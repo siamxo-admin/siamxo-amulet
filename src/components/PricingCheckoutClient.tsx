@@ -227,49 +227,7 @@ export function PricingCheckoutClient({
   const checkoutAmount = checkoutPlan ? getSubscriptionAmountThb(checkoutPlan, cycle) : 0;
 
   return (
-    <div className="space-y-10">
-      {/* Current Plan Status Strip (when logged in) */}
-      {isLoggedIn ? (
-        <div className="card-float p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-white to-[#F7F9FA]">
-          <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
-            <span className="text-[#555550]">แพ็กเกจปัจจุบันของคุณ:</span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[12.5px] font-bold ${
-                currentTier === "premium"
-                  ? "bg-amber-600 text-white"
-                  : currentTier === "pro"
-                  ? "bg-cerulean text-white"
-                  : currentTier === "admin"
-                  ? "bg-ink text-white"
-                  : "bg-[#EFEFEA] text-[#4B4B47]"
-              }`}
-            >
-              {currentTier === "premium" || currentTier === "pro" ? (
-                <Crown className="h-3.5 w-3.5" />
-              ) : null}
-              {currentTier === "premium"
-                ? "Premium"
-                : currentTier === "pro"
-                ? "Pro"
-                : currentTier === "admin"
-                ? "Admin"
-                : "Free"}
-            </span>
-            {planExpiresAt && (currentTier === "pro" || currentTier === "premium") ? (
-              <span className="text-[13px] text-[#666662]">
-                · ใช้งานได้ถึง <strong>{formatThaiDate(planExpiresAt)}</strong>
-              </span>
-            ) : null}
-          </div>
-          <Link
-            href="/dashboard"
-            className="text-[13px] font-semibold text-cerulean hover:underline"
-          >
-            กลับหน้าบัญชีร้านค้า →
-          </Link>
-        </div>
-      ) : null}
-
+    <div className="space-y-8">
       {/* Billing Cycle Toggle: Monthly vs Yearly (2 Months Free) */}
       <div className="flex flex-col items-center gap-2.5">
         <div className="inline-flex items-center rounded-full bg-[#EFEFEA] p-1 shadow-inner">
@@ -368,7 +326,9 @@ export function PricingCheckoutClient({
                 </span>
                 {currentTier === "pro" ? (
                   <span className="rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-bold text-cerulean">
-                    ใช้งานอยู่
+                    {planExpiresAt
+                      ? `ใช้งานถึง ${formatThaiDate(planExpiresAt)}`
+                      : "ใช้งานอยู่"}
                   </span>
                 ) : null}
               </div>
@@ -445,10 +405,18 @@ export function PricingCheckoutClient({
                   <Crown className="h-4 w-4" />
                   Premium
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1A1A18]">
-                  <Sparkles className="h-3 w-3" />
-                  คุ้มที่สุด · เพิ่มแค่ ฿100
-                </span>
+                {currentTier === "premium" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] font-bold text-sage-dark">
+                    {planExpiresAt
+                      ? `ใช้งานถึง ${formatThaiDate(planExpiresAt)}`
+                      : "ใช้งานอยู่"}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1A1A18]">
+                    <Sparkles className="h-3 w-3" />
+                    คุ้มที่สุด · เพิ่มแค่ ฿100
+                  </span>
+                )}
               </div>
               <h2 className="text-xl font-bold text-white">Premium Shop</h2>
               <p className="text-[13.5px] text-[#C2D4DD]">{PRICING_PLANS.premium.tagline}</p>
