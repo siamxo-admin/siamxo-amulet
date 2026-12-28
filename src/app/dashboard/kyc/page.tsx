@@ -294,10 +294,13 @@ export default function DashboardKycPage() {
                   />
                   <div className="border-t border-black/[0.05] px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
                     <div className="font-semibold text-cerulean">
-                      ตัวอย่างข้อความที่เขียนลงกระดาษ:
+                      เขียน 4 บรรทัดนี้ลงกระดาษให้ชัดเจน:
                     </div>
-                    <div className="rounded-lg bg-[#F2F6F8] px-2.5 py-1.5 font-semibold text-ink">
-                      ยืนยันตัวตน SiamXO · {shopName || "ชื่อร้าน"} · {todayLabel}
+                    <div className="rounded-lg bg-[#F2F6F8] px-3 py-2 text-[12.5px] leading-relaxed text-ink">
+                      <div className="font-bold text-cerulean">ยืนยันตัวตน SiamXO</div>
+                      <div className="font-semibold">{legalName.trim() || "ชื่อ–นามสกุลจริง (เช่น นายสมชาย ใจดี)"}</div>
+                      <div>{shopName || "ชื่อร้านของคุณ"}</div>
+                      <div>{todayLabel}</div>
                     </div>
                     <ul className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[11.5px] text-[#666662]">
                       <li>✓ แสงสว่างชัดเจน</li>
