@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
+  ArrowRight,
   BadgeCheck,
   Camera,
-  CheckCircle2,
+  Check,
   Clock,
   CreditCard,
   Loader2,
@@ -16,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { LiveCameraCaptureModal } from "@/components/LiveCameraCaptureModal";
+import { clearKycDraft, loadKycDraft, saveKycDraft } from "@/lib/kyc-draft-db";
 
 interface KycStatusData {
   kycStatus: "unverified" | "pending" | "verified" | "rejected";
@@ -48,11 +50,18 @@ const THAI_BANKS = [
   "อื่นๆ",
 ];
 
+const MOBILE_STEPS = [
+  { step: 1 as const, label: "เงื่อนไข & ข้อมูล" },
+  { step: 2 as const, label: "ถ่าย Selfie" },
+  { step: 3 as const, label: "ถ่ายบัตร" },
+];
+
 export default function DashboardKycPage() {
   const [statusData, setStatusData] = useState<KycStatusData | null>(null);
   const [loading, setLoading] = useState(true);
   const [shopName, setShopName] = useState("");
 
+  const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
   const [legalName, setLegalName] = useState("");
   const [idCardNumber, setIdCardNumber] = useState("");
   const [bankName, setBankName] = useState("");
@@ -66,6 +75,9 @@ export default function DashboardKycPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [draftHydrated, setDraftHydrated] = useState(false);
+  const [draftRestoredNotice, setDraftRestoredNotice] = useState(false);
+  const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
 
   const todayLabel = new Date().toLocaleDateString("th-TH", {
     day: "numeric",
@@ -77,13 +89,107 @@ export default function DashboardKycPage() {
     Promise.all([
       fetch("/api/kyc").then((r) => (r.ok ? r.json() : null)),
       fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)),
+      loadKycDraft(),
     ])
-      .then(([kyc, me]) => {
+      .then(([kyc, me, draft]) => {
         if (kyc) setStatusData(kyc);
         if (me?.user?.displayName) setShopName(me.user.displayName);
+
+        // Restore draft only if seller still needs to submit KYC
+        const canSubmit = !kyc || kyc.kycStatus === "unverified" || kyc.kycStatus === "rejected";
+        if (draft && canSubmit) {
+          const hasData =
+            Boolean(draft.legalName) ||
+            Boolean(draft.idCardNumber) ||
+            Boolean(draft.selfieFile) ||
+            Boolean(draft.idCardFile);
+          if (hasData) {
+            if (draft.legalName) setLegalName(draft.legalName);
+            if (draft.idCardNumber) setIdCardNumber(draft.idCardNumber);
+            if (draft.bankName) setBankName(draft.bankName);
+            if (typeof draft.consent === "boolean") setConsent(draft.consent);
+            if (draft.selfieFile) {
+              setSelfieFile(draft.selfieFile);
+              setSelfiePreview(URL.createObjectURL(draft.selfieFile));
+            }
+            if (draft.idCardFile) {
+              setIdCardFile(draft.idCardFile);
+              setIdCardPreview(URL.createObjectURL(draft.idCardFile));
+            }
+            if (draft.step === 1 || draft.step === 2 || draft.step === 3) {
+              setMobileStep(draft.step);
+            }
+            setDraftSavedAt(draft.updatedAt);
+            setDraftRestoredNotice(true);
+          }
+        }
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setDraftHydrated(true);
+        setLoading(false);
+      });
   }, []);
+
+  // Auto-save progress (fields, consent, step, and live-captured photos) locally on device
+  useEffect(() => {
+    if (!draftHydrated || justSubmitted) return;
+    if (statusData && statusData.kycStatus !== "unverified" && statusData.kycStatus !== "rejected") {
+      return;
+    }
+    const hasAnything =
+      Boolean(legalName.trim()) ||
+      Boolean(idCardNumber.trim()) ||
+      Boolean(bankName) ||
+      consent ||
+      Boolean(selfieFile) ||
+      Boolean(idCardFile);
+    if (!hasAnything) return;
+
+    const timer = window.setTimeout(() => {
+      const now = Date.now();
+      void saveKycDraft({
+        step: mobileStep,
+        legalName,
+        idCardNumber,
+        bankName,
+        consent,
+        selfieFile,
+        idCardFile,
+        updatedAt: now,
+      }).then(() => setDraftSavedAt(now));
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    draftHydrated,
+    justSubmitted,
+    statusData,
+    mobileStep,
+    legalName,
+    idCardNumber,
+    bankName,
+    consent,
+    selfieFile,
+    idCardFile,
+  ]);
+
+  async function handleResetDraft() {
+    if (selfiePreview) URL.revokeObjectURL(selfiePreview);
+    if (idCardPreview) URL.revokeObjectURL(idCardPreview);
+    setLegalName("");
+    setIdCardNumber("");
+    setBankName("");
+    setConsent(false);
+    setSelfieFile(null);
+    setSelfiePreview(null);
+    setIdCardFile(null);
+    setIdCardPreview(null);
+    setMobileStep(1);
+    setDraftSavedAt(null);
+    setDraftRestoredNotice(false);
+    setError(null);
+    await clearKycDraft();
+  }
 
   function pickFile(kind: "selfie" | "idCard", file: File | null) {
     if (!file) return;
@@ -99,15 +205,44 @@ export default function DashboardKycPage() {
     }
   }
 
+  function goToStep2() {
+    setError(null);
+    if (legalName.trim().length < 4) {
+      setError("กรุณากรอกชื่อ–นามสกุลจริงตามบัตรประชาชน");
+      return;
+    }
+    const digits = idCardNumber.replace(/\D/g, "");
+    if (digits.length !== 13) {
+      setError("กรุณากรอกเลขประจำตัวประชาชนให้ครบ 13 หลัก");
+      return;
+    }
+    if (!consent) {
+      setError("กรุณาติ๊กยินยอมตามนโยบายความเป็นส่วนตัวก่อนไปขั้นตอนถัดไป");
+      return;
+    }
+    setMobileStep(2);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function goToStep3() {
+    setError(null);
+    if (!selfieFile) {
+      setError("กรุณาเปิดกล้องถ่ายรูป Selfie ถือป้ายก่อนไปขั้นตอนถัดไป");
+      return;
+    }
+    setMobileStep(3);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!selfieFile || !idCardFile) {
-      setError("กรุณาแนบทั้งรูป Selfie ถือป้ายกระดาษ และรูปหน้าบัตรประชาชน");
+      setError("กรุณาถ่ายทั้งรูป Selfie ถือป้ายกระดาษ และรูปหน้าบัตรประชาชน");
       return;
     }
     if (!consent) {
-      setError("กรุณาติ๊กยินยอมตามนโยบาย PDPA ก่อนส่งคำขอ");
+      setError("กรุณาติ๊กยินยอมตามนโยบายความเป็นส่วนตัวก่อนส่งคำขอ");
       return;
     }
 
@@ -127,6 +262,9 @@ export default function DashboardKycPage() {
         setError(data.error || "ส่งคำขอไม่สำเร็จ");
         return;
       }
+      await clearKycDraft();
+      setDraftSavedAt(null);
+      setDraftRestoredNotice(false);
       setJustSubmitted(true);
       setStatusData((prev) =>
         prev
@@ -196,7 +334,7 @@ export default function DashboardKycPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4 sm:space-y-5">
           {statusData?.kycStatus === "rejected" && statusData.latestSubmission?.admin_note ? (
             <div className="flex items-start gap-2.5 rounded-2xl bg-red-50 px-4 py-3.5 text-[13.5px] text-red-800 ring-1 ring-red-200">
               <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 text-red-600" />
@@ -207,8 +345,64 @@ export default function DashboardKycPage() {
             </div>
           ) : null}
 
-          {/* Privacy Guarantee Box */}
-          <div className="card-float p-5 bg-[#F7F9FA] flex items-start gap-3">
+          {draftRestoredNotice || draftSavedAt ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sage-soft/75 px-4 py-2.5 text-[12.5px] font-medium text-sage-dark">
+              <span>
+                {draftRestoredNotice
+                  ? "กู้คืนข้อมูลที่ค้างไว้ให้อัตโนมัติแล้ว ทำต่อจากขั้นตอนเดิมได้เลยครับ"
+                  : "บันทึกความคืบหน้าไว้ในเครื่องอัตโนมัติแล้ว"}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleResetDraft()}
+                className="underline hover:text-ink cursor-pointer shrink-0"
+              >
+                ล้างร่างเริ่มใหม่
+              </button>
+            </div>
+          ) : null}
+
+          {/* Mobile-only 3-Step Progress Bar */}
+          <nav
+            aria-label="ขั้นตอนยืนยันตัวตน"
+            className="sm:hidden card-float px-3 py-3"
+          >
+            <ol className="grid grid-cols-3 gap-1.5">
+              {MOBILE_STEPS.map(({ step, label }) => {
+                const isDone = mobileStep > step;
+                const isActive = mobileStep === step;
+                return (
+                  <li key={step} className="flex flex-col items-center gap-1 text-center">
+                    <span
+                      className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold transition ${
+                        isDone
+                          ? "bg-sage-dark text-white"
+                          : isActive
+                            ? "bg-cerulean text-white shadow-xs"
+                            : "bg-[#F0F0EC] text-[#787872]"
+                      }`}
+                    >
+                      {isDone ? <Check className="h-3.5 w-3.5" /> : step}
+                    </span>
+                    <span
+                      className={`text-[11px] leading-tight font-semibold ${
+                        isActive ? "text-cerulean" : isDone ? "text-sage-dark" : "text-[#787872]"
+                      }`}
+                    >
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          {/* Privacy Guarantee Box (shown always on Desktop, Step 1 on Mobile) */}
+          <div
+            className={`card-float p-5 bg-[#F7F9FA] flex items-start gap-3 ${
+              mobileStep !== 1 ? "hidden sm:flex" : "flex"
+            }`}
+          >
             <Lock className="h-5 w-5 text-cerulean shrink-0 mt-0.5" />
             <div className="text-[13.5px] text-[#3B3B37] leading-relaxed space-y-1">
               <div className="font-bold text-ink">ข้อมูลของคุณถูกเก็บเป็นความลับ</div>
@@ -220,7 +414,7 @@ export default function DashboardKycPage() {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="card-float p-6 sm:p-7 space-y-6">
+          <form onSubmit={handleSubmit} className="card-float p-5 sm:p-7 space-y-5 sm:space-y-6">
             {error ? (
               <div className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-700">
                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -228,7 +422,12 @@ export default function DashboardKycPage() {
               </div>
             ) : null}
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            {/* STEP 1 FIELDS (always visible on Desktop, Step 1 on Mobile) */}
+            <div
+              className={`grid gap-4 sm:grid-cols-3 ${
+                mobileStep !== 1 ? "hidden sm:grid" : "grid"
+              }`}
+            >
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
                   ชื่อ–นามสกุลจริง (ตามบัตรประชาชน) *
@@ -279,9 +478,18 @@ export default function DashboardKycPage() {
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 sm:items-stretch">
-              {/* Photo 1: Selfie holding handwritten sign */}
-              <div className="flex flex-col gap-3 rounded-2xl bg-[#F7FAFB] p-4 ring-1 ring-black/[0.05]">
+            {/* PHOTOS GRID: side-by-side on Desktop; Step 2 (Selfie) / Step 3 (ID Card) on Mobile */}
+            <div
+              className={`grid gap-6 sm:grid-cols-2 sm:items-stretch ${
+                mobileStep === 1 ? "hidden sm:grid" : "grid"
+              }`}
+            >
+              {/* Photo 1 / Mobile Step 2: Selfie holding handwritten sign */}
+              <div
+                className={`flex-col gap-3 rounded-2xl bg-[#F7FAFB] p-4 ring-1 ring-black/[0.05] ${
+                  mobileStep === 2 ? "flex" : "hidden sm:flex"
+                }`}
+              >
                 <div className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
                   <Camera className="h-4 w-4 text-cerulean" />
                   1. รูป Selfie ถือป้ายกระดาษ *
@@ -301,7 +509,9 @@ export default function DashboardKycPage() {
                       </div>
                       <div className="rounded-lg bg-[#F2F6F8] px-3 py-2 text-[12.5px] leading-relaxed text-ink">
                         <div className="font-bold text-cerulean">ยืนยันตัวตน SiamXO</div>
-                        <div className="font-semibold">{legalName.trim() || "ชื่อ–นามสกุลจริง (เช่น นายสมชาย ใจดี)"}</div>
+                        <div className="font-semibold">
+                          {legalName.trim() || "ชื่อ–นามสกุลจริง (เช่น นายสมชาย ใจดี)"}
+                        </div>
                         <div>{shopName || "ชื่อร้านของคุณ"}</div>
                         <div>{todayLabel}</div>
                       </div>
@@ -354,8 +564,12 @@ export default function DashboardKycPage() {
                 )}
               </div>
 
-              {/* Photo 2: ID card front */}
-              <div className="flex flex-col gap-3 rounded-2xl bg-[#FCF9F6] p-4 ring-1 ring-black/[0.05]">
+              {/* Photo 2 / Mobile Step 3: ID card front */}
+              <div
+                className={`flex-col gap-3 rounded-2xl bg-[#FCF9F6] p-4 ring-1 ring-black/[0.05] ${
+                  mobileStep === 3 ? "flex" : "hidden sm:flex"
+                }`}
+              >
                 <div className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
                   <CreditCard className="h-4 w-4 text-brand" />
                   2. รูปหน้าบัตรประชาชน *
@@ -429,7 +643,12 @@ export default function DashboardKycPage() {
               </div>
             </div>
 
-            <label className="flex items-start gap-2.5 rounded-xl bg-[#F7F7F4] p-3.5 text-[13px] text-[#3B3B37] leading-relaxed cursor-pointer">
+            {/* PDPA Consent (always visible on Desktop, Step 1 on Mobile) */}
+            <label
+              className={`items-start gap-2.5 rounded-xl bg-[#F7F7F4] p-3.5 text-[13px] text-[#3B3B37] leading-relaxed cursor-pointer ${
+                mobileStep !== 1 ? "hidden sm:flex" : "flex"
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={consent}
@@ -445,7 +664,75 @@ export default function DashboardKycPage() {
               </span>
             </label>
 
-            <div className="flex justify-end">
+            {/* Mobile Step Navigation Buttons */}
+            <div className="sm:hidden">
+              {mobileStep === 1 ? (
+                <button
+                  type="button"
+                  onClick={goToStep2}
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-cerulean px-6 text-[15px] font-semibold text-white shadow-sm hover:bg-cerulean-dark transition cursor-pointer"
+                >
+                  <span>ถัดไป: ถ่ายรูป Selfie</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              ) : mobileStep === 2 ? (
+                <div className="grid grid-cols-[auto_1fr] gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setMobileStep(1);
+                    }}
+                    className="inline-flex h-12 items-center justify-center gap-1 rounded-full bg-[#F5F5F3] px-4 text-[14px] font-semibold text-ink cursor-pointer"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    ย้อนกลับ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goToStep3}
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-cerulean px-5 text-[14.5px] font-semibold text-white shadow-sm cursor-pointer"
+                  >
+                    <span>ถัดไป: ถ่ายบัตรประชาชน</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-[auto_1fr] gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setMobileStep(2);
+                    }}
+                    className="inline-flex h-12 items-center justify-center gap-1 rounded-full bg-[#F5F5F3] px-4 text-[14px] font-semibold text-ink cursor-pointer"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    ย้อนกลับ
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting || !idCardFile}
+                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[14.5px] font-semibold text-white shadow-sm transition cursor-pointer disabled:opacity-55"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        กำลังส่ง...
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="h-4 w-4" />
+                        ส่งคำขอยืนยันตัวตน
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Submit Button */}
+            <div className="hidden sm:flex justify-end">
               <button
                 type="submit"
                 disabled={submitting || !consent}
