@@ -393,7 +393,12 @@ export default function AiScanPage() {
 
           <div className="flex items-start gap-2 rounded-lg bg-[#FAFAFA] border border-[#E5E5E0] p-3 text-[13px] leading-relaxed text-[#4B4B47]">
             <ShieldAlert className="h-4 w-4 text-[#D4472C] shrink-0 mt-0.5" />
-            <p>{amuletVerticalConfig.aiScanDisclaimer}</p>
+            <p>
+              {amuletVerticalConfig.aiScanDisclaimer}{" "}
+              <span className="text-[#666662]">
+                โดยเฉพาะพระผง พระกรุ หรือพระที่ไม่มีตัวอักษรบนองค์ อาจคาดเดาทรงพิมพ์คลาดเคลื่อนสูงครับ
+              </span>
+            </p>
           </div>
         </form>
 
@@ -450,9 +455,20 @@ export default function AiScanPage() {
                       {result.suggestedTitle}
                     </h2>
                   </div>
-                  <span className="rounded-full bg-cerulean px-3.5 py-1 text-[12.5px] font-semibold text-white">
-                    {result.mode === "live" ? "ผลวิเคราะห์เบื้องต้น" : "โหมดตัวอย่าง"}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {result.mode === "live" && result.hasVisibleText === true ? (
+                      <span className="rounded-full bg-sage-soft px-3 py-1 text-[12px] font-semibold text-sage-dark">
+                        พบตัวอักษรบนภาพ
+                      </span>
+                    ) : result.mode === "live" && result.hasVisibleText === false ? (
+                      <span className="rounded-full bg-amber-100 px-3 py-1 text-[12px] font-bold text-amber-900">
+                        คาดเดาจากทรงพิมพ์
+                      </span>
+                    ) : null}
+                    <span className="rounded-full bg-cerulean px-3.5 py-1 text-[12.5px] font-semibold text-white">
+                      {result.mode === "live" ? "ผลวิเคราะห์เบื้องต้น" : "โหมดตัวอย่าง"}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Big, Clear Soft Fact Grid (no harsh nested borders!) */}
@@ -491,13 +507,27 @@ export default function AiScanPage() {
                   </div>
                 </dl>
 
-                {/* Explicit reminder to double-check year / edition (esp. curved Thai rim numerals) */}
-                <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/80 px-4 py-3 text-[13.5px] leading-relaxed text-amber-950">
-                  <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
-                  <p>
-                    <strong>หมายเหตุ:</strong> ชื่อรุ่นและปี พ.ศ. (โดยเฉพาะเลขไทยที่โค้งตามขอบเหรียญหรือมีแสงสะท้อน) อาจมีความผิดพลาดได้ กรุณาตรวจสอบจากองค์จริง กล่องเดิม หรือใบรายการจัดสร้างอีกครั้ง
-                  </p>
-                </div>
+                {/* Explicit accuracy warning (stronger when no engraved text is visible on the amulet) */}
+                {result.mode === "live" && result.hasVisibleText === false ? (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-orange-300 bg-orange-50 px-4 py-3.5 text-[13.5px] leading-relaxed text-orange-950">
+                    <AlertCircle className="h-4.5 w-4.5 text-orange-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold">
+                        ไม่พบตัวหนังสือชัดเจนบนองค์พระ — ผลลัพธ์นี้มีโอกาสคลาดเคลื่อนสูง
+                      </p>
+                      <p className="text-[13px] text-orange-900">
+                        พระผง พระกรุ หรือพระปิดตาที่ไม่มีอักษรให้ AI อ่าน ระบบจะคาดเดาจากทรงพิมพ์และสีผิวเท่านั้น (อาจคล้ายพิมพ์ยอดนิยมรุ่นอื่นได้) แนะนำพิมพ์คำใบ้ เช่น ชื่อพระเกจิ ชื่อวัด หรือจังหวัด ในช่องด้านซ้ายแล้วกดวิเคราะห์ใหม่ หรือให้ผู้ชำนาญการสายตรงตรวจสอบจากองค์จริงครับ
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/85 px-4 py-3 text-[13.5px] leading-relaxed text-amber-950">
+                    <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                    <p>
+                      <strong>คำเตือน:</strong> ชื่อรุ่น ฉายาพระ และปี พ.ศ. (โดยเฉพาะอักษรโบราณ เลขไทยโค้งตามขอบเหรียญ หรือมีแสงสะท้อน) รวมถึงพระสายท้องถิ่นอาจมีความคลาดเคลื่อนได้ และ AI ไม่สามารถรับรองพระแท้–เก๊ กรุณาตรวจสอบจากองค์จริง กล่องเดิม หรือใบรายการจัดสร้างอีกครั้งครับ
+                    </p>
+                  </div>
+                )}
 
                 {/* Visible Collector Codes / Serial Numbers (ไทย/อารบิก/โค้ดตอก) */}
                 {result.visibleCodes && result.visibleCodes.length > 0 ? (

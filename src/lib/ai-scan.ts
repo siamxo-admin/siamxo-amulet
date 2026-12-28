@@ -89,7 +89,8 @@ export async function analyzeCollectibleWithAi(input: {
    - ใส่ไว้ใน visibleCodes เป็นรายการสั้นๆ ชัดๆ และอธิบายตำแหน่งที่พบใน keyObservations
 4. **ห้ามประเมินหรือตั้งราคากลางเอง**
 5. ระบุ monkName (เช่น "หลวงปู่อิ่ม ปัญญาวุโธ") แยกออกมาชัดเจนถ้ามองเห็น
-6. **ภาษาและตัวอักษร (เคร่งครัดมาก):** ตอบโดยใช้ **เฉพาะอักษรภาษาไทย ตัวเลขไทย/อารบิก และภาษาอังกฤษเท่านั้น** ห้ามแทรกอักษรภาษาอื่น (เช่น อาหรับ ลาว เขมร พม่า จีน เกาหลี ญี่ปุ่น รัสเซีย) หรือสัญลักษณ์แปลกปลอมเด็ดขาด — หากอ่านตัวอักษรบนเหรียญหรือชื่อพระเกจิไม่ชัดเจน ให้เขียนว่า "(อ่านไม่ชัด)" แทนการเดาอักขระ`,
+6. **ภาษาและตัวอักษร (เคร่งครัดมาก):** ตอบโดยใช้ **เฉพาะอักษรภาษาไทย ตัวเลขไทย/อารบิก และภาษาอังกฤษเท่านั้น** ห้ามแทรกอักษรภาษาอื่น (เช่น อาหรับ ลาว เขมร พม่า จีน เกาหลี ญี่ปุ่น รัสเซีย) หรือสัญลักษณ์แปลกปลอมเด็ดขาด — หากอ่านตัวอักษรบนเหรียญหรือชื่อพระเกจิไม่ชัดเจน ให้เขียนว่า "(อ่านไม่ชัด)" แทนการเดาอักขระ
+7. **ประเมิน hasVisibleText อย่างซื่อสัตย์:** ตั้งค่า hasVisibleText = true เฉพาะเมื่อเห็นตัวอักษรไทย/ชื่อพระ/ชื่อวัด/ปี พ.ศ. ที่อ่านได้จริงบนองค์พระหรือกล่องเดิมเท่านั้น — หากเป็นพระผง พระกรุ หรือพระปิดตาที่ **ไม่มีตัวอักษรให้อ่าน** และคุณต้องคาดเดาจากรูปทรง/พิมพ์/สีผิว ให้ตั้งค่า hasVisibleText = false`,
               },
               ...normalizedImages.map((img) => ({
                 inlineData: {
@@ -115,6 +116,7 @@ export async function analyzeCollectibleWithAi(input: {
               categoryNameTh: { type: Type.STRING },
               yearBe: { type: Type.INTEGER },
               yearLabel: { type: Type.STRING },
+              hasVisibleText: { type: Type.BOOLEAN },
               visibleCodes: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
@@ -179,6 +181,7 @@ export async function analyzeCollectibleWithAi(input: {
               ? cleanYearLabel
               : String(validYear)
             : cleanYearLabel || "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม",
+          hasVisibleText: Boolean(parsed.hasVisibleText),
           visibleCodes: sanitizeAiStringArray(parsed.visibleCodes),
           confidenceNote: cleanConfidence,
           keyObservations: sanitizeAiStringArray(parsed.keyObservations),

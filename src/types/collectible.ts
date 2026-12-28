@@ -136,6 +136,8 @@ export interface AiScanResult {
   categoryEntitySlug: string;
   categoryNameTh: string;
   yearLabel?: string;
+  /** True when AI actually read engraved text (name/temple/year) on the amulet; false when guessing from shape/material only */
+  hasVisibleText?: boolean;
   visibleCodes?: string[];
   confidenceNote: string;
   keyObservations: string[];
