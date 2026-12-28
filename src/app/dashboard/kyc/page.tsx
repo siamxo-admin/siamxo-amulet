@@ -146,7 +146,7 @@ export default function DashboardKycPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[920px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
+    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
       <div className="space-y-1">
         <Link
           href="/dashboard"
@@ -226,7 +226,7 @@ export default function DashboardKycPage() {
               </div>
             ) : null}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
                   ชื่อ–นามสกุลจริง (ตามบัตรประชาชน) *
@@ -258,23 +258,23 @@ export default function DashboardKycPage() {
                   เก็บเป็นความลับ ไม่แสดงบนหน้าเว็บ
                 </p>
               </div>
-            </div>
 
-            <div>
-              <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
-                ธนาคารหลักที่ใช้รับโอน (ไม่บังคับ)
-              </label>
-              <select
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="h-10 w-full sm:max-w-sm rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
-              >
-                {THAI_BANKS.map((b) => (
-                  <option key={b} value={b}>
-                    {b || "เลือกธนาคาร (ไม่ระบุก็ได้)"}
-                  </option>
-                ))}
-              </select>
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
+                  ธนาคารหลักที่ใช้รับโอน (ไม่บังคับ)
+                </label>
+                <select
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                >
+                  {THAI_BANKS.map((b) => (
+                    <option key={b} value={b}>
+                      {b || "เลือกธนาคาร (ไม่ระบุก็ได้)"}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

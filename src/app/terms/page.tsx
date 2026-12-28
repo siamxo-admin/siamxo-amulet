@@ -12,7 +12,7 @@ const UPDATED_DATE = "28 ธันวาคม 2569";
 
 export default function TermsPage() {
   return (
-    <div className="mx-auto max-w-[920px] px-4 pt-6 pb-16 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-6 space-y-6">
       {/* Header */}
       <header className="card-float p-6 sm:p-8 space-y-3">
         <div className="inline-flex items-center gap-1.5 rounded-full bg-cerulean-soft px-3 py-1 text-[12px] font-semibold text-cerulean">
