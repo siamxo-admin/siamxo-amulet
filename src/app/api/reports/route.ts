@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { logAuditEvent } from "@/lib/audit";
 import {
   ensurePrivateEvidenceBucket,
   PRIVATE_EVIDENCE_BUCKET,
@@ -376,6 +377,14 @@ export async function POST(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    void logAuditEvent(req, {
+      actorId: session.userId,
+      eventType: "report_submit",
+      targetType: "report",
+      targetId: String(fullInsert.data.id),
+      meta: { reason: safeReason, listingCode: listingCode || null, evidenceCount: evidencePaths.length },
+    });
 
     return NextResponse.json({
       ok: true,

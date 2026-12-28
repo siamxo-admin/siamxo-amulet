@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { logAuditEvent } from "@/lib/audit";
 import {
   ensurePrivateEvidenceBucket,
   PRIVATE_EVIDENCE_BUCKET,
@@ -119,6 +120,14 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: `บันทึกคำชี้แจงไม่สำเร็จ: ${insErr.message}` }, { status: 500 });
       }
     }
+
+    void logAuditEvent(req, {
+      actorId: session.userId,
+      eventType: "appeal_submit",
+      targetType: "profile",
+      targetId: session.userId,
+      meta: { evidenceCount: uploadedPaths.length },
+    });
 
     return NextResponse.json({ ok: true });
   } catch (err) {

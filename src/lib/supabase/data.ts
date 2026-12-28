@@ -446,6 +446,7 @@ export async function fetchSellerListings(sellerId: string): Promise<Listing[]> 
     .from("listings")
     .select(LISTING_SELECT)
     .eq("seller_id", sellerId)
+    .neq("status", "hidden")
     .order("created_at", { ascending: false })
     .limit(200);
 

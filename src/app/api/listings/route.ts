@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { logAuditEvent } from "@/lib/audit";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 
 export async function GET() {
@@ -191,6 +192,14 @@ export async function POST(req: NextRequest) {
     if (mediaErr) {
       console.error("Failed to insert listing_media:", mediaErr.message);
     }
+
+    void logAuditEvent(req, {
+      actorId: session.userId,
+      eventType: "listing_create",
+      targetType: "listing",
+      targetId: String(inserted.public_code ?? inserted.id),
+      meta: { title, priceThb, priceType, mediaCount: media.length },
+    });
 
     return NextResponse.json({
       ok: true,

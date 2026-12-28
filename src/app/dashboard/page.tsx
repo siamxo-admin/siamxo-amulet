@@ -82,10 +82,13 @@ export default async function DashboardPage() {
                     KYC แล้ว
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                  <Link
+                    href="/dashboard/kyc"
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition"
+                  >
                     <ShieldAlert className="h-3 w-3" />
-                    ยังไม่ KYC
-                  </span>
+                    {session.kycStatus === "pending" ? "KYC รอตรวจ" : "ยังไม่ KYC · ยืนยันเลย"}
+                  </Link>
                 )}
               </div>
               <p className="text-[13px] text-[#666662] mt-0.5 truncate">
@@ -125,6 +128,13 @@ export default async function DashboardPage() {
                 >
                   <ShieldAlert className="h-4 w-4" />
                   <span>ตรวจรายงาน</span>
+                </Link>
+                <Link
+                  href="/admin/kyc"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+                >
+                  <BadgeCheck className="h-4 w-4" />
+                  <span>ตรวจ KYC</span>
                 </Link>
               </>
             ) : null}

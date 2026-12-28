@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth/session";
 import { pickUniqueInitialDisplayName } from "@/lib/auth/unique-name";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { logAuditEvent } from "@/lib/audit";
 
 function clearGoogleCookies(res: NextResponse) {
   for (const name of [
@@ -293,6 +294,13 @@ export async function GET(req: NextRequest) {
 
     const res = NextResponse.redirect(`${origin}${nextPath}`);
     clearGoogleCookies(res);
+    void logAuditEvent(req, {
+      actorId: appUserId,
+      eventType: "login_google",
+      targetType: "profile",
+      targetId: appUserId,
+      meta: { email: normalizedEmail },
+    });
     attachSessionCookie(res, {
       userId: appUserId,
       displayName,

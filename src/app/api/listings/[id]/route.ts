@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/session";
+import { logAuditEvent } from "@/lib/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 async function findOwnedListing(
@@ -10,7 +11,7 @@ async function findOwnedListing(
   const isNumeric = /^\d+$/.test(idOrCode);
   const query = admin
     .from("listings")
-    .select("id, seller_id, status")
+    .select("id, public_code, seller_id, status")
     .eq("seller_id", sellerId);
 
   const { data } = isNumeric
@@ -64,11 +65,23 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  void logAuditEvent(req, {
+    actorId: session.userId,
+    eventType: body.bump ? "listing_bump" : "listing_update",
+    targetType: "listing",
+    targetId: String(existing.public_code ?? existing.id),
+    meta: { status: body.status ?? existing.status },
+  });
+
   return NextResponse.json({ ok: true });
 }
 
+/**
+ * Soft-deletes a listing (sets status = 'hidden') instead of hard-deleting
+ * so transaction evidence remains preserved internally for dispute/subpoena traceability.
+ */
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getCurrentSession();
@@ -86,10 +99,22 @@ export async function DELETE(
     return NextResponse.json({ error: "ไม่พบประกาศหรือไม่มีสิทธิ์ลบ" }, { status: 404 });
   }
 
-  const { error } = await admin.from("listings").delete().eq("id", existing.id);
+  const { error } = await admin
+    .from("listings")
+    .update({ status: "hidden", updated_at: new Date().toISOString() })
+    .eq("id", existing.id);
+
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  void logAuditEvent(req, {
+    actorId: session.userId,
+    eventType: "listing_soft_delete",
+    targetType: "listing",
+    targetId: String(existing.public_code ?? existing.id),
+    meta: { previousStatus: existing.status },
+  });
 
   return NextResponse.json({ ok: true });
 }

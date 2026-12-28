@@ -70,7 +70,7 @@ export function DashboardListingsManager({
   }
 
   async function handleDelete(item: Listing) {
-    if (!window.confirm(`ยืนยันลบประกาศ "${item.title}" ถาวร?`)) return;
+    if (!window.confirm(`ยืนยันนำประกาศ "${item.title}" ออกจากหน้าร้าน?`)) return;
     setBusyId(item.id);
     setNotice(null);
     try {
