@@ -28,6 +28,7 @@ import {
 import { ListingGallery } from "@/components/ListingGallery";
 import { ListingCard } from "@/components/ListingCard";
 import { ShareCardGenerator } from "@/components/ShareCardGenerator";
+import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -337,10 +338,18 @@ export default async function ListingDetailPage({
           <div className="rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4">
             <div className="flex items-start gap-3">
               <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold text-white"
+                className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-extrabold text-white"
                 style={{ backgroundColor: seller.avatarColor }}
               >
-                {seller.displayName.slice(0, 1)}
+                {seller.avatarUrl ? (
+                  <img
+                    src={seller.avatarUrl}
+                    alt={seller.displayName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  seller.displayName.slice(0, 1)
+                )}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
@@ -408,6 +417,9 @@ export default async function ListingDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Clean Sponsor / AdSense Backfill below item details (never interrupts photos or contact CTAs) */}
+      <AdSlot placement="item_bottom" className="mt-8" />
 
       {/* Related Active Listings */}
       {related.length > 0 ? (

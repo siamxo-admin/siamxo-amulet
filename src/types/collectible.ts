@@ -74,6 +74,9 @@ export interface Seller {
   lineId: string;
   bio: string;
   avatarColor: string;
+  avatarUrl?: string;
+  coverUrl?: string;
+  planTier?: "free" | "pro" | "admin";
 }
 
 export interface ListingMedia {

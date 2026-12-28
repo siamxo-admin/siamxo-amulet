@@ -14,6 +14,7 @@ import {
 import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
+import { getPlanLimits } from "@/lib/plans";
 import { fetchSellerListings } from "@/lib/supabase/data";
 import { DashboardListingsManager } from "@/components/DashboardListingsManager";
 
@@ -30,6 +31,8 @@ export default async function DashboardPage() {
     fetchSellerListings(session.userId),
   ]);
   const isAdmin = isAdminSession(session);
+  const planLimits = getPlanLimits(profile.planTier, isAdmin);
+  const avatarToDisplay = profile.avatarUrl || session.avatarUrl;
   const missingContact = !profile.phonePublic || !profile.lineIdPublic;
   const missingAddress = !profile.senderAddress;
   const providerLabel =
@@ -47,9 +50,9 @@ export default async function DashboardPage() {
       <div className="card-float overflow-hidden">
         <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3.5 min-w-0">
-            {session.avatarUrl ? (
+            {avatarToDisplay ? (
               <img
-                src={session.avatarUrl}
+                src={avatarToDisplay}
                 alt={profile.displayName}
                 className="h-14 w-14 rounded-2xl object-cover ring-1 ring-black/[0.08] shrink-0"
               />
@@ -129,11 +132,9 @@ export default async function DashboardPage() {
           <div className="px-6 py-4">
             <div className="text-[12px] font-medium text-[#666662]">แพ็กเกจร้านค้า</div>
             <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-lg font-bold text-ink">
-                {isAdmin ? "Admin" : "Free Member"}
-              </span>
+              <span className="text-lg font-bold text-ink">{planLimits.labelTh}</span>
               <span className="text-[12px] text-[#787872]">
-                {isAdmin ? "8 รูป/องค์" : "4 รูป/องค์"}
+                {planLimits.maxPhotosPerListing} รูป/องค์
               </span>
             </div>
           </div>

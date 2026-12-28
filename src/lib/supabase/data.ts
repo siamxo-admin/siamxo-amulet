@@ -96,6 +96,16 @@ export async function syncVerticalEntitiesToSupabase() {
   };
 }
 
+const LISTING_SELECT_FULL = `
+  id, public_code, title, description, price_thb, price_type, status,
+  province, region, attributes, tags, is_featured, featured_until,
+  last_bumped_at, created_at, view_count, contact_click_count,
+  seller_id,
+  entity:catalog_entities(slug),
+  media:listing_media(id, r2_key, webp_urls, sort_order),
+  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, plan_tier)
+`;
+
 const LISTING_SELECT = `
   id, public_code, title, description, price_thb, price_type, status,
   province, region, attributes, tags, is_featured, featured_until,
@@ -129,6 +139,12 @@ function mapRowToListingAndSeller(
     lineId: String(sellerRaw.line_id_public ?? attrs.contactLineId ?? ""),
     bio: String(sellerRaw.bio ?? ""),
     avatarColor: "#077187",
+    avatarUrl: sellerRaw.avatar_url ? String(sellerRaw.avatar_url) : undefined,
+    coverUrl: sellerRaw.cover_url ? String(sellerRaw.cover_url) : undefined,
+    planTier:
+      sellerRaw.plan_tier === "pro" || sellerRaw.plan_tier === "admin"
+        ? sellerRaw.plan_tier
+        : "free",
   };
 
   const mediaRows = Array.isArray(r.media) ? r.media : [];
@@ -253,10 +269,19 @@ export async function fetchListingByIdWithFallback(id: string): Promise<{
       const isNumeric = /^\d+$/.test(id);
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
       if (isNumeric || isUuid) {
-        const q = supabase.from("listings").select(LISTING_SELECT);
-        const { data, error } = isNumeric
-          ? await q.eq("public_code", Number(id)).maybeSingle()
-          : await q.eq("id", id).maybeSingle();
+        const qFull = supabase.from("listings").select(LISTING_SELECT_FULL);
+        let { data, error } = isNumeric
+          ? await qFull.eq("public_code", Number(id)).maybeSingle()
+          : await qFull.eq("id", id).maybeSingle();
+
+        if (error && error.message.includes("column")) {
+          const qBase = supabase.from("listings").select(LISTING_SELECT);
+          const fallbackRes = isNumeric
+            ? await qBase.eq("public_code", Number(id)).maybeSingle()
+            : await qBase.eq("id", id).maybeSingle();
+          data = fallbackRes.data as typeof data;
+          error = fallbackRes.error;
+        }
 
         if (!error && data) {
           const mapped = mapRowToListingAndSeller(data as Record<string, unknown>, false);
@@ -282,19 +307,34 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
   const supabase = createSupabaseAdminClient();
   if (supabase) {
     try {
-      const { data: profile } = await supabase
+      const fullProfileRes = await supabase
         .from("profiles")
         .select(
-          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio"
+          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, plan_tier"
         )
         .eq("shop_slug", slug)
         .maybeSingle();
+
+      const profile =
+        !fullProfileRes.error && fullProfileRes.data
+          ? (fullProfileRes.data as Record<string, unknown>)
+          : (
+              (
+                await supabase
+                  .from("profiles")
+                  .select(
+                    "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio"
+                  )
+                  .eq("shop_slug", slug)
+                  .maybeSingle()
+              ).data as Record<string, unknown> | null
+            );
 
       if (profile) {
         const { data: rows } = await supabase
           .from("listings")
           .select(LISTING_SELECT)
-          .eq("seller_id", profile.id)
+          .eq("seller_id", String(profile.id))
           .in("status", ["active", "sold"])
           .order("last_bumped_at", { ascending: false })
           .limit(200);
@@ -314,6 +354,12 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
           lineId: String(profile.line_id_public ?? ""),
           bio: String(profile.bio ?? ""),
           avatarColor: "#077187",
+          avatarUrl: profile.avatar_url ? String(profile.avatar_url) : undefined,
+          coverUrl: profile.cover_url ? String(profile.cover_url) : undefined,
+          planTier:
+            profile.plan_tier === "pro" || profile.plan_tier === "admin"
+              ? profile.plan_tier
+              : "free",
         };
 
         const listings = (rows ?? []).map(

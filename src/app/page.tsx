@@ -12,6 +12,7 @@ import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
+import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -310,6 +311,9 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+
+      {/* Non-intrusive Sponsor / AdSense Backfill slot (hidden automatically when unconfigured) */}
+      <AdSlot placement="home_mid" />
 
       {/* Knowledge Hub */}
       <section className="space-y-4">

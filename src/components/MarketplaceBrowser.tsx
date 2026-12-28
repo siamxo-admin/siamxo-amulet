@@ -17,6 +17,7 @@ import type { CatalogEntity, Listing, Seller, VerticalConfig } from "@/types/col
 import { normalizeThaiQuery } from "@/lib/format";
 import { BLESSING_ASPECTS } from "@/data/amulet-auspicious";
 import { ListingCard } from "./ListingCard";
+import { AdSlot } from "./AdSlot";
 import { ProvinceCombobox } from "./ProvinceCombobox";
 
 const PAGE_SIZE = 24;
@@ -680,6 +681,8 @@ export function MarketplaceBrowser({
                 </button>
               </nav>
             </div>
+
+            <AdSlot placement="catalog_bottom" className="mt-6" />
           </>
         ) : (
           <div className="card-float px-6 py-16 text-center space-y-2">

@@ -123,8 +123,7 @@ function SellWizardInner() {
   const router = useRouter();
   const params = useSearchParams();
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const maxPhotos = isAdmin ? MAX_ADMIN_PHOTOS : MAX_PHOTOS;
+  const [maxPhotos, setMaxPhotos] = useState(MAX_PHOTOS);
   const maxPhotosRef = useRef(MAX_PHOTOS);
   maxPhotosRef.current = maxPhotos;
   const [resumedNotice, setResumedNotice] = useState(false);
@@ -187,11 +186,16 @@ function SellWizardInner() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         setIsLoggedIn(Boolean(data?.user));
-        setIsAdmin(Boolean(data?.isAdmin));
+        const limit = Number(data?.planLimits?.maxPhotosPerListing);
+        if (limit >= MAX_PHOTOS && limit <= MAX_ADMIN_PHOTOS) {
+          setMaxPhotos(limit);
+        } else if (data?.isAdmin) {
+          setMaxPhotos(MAX_ADMIN_PHOTOS);
+        }
       })
       .catch(() => {
         setIsLoggedIn(false);
-        setIsAdmin(false);
+        setMaxPhotos(MAX_PHOTOS);
       });
 
     if (params.get("resume") === "1") {

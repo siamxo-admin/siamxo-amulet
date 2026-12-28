@@ -71,67 +71,101 @@ export default async function ShopStorefrontPage({
         <span className="font-medium text-[#141413]">{seller.displayName}</span>
       </nav>
 
-      {/* Clean Shop Header Card */}
-      <section className="rounded-xl border border-[#E5E5E0] bg-white p-5 sm:p-7">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex items-start gap-4 min-w-0">
-            <div
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-2xl font-bold text-white"
-              style={{ backgroundColor: seller.avatarColor }}
-            >
-              {seller.displayName.slice(0, 1)}
-            </div>
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-semibold text-[#141413]">
-                  {seller.displayName}
-                </h1>
-                {seller.kycVerified ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-cerulean-soft border border-cerulean-line px-2 py-0.5 text-xs font-medium text-cerulean">
-                    <BadgeCheck className="h-3.5 w-3.5" />
-                    ยืนยันตัวตนแล้ว (KYC)
-                  </span>
+      {/* Storefront Header Card with Cover Banner + Shop Avatar */}
+      <section className="card-float overflow-hidden">
+        <div className="relative h-36 sm:h-52 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+          {seller.coverUrl ? (
+            <img
+              src={seller.coverUrl}
+              alt={`หน้าปกร้าน ${seller.displayName}`}
+              className="h-full w-full object-cover"
+            />
+          ) : null}
+        </div>
+
+        <div className="px-5 pb-6 sm:px-7 sm:pb-7">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-4 min-w-0 -mt-10 sm:-mt-12">
+              <div
+                className="flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-3xl font-bold text-white ring-4 ring-white shadow-md"
+                style={{ backgroundColor: seller.avatarColor }}
+              >
+                {seller.avatarUrl ? (
+                  <img
+                    src={seller.avatarUrl}
+                    alt={seller.displayName}
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
-                  <span className="inline-flex items-center rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-800">
-                    ยังไม่ยืนยันตัวตน
-                  </span>
+                  seller.displayName.slice(0, 1)
                 )}
               </div>
-              <p className="text-sm text-[#666662] max-w-2xl leading-relaxed">{seller.bio}</p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[13px] text-[#666662]">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-[#888882]" />
-                  {seller.province}
-                </span>
-                <span>เปิดร้าน {seller.joinedDate.slice(0, 7)}</span>
-                <span>{seller.responseRate}</span>
-                <span className="inline-flex items-center gap-1 font-medium text-[#141413]">
-                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                  {seller.ratingAvg > 0 ? seller.ratingAvg.toFixed(1) : "ใหม่"} ({seller.reviewCount} รีวิว)
-                </span>
-                <span>ปิดดีลแล้ว <strong className="text-[#141413]">{seller.completedSales}</strong></span>
+              <div className="min-w-0 space-y-1.5 pt-1 sm:pt-0 sm:pb-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-bold text-ink">
+                    {seller.displayName}
+                  </h1>
+                  {seller.planTier === "pro" ? (
+                    <span className="inline-flex items-center rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      Pro Shop
+                    </span>
+                  ) : null}
+                  {seller.kycVerified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-xs font-semibold text-cerulean">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      ยืนยันตัวตนแล้ว (KYC)
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                      ยังไม่ยืนยันตัวตน
+                    </span>
+                  )}
+                </div>
+                {seller.bio ? (
+                  <p className="text-sm text-[#555550] max-w-2xl leading-relaxed">{seller.bio}</p>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[13px] text-[#666662]">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-[#888882]" />
+                    {seller.province}
+                  </span>
+                  <span>เปิดร้าน {seller.joinedDate.slice(0, 7)}</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-ink">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                    {seller.ratingAvg > 0 ? seller.ratingAvg.toFixed(1) : "ใหม่"} ({seller.reviewCount} รีวิว)
+                  </span>
+                  <span>
+                    ปิดดีลแล้ว <strong className="text-ink">{seller.completedSales}</strong>
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* 1-Click Direct Contact */}
-          <div className="flex flex-wrap sm:flex-nowrap gap-2 shrink-0">
-            <a
-              href={buildLineUrl(seller.lineId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#06C755] px-4 text-[13.5px] font-semibold text-white hover:brightness-95 transition"
-            >
-              <MessageCircle className="h-4 w-4" />
-              ทัก LINE
-            </a>
-            <a
-              href={`tel:${seller.phone}`}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#141413] px-4 text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition"
-            >
-              <Phone className="h-4 w-4" />
-              {seller.phone}
-            </a>
+            {/* 1-Click Direct Contact */}
+            {seller.lineId || seller.phone ? (
+              <div className="flex flex-wrap sm:flex-nowrap gap-2 shrink-0">
+                {seller.lineId ? (
+                  <a
+                    href={buildLineUrl(seller.lineId)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#06C755] px-5 text-[13.5px] font-semibold text-white hover:brightness-95 transition"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    ทัก LINE
+                  </a>
+                ) : null}
+                {seller.phone ? (
+                  <a
+                    href={`tel:${seller.phone}`}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition"
+                  >
+                    <Phone className="h-4 w-4" />
+                    {seller.phone}
+                  </a>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
       </section>

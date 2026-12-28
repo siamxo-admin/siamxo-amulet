@@ -1,6 +1,7 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/auth/session";
 import type { SellerProfilePayload } from "@/app/api/profile/route";
+import { normalizePlanTier } from "@/lib/plans";
 
 export interface LinkedProvidersInfo {
   lineConnected: boolean;
@@ -18,12 +19,16 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
   let activeCount = 0;
   let profile: SellerProfilePayload = {
     displayName: session.displayName,
+    bio: "",
     phonePublic: "",
     lineIdPublic: "",
     province: "กรุงเทพมหานคร",
     senderName: session.displayName,
     senderAddress: "",
     defaultGuarantee: "รับประกันแท้ 30 วัน",
+    avatarUrl: session.avatarUrl || null,
+    coverUrl: null,
+    planTier: "free",
   };
   let linked: LinkedProvidersInfo = {
     lineConnected: Boolean(session.lineUserId),
@@ -43,7 +48,7 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     const fullProfile = await admin
       .from("profiles")
       .select(
-        "display_name, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email"
+        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, plan_tier"
       )
       .eq("id", session.userId)
       .maybeSingle();
@@ -52,12 +57,16 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
       const d = fullProfile.data;
       profile = {
         displayName: d.display_name || session.displayName,
+        bio: d.bio || "",
         phonePublic: d.phone_public || "",
         lineIdPublic: d.line_id_public || "",
         province: d.province || "กรุงเทพมหานคร",
         senderName: d.sender_name || d.display_name || session.displayName,
         senderAddress: d.sender_address || "",
         defaultGuarantee: d.default_guarantee || "รับประกันแท้ 30 วัน",
+        avatarUrl: d.avatar_url || session.avatarUrl || null,
+        coverUrl: d.cover_url || null,
+        planTier: normalizePlanTier(d.plan_tier),
       };
       linked = {
         lineConnected: Boolean(d.line_user_id),
@@ -65,25 +74,50 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
         googleEmail: d.google_email || null,
       };
     } else {
-      // Fallback if 003/004 migrations haven't been run yet
-      const baseProfile = await admin
+      // Fallback if 003/004/005 migrations haven't been run yet
+      const midProfile = await admin
         .from("profiles")
-        .select("display_name, phone_public, line_id_public, province, line_user_id")
+        .select(
+          "display_name, bio, phone_public, line_id_public, province, line_user_id, google_sub, google_email"
+        )
         .eq("id", session.userId)
         .maybeSingle();
-      if (!baseProfile.error && baseProfile.data) {
-        const d = baseProfile.data;
+      if (!midProfile.error && midProfile.data) {
+        const d = midProfile.data;
         profile = {
           ...profile,
           displayName: d.display_name || session.displayName,
+          bio: d.bio || "",
           phonePublic: d.phone_public || "",
           lineIdPublic: d.line_id_public || "",
           province: d.province || "กรุงเทพมหานคร",
         };
         linked = {
-          ...linked,
           lineConnected: Boolean(d.line_user_id),
+          googleConnected: Boolean(d.google_sub),
+          googleEmail: d.google_email || null,
         };
+      } else {
+        const baseProfile = await admin
+          .from("profiles")
+          .select("display_name, bio, phone_public, line_id_public, province, line_user_id")
+          .eq("id", session.userId)
+          .maybeSingle();
+        if (!baseProfile.error && baseProfile.data) {
+          const d = baseProfile.data;
+          profile = {
+            ...profile,
+            displayName: d.display_name || session.displayName,
+            bio: d.bio || "",
+            phonePublic: d.phone_public || "",
+            lineIdPublic: d.line_id_public || "",
+            province: d.province || "กรุงเทพมหานคร",
+          };
+          linked = {
+            ...linked,
+            lineConnected: Boolean(d.line_user_id),
+          };
+        }
       }
     }
   }

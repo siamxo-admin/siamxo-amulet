@@ -261,3 +261,39 @@ export async function renderFramedPhoto(
   const ext = mimeType === "image/webp" ? "webp" : "jpg";
   return new File([blob], `siamxo-edited-${Date.now()}.${ext}`, { type: mimeType });
 }
+
+/**
+ * Center-crops and optimizes a seller profile avatar (400×400) or storefront cover (1440×480).
+ */
+export async function optimizeProfileMedia(
+  source: Blob | File,
+  kind: "avatar" | "cover"
+): Promise<File> {
+  const img = await decodeImage(source);
+  const targetW = kind === "avatar" ? 400 : 1440;
+  const targetH = kind === "avatar" ? 400 : 480;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลภาพ");
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+
+  // Cover-fit center crop
+  const scale = Math.max(targetW / img.naturalWidth, targetH / img.naturalHeight);
+  const drawW = img.naturalWidth * scale;
+  const drawH = img.naturalHeight * scale;
+  const dx = (targetW - drawW) / 2;
+  const dy = (targetH - drawH) / 2;
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+
+  const { blob, mimeType } = await canvasToBlobWithFallback(
+    canvas,
+    kind === "avatar" ? 0.84 : 0.82
+  );
+  const ext = mimeType === "image/webp" ? "webp" : "jpg";
+  return new File([blob], `${kind}.${ext}`, { type: mimeType });
+}

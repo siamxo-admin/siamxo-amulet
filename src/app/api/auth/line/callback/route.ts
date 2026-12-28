@@ -127,6 +127,7 @@ export async function GET(req: NextRequest) {
     // 3B. NORMAL LINE LOGIN FLOW
     let appUserId = `line:${lineProfile.userId}`;
     let displayName = lineProfile.displayName;
+    let avatarUrl: string | undefined = lineProfile.pictureUrl;
     let shopSlug = `line-${lineProfile.userId.slice(-8).toLowerCase()}`;
     let kycStatus: "unverified" | "pending" | "verified" | "rejected" = "unverified";
     let linkedGoogleSub: string | undefined;
@@ -135,7 +136,7 @@ export async function GET(req: NextRequest) {
     if (admin) {
       const existingRes = await admin
         .from("profiles")
-        .select("id, display_name, shop_slug, kyc_status, google_sub, google_email")
+        .select("id, display_name, shop_slug, kyc_status, google_sub, google_email, avatar_url")
         .eq("line_user_id", lineProfile.userId)
         .maybeSingle();
 
@@ -152,7 +153,7 @@ export async function GET(req: NextRequest) {
 
       if (existingProfile) {
         appUserId = existingProfile.id;
-        // Preserve seller's custom store name — never overwrite on returning LINE login!
+        // Preserve seller's custom store name & custom/initial avatar — never overwrite on returning login!
         displayName = existingProfile.display_name || lineProfile.displayName;
         shopSlug = existingProfile.shop_slug || shopSlug;
         kycStatus =
@@ -163,6 +164,16 @@ export async function GET(req: NextRequest) {
         }
         if ("google_email" in existingProfile && existingProfile.google_email) {
           linkedGoogleEmail = String(existingProfile.google_email);
+        }
+        if ("avatar_url" in existingProfile) {
+          if (existingProfile.avatar_url) {
+            avatarUrl = String(existingProfile.avatar_url);
+          } else if (lineProfile.pictureUrl) {
+            await admin
+              .from("profiles")
+              .update({ avatar_url: lineProfile.pictureUrl })
+              .eq("id", existingProfile.id);
+          }
         }
       } else {
         const uniqueName = await pickUniqueInitialDisplayName(
@@ -185,13 +196,23 @@ export async function GET(req: NextRequest) {
         if (!cErr && created.user) {
           appUserId = created.user.id;
           displayName = uniqueName;
-          await admin.from("profiles").upsert({
+          const fullInsert = await admin.from("profiles").upsert({
             id: created.user.id,
             line_user_id: lineProfile.userId,
             display_name: uniqueName,
             shop_slug: shopSlug,
+            avatar_url: lineProfile.pictureUrl || null,
             kyc_status: "unverified",
           });
+          if (fullInsert.error && fullInsert.error.message.includes("column")) {
+            await admin.from("profiles").upsert({
+              id: created.user.id,
+              line_user_id: lineProfile.userId,
+              display_name: uniqueName,
+              shop_slug: shopSlug,
+              kyc_status: "unverified",
+            });
+          }
         }
       }
     }
@@ -206,7 +227,7 @@ export async function GET(req: NextRequest) {
       googleSub: linkedGoogleSub,
       email: linkedGoogleEmail,
       emailVerified: linkedGoogleEmail ? true : undefined,
-      avatarUrl: lineProfile.pictureUrl,
+      avatarUrl,
       shopSlug,
       kycStatus,
     });

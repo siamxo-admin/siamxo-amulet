@@ -142,17 +142,27 @@ export async function GET(req: NextRequest) {
     const rawName = googleProfile.name?.trim() || normalizedEmail.split("@")[0];
     let appUserId = `google:${googleProfile.sub}`;
     let displayName = rawName;
+    let avatarUrl: string | undefined = googleProfile.picture;
     let shopSlug = `g-${googleProfile.sub.slice(-8).toLowerCase()}`;
     let kycStatus: "unverified" | "pending" | "verified" | "rejected" = "unverified";
     let linkedLineUserId: string | undefined;
 
     if (admin) {
       // Try finding by google_sub first (supports accounts originally created via LINE and later linked!)
-      const existingRes = await admin
+      const existingFullRes = await admin
         .from("profiles")
-        .select("id, display_name, shop_slug, kyc_status, line_user_id, google_email")
+        .select("id, display_name, shop_slug, kyc_status, line_user_id, google_email, avatar_url")
         .eq("google_sub", googleProfile.sub)
         .maybeSingle();
+
+      const existingRes =
+        existingFullRes.error && existingFullRes.error.message.includes("avatar_url")
+          ? await admin
+              .from("profiles")
+              .select("id, display_name, shop_slug, kyc_status, line_user_id, google_email")
+              .eq("google_sub", googleProfile.sub)
+              .maybeSingle()
+          : existingFullRes;
 
       if (existingRes.error && existingRes.error.message.includes("column")) {
         return failRedirect("กรุณารันไฟล์ SQL 004_google_link_and_unique_shop.sql ใน Supabase ก่อน");
@@ -167,6 +177,17 @@ export async function GET(req: NextRequest) {
           (existingProfile.kyc_status as "unverified" | "pending" | "verified" | "rejected") ??
           "unverified";
         linkedLineUserId = existingProfile.line_user_id || undefined;
+        // Priority: custom/stored avatar_url always wins over OAuth picture
+        if ("avatar_url" in existingProfile) {
+          if (existingProfile.avatar_url) {
+            avatarUrl = String(existingProfile.avatar_url);
+          } else if (googleProfile.picture) {
+            await admin
+              .from("profiles")
+              .update({ avatar_url: googleProfile.picture })
+              .eq("id", existingProfile.id);
+          }
+        }
         // Keep email fresh if user changed primary Gmail address, never overwrite custom store name
         if (existingProfile.google_email !== normalizedEmail) {
           await admin
@@ -192,14 +213,25 @@ export async function GET(req: NextRequest) {
           appUserId = created.user.id;
           displayName = uniqueName;
           shopSlug = `shop-${created.user.id.slice(0, 8)}`;
-          await admin.from("profiles").upsert({
+          const fullInsert = await admin.from("profiles").upsert({
             id: created.user.id,
             display_name: uniqueName,
             shop_slug: shopSlug,
             google_sub: googleProfile.sub,
             google_email: normalizedEmail,
+            avatar_url: googleProfile.picture || null,
             kyc_status: "unverified",
           });
+          if (fullInsert.error && fullInsert.error.message.includes("column")) {
+            await admin.from("profiles").upsert({
+              id: created.user.id,
+              display_name: uniqueName,
+              shop_slug: shopSlug,
+              google_sub: googleProfile.sub,
+              google_email: normalizedEmail,
+              kyc_status: "unverified",
+            });
+          }
         } else {
           // If email already existed in auth.users without google_sub, look up its profile cleanly
           const { data: listData } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
@@ -208,11 +240,21 @@ export async function GET(req: NextRequest) {
           );
           if (matched) {
             appUserId = matched.id;
-            const { data: matchedProfile } = await admin
+            const matchedFull = await admin
               .from("profiles")
-              .select("id, display_name, shop_slug, kyc_status, line_user_id")
+              .select("id, display_name, shop_slug, kyc_status, line_user_id, avatar_url")
               .eq("id", matched.id)
               .maybeSingle();
+            const matchedProfile =
+              !matchedFull.error && matchedFull.data
+                ? matchedFull.data
+                : (
+                    await admin
+                      .from("profiles")
+                      .select("id, display_name, shop_slug, kyc_status, line_user_id")
+                      .eq("id", matched.id)
+                      .maybeSingle()
+                  ).data;
             if (matchedProfile) {
               displayName = matchedProfile.display_name || rawName;
               shopSlug = matchedProfile.shop_slug || `shop-${matched.id.slice(0, 8)}`;
@@ -220,6 +262,9 @@ export async function GET(req: NextRequest) {
                 (matchedProfile.kyc_status as "unverified" | "pending" | "verified" | "rejected") ??
                 "unverified";
               linkedLineUserId = matchedProfile.line_user_id || undefined;
+              if ("avatar_url" in matchedProfile && matchedProfile.avatar_url) {
+                avatarUrl = String(matchedProfile.avatar_url);
+              }
               await admin
                 .from("profiles")
                 .update({
@@ -256,7 +301,7 @@ export async function GET(req: NextRequest) {
       lineUserId: linkedLineUserId,
       email: normalizedEmail,
       emailVerified: true,
-      avatarUrl: googleProfile.picture,
+      avatarUrl,
       shopSlug,
       kycStatus,
     });

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Settings } from "lucide-react";
+import { isAdminSession } from "@/lib/auth/admin";
 import {
   getCurrentSession,
   isGoogleLoginConfigured,
   isLineLoginConfigured,
 } from "@/lib/auth/session";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
+import { getPlanLimits } from "@/lib/plans";
 import { DashboardProfileForm } from "@/components/DashboardProfileForm";
 import { LinkedAccountsCard } from "@/components/LinkedAccountsCard";
 
@@ -26,6 +28,7 @@ export default async function DashboardSettingsPage({
     loadSellerProfile(session),
     searchParams,
   ]);
+  const planLimits = getPlanLimits(profile.planTier, isAdminSession(session));
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
@@ -45,7 +48,7 @@ export default async function DashboardSettingsPage({
         </div>
       </div>
 
-      <DashboardProfileForm initialProfile={profile} />
+      <DashboardProfileForm initialProfile={profile} planLimits={planLimits} />
 
       <LinkedAccountsCard
         lineConnected={linked.lineConnected}

@@ -6,6 +6,7 @@ import { getActiveVertical } from "@/config/verticals";
 import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
+import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
 
@@ -106,6 +107,8 @@ export default async function KnowledgeArticlePage({
           </div>
         ) : null}
       </article>
+
+      <AdSlot placement="knowledge_bottom" />
 
       {relatedListings.length > 0 ? (
         <section>
