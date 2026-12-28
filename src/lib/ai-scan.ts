@@ -3,6 +3,28 @@ import { getActiveVertical } from "@/config/verticals";
 import { normalizeThaiQuery } from "@/lib/format";
 import type { AiScanResult } from "@/types/collectible";
 
+/**
+ * Strips hallucinated foreign-script tokens (Arabic, Lao, CJK, Cyrillic, Devanagari,
+ * replacement boxes U+FFFD / U+25AF, etc.) that LLMs occasionally emit on blurry Thai engravings.
+ * Keeps strictly Thai (U+0E00–U+0E7F), printable ASCII, and safe editorial punctuation.
+ */
+function sanitizeAiText(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .normalize("NFC")
+    .replace(/[^\u0E00-\u0E7F\u0020-\u007E\n\t–—·•“”‘’…฿°×±]/g, "")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\(\s*\)/g, "")
+    .trim();
+}
+
+function sanitizeAiStringArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => sanitizeAiText(item))
+    .filter((s) => s.length > 0);
+}
+
 export async function analyzeCollectibleWithAi(input: {
   images?: { base64: string; mimeType: string }[];
   imageBase64?: string;
@@ -66,7 +88,8 @@ export async function analyzeCollectibleWithAi(input: {
    - ส่องหาเลขโค้ดไทย/อารบิก (เช่น ๑๖, ๙๙, 128), โค้ดตอก/อักษรย่อ (เช่น ก.ง, นะ, ฆ), สัญลักษณ์โค้ด (เช่น โค้ดรัศมี, ดอกจัน, ใบโพธิ์), ตะกรุด, และสีลงยา/ขอบรุ้งที่เห็นจริงจากทุกภาพ
    - ใส่ไว้ใน visibleCodes เป็นรายการสั้นๆ ชัดๆ และอธิบายตำแหน่งที่พบใน keyObservations
 4. **ห้ามประเมินหรือตั้งราคากลางเอง**
-5. ระบุ monkName (เช่น "หลวงปู่อิ่ม ปัญญาวุโธ") แยกออกมาชัดเจนถ้ามองเห็น`,
+5. ระบุ monkName (เช่น "หลวงปู่อิ่ม ปัญญาวุโธ") แยกออกมาชัดเจนถ้ามองเห็น
+6. **ภาษาและตัวอักษร (เคร่งครัดมาก):** ตอบโดยใช้ **เฉพาะอักษรภาษาไทย ตัวเลขไทย/อารบิก และภาษาอังกฤษเท่านั้น** ห้ามแทรกอักษรภาษาอื่น (เช่น อาหรับ ลาว เขมร พม่า จีน เกาหลี ญี่ปุ่น รัสเซีย) หรือสัญลักษณ์แปลกปลอมเด็ดขาด — หากอ่านตัวอักษรบนเหรียญหรือชื่อพระเกจิไม่ชัดเจน ให้เขียนว่า "(อ่านไม่ชัด)" แทนการเดาอักขระ`,
               },
               ...normalizedImages.map((img) => ({
                 inlineData: {
@@ -81,6 +104,7 @@ export async function analyzeCollectibleWithAi(input: {
           },
         ],
         config: {
+          temperature: 0.2,
           responseMimeType: "application/json",
           responseJsonSchema: {
             type: Type.OBJECT,
@@ -133,33 +157,42 @@ export async function analyzeCollectibleWithAi(input: {
             ? Number(parsed.yearBe)
             : undefined;
 
+        const cleanTitle = sanitizeAiText(parsed.suggestedTitle);
+        const cleanMonk = sanitizeAiText(parsed.monkName);
+        const cleanYearLabel = sanitizeAiText(parsed.yearLabel);
+        const cleanCategoryName = sanitizeAiText(parsed.categoryNameTh);
+        const cleanConfidence = sanitizeAiText(parsed.confidenceNote);
+        const cleanDescription = sanitizeAiText(parsed.suggestedDescription);
+        const cleanTemple = sanitizeAiText(parsed.temple);
+        const cleanEdition = sanitizeAiText(parsed.edition);
+        const cleanMaterial = sanitizeAiText(parsed.material);
+        const cleanCasing = sanitizeAiText(parsed.casing);
+
         return {
           mode: "live",
-          suggestedTitle: parsed.suggestedTitle,
-          monkName: parsed.monkName || "",
+          suggestedTitle: cleanTitle || matchedEntity?.nameTh || "รายการวัตถุมงคล",
+          monkName: cleanMonk,
           categoryEntitySlug: matchedEntity?.slug ?? "rian-kanajarn",
-          categoryNameTh: matchedEntity?.nameTh ?? parsed.categoryNameTh,
+          categoryNameTh: matchedEntity?.nameTh ?? cleanCategoryName,
           yearLabel: validYear
-            ? parsed.yearLabel && parsed.yearLabel.includes(String(validYear))
-              ? parsed.yearLabel
+            ? cleanYearLabel && cleanYearLabel.includes(String(validYear))
+              ? cleanYearLabel
               : String(validYear)
-            : parsed.yearLabel || "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม",
-          visibleCodes: Array.isArray(parsed.visibleCodes)
-            ? parsed.visibleCodes.filter((s: unknown) => typeof s === "string" && s.trim().length > 0)
-            : [],
-          confidenceNote: parsed.confidenceNote,
-          keyObservations: Array.isArray(parsed.keyObservations) ? parsed.keyObservations : [],
+            : cleanYearLabel || "ไม่ระบุ / รอตรวจสอบจากกล่องเดิม",
+          visibleCodes: sanitizeAiStringArray(parsed.visibleCodes),
+          confidenceNote: cleanConfidence,
+          keyObservations: sanitizeAiStringArray(parsed.keyObservations),
           extractedAttributes: {
-            temple: parsed.temple || "",
-            edition: parsed.edition || "",
+            temple: cleanTemple,
+            edition: cleanEdition,
             yearBe: validYear,
-            material: parsed.material || "อื่นๆ",
-            casing: parsed.casing || "ไม่เลี่ยม",
+            material: cleanMaterial || "อื่นๆ",
+            casing: cleanCasing || "ไม่เลี่ยม",
             certificateIssuer: "none",
             guarantee: "รับประกันแท้ 30 วัน",
           },
-          suggestedDescription: parsed.suggestedDescription,
-          suggestedTags: Array.isArray(parsed.suggestedTags) ? parsed.suggestedTags : [],
+          suggestedDescription: cleanDescription,
+          suggestedTags: sanitizeAiStringArray(parsed.suggestedTags),
           disclaimer: vertical.aiScanDisclaimer,
         };
       }
