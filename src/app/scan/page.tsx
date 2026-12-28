@@ -235,9 +235,9 @@ export default function AiScanPage() {
               </span>
               <span className="mt-1 text-[13.5px] text-[#555550]">
                 แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิม
-                <span className="hidden md:inline">
-                  {" "}(กด <strong>Ctrl+V</strong> วางรูปได้เลย)
-                </span>
+              </span>
+              <span className="hidden md:block mt-1 text-[12.5px] text-[#787872]">
+                กด <strong className="text-[#4B4B47]">Ctrl+V</strong> วางรูปได้เลย
               </span>
               <input
                 type="file"
