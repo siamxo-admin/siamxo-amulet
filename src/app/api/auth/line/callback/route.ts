@@ -2,30 +2,53 @@ import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   attachSessionCookie,
+  getCurrentSession,
+  LINE_INTENT_COOKIE_NAME,
   LINE_NEXT_COOKIE_NAME,
   LINE_STATE_COOKIE_NAME,
   sanitizeNextPath,
 } from "@/lib/auth/session";
+import { pickUniqueInitialDisplayName } from "@/lib/auth/unique-name";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+function clearLineCookies(res: NextResponse) {
+  for (const name of [
+    LINE_STATE_COOKIE_NAME,
+    LINE_NEXT_COOKIE_NAME,
+    LINE_INTENT_COOKIE_NAME,
+  ]) {
+    res.cookies.set(name, "", {
+      httpOnly: true,
+      path: "/",
+      maxAge: 0,
+    });
+  }
+}
 
 export async function GET(req: NextRequest) {
   const origin = req.nextUrl.origin;
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
   const storedState = req.cookies.get(LINE_STATE_COOKIE_NAME)?.value;
+  const intent = req.cookies.get(LINE_INTENT_COOKIE_NAME)?.value === "link" ? "link" : "login";
+  const nextPath = sanitizeNextPath(req.cookies.get(LINE_NEXT_COOKIE_NAME)?.value);
+
+  const failRedirect = (message: string) => {
+    const target = intent === "link" ? "/dashboard/settings" : "/login";
+    const key = intent === "link" ? "linkError" : "error";
+    const res = NextResponse.redirect(`${origin}${target}?${key}=${encodeURIComponent(message)}`);
+    clearLineCookies(res);
+    return res;
+  };
 
   if (!code || !state || !storedState || state !== storedState) {
-    return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent("การยืนยันตัวตนกับ LINE ไม่ถูกต้องหรือหมดอายุ กรุณาลองใหม่")}`
-    );
+    return failRedirect("การยืนยันตัวตนกับ LINE ไม่ถูกต้องหรือหมดอายุ กรุณาลองใหม่");
   }
 
   const channelId = process.env.LINE_CHANNEL_ID;
   const channelSecret = process.env.LINE_CHANNEL_SECRET;
   if (!channelId || !channelSecret) {
-    return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent("ยังไม่ได้ตั้งค่า LINE Login Channel")}`
-    );
+    return failRedirect("ยังไม่ได้ตั้งค่า LINE Login Channel");
   }
 
   try {
@@ -60,37 +83,100 @@ export async function GET(req: NextRequest) {
       pictureUrl?: string;
     };
 
-    let appUserId = `line:${lineProfile.userId}`;
-    let shopSlug = `line-${lineProfile.userId.slice(-8).toLowerCase()}`;
-    let kycStatus: "unverified" | "pending" | "verified" | "rejected" = "unverified";
-
-    // 3. Sync user & profile into Supabase if configured
     const admin = createSupabaseAdminClient();
-    if (admin) {
-      const { data: existingProfile } = await admin
+
+    // 3A. ACCOUNT LINKING FLOW (from /dashboard/settings)
+    if (intent === "link") {
+      const session = await getCurrentSession();
+      if (!session) {
+        return failRedirect("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+      }
+      if (!admin || session.userId.startsWith("line:") || session.userId.startsWith("google:")) {
+        return failRedirect("ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่");
+      }
+
+      const { data: conflict } = await admin
         .from("profiles")
-        .select("id, shop_slug, kyc_status")
+        .select("id")
         .eq("line_user_id", lineProfile.userId)
         .maybeSingle();
 
+      if (conflict && conflict.id !== session.userId) {
+        return failRedirect("บัญชี LINE นี้ถูกเชื่อมต่อกับร้านอื่นอยู่แล้ว");
+      }
+
+      const { error: updateErr } = await admin
+        .from("profiles")
+        .update({ line_user_id: lineProfile.userId })
+        .eq("id", session.userId);
+
+      if (updateErr) {
+        return failRedirect("เชื่อมบัญชี LINE ไม่สำเร็จ กรุณาลองใหม่");
+      }
+
+      const res = NextResponse.redirect(`${origin}/dashboard/settings?linked=line`);
+      clearLineCookies(res);
+      attachSessionCookie(res, {
+        ...session,
+        lineUserId: lineProfile.userId,
+        avatarUrl: session.avatarUrl || lineProfile.pictureUrl,
+      });
+      return res;
+    }
+
+    // 3B. NORMAL LINE LOGIN FLOW
+    let appUserId = `line:${lineProfile.userId}`;
+    let displayName = lineProfile.displayName;
+    let shopSlug = `line-${lineProfile.userId.slice(-8).toLowerCase()}`;
+    let kycStatus: "unverified" | "pending" | "verified" | "rejected" = "unverified";
+    let linkedGoogleSub: string | undefined;
+    let linkedGoogleEmail: string | undefined;
+
+    if (admin) {
+      const existingRes = await admin
+        .from("profiles")
+        .select("id, display_name, shop_slug, kyc_status, google_sub, google_email")
+        .eq("line_user_id", lineProfile.userId)
+        .maybeSingle();
+
+      const existingProfile =
+        !existingRes.error && existingRes.data
+          ? existingRes.data
+          : (
+              await admin
+                .from("profiles")
+                .select("id, display_name, shop_slug, kyc_status")
+                .eq("line_user_id", lineProfile.userId)
+                .maybeSingle()
+            ).data;
+
       if (existingProfile) {
         appUserId = existingProfile.id;
+        // Preserve seller's custom store name — never overwrite on returning LINE login!
+        displayName = existingProfile.display_name || lineProfile.displayName;
         shopSlug = existingProfile.shop_slug || shopSlug;
         kycStatus =
           (existingProfile.kyc_status as "unverified" | "pending" | "verified" | "rejected") ??
           "unverified";
-        await admin
-          .from("profiles")
-          .update({ display_name: lineProfile.displayName })
-          .eq("id", existingProfile.id);
+        if ("google_sub" in existingProfile && existingProfile.google_sub) {
+          linkedGoogleSub = String(existingProfile.google_sub);
+        }
+        if ("google_email" in existingProfile && existingProfile.google_email) {
+          linkedGoogleEmail = String(existingProfile.google_email);
+        }
       } else {
+        const uniqueName = await pickUniqueInitialDisplayName(
+          admin,
+          lineProfile.displayName,
+          lineProfile.userId
+        );
         const syntheticEmail = `line_${lineProfile.userId.toLowerCase()}@line.siamxo.local`;
         const { data: created, error: cErr } = await admin.auth.admin.createUser({
           email: syntheticEmail,
           password: randomBytes(24).toString("hex"),
           email_confirm: true,
           user_metadata: {
-            display_name: lineProfile.displayName,
+            display_name: uniqueName,
             line_user_id: lineProfile.userId,
             avatar_url: lineProfile.pictureUrl,
           },
@@ -98,10 +184,11 @@ export async function GET(req: NextRequest) {
 
         if (!cErr && created.user) {
           appUserId = created.user.id;
+          displayName = uniqueName;
           await admin.from("profiles").upsert({
             id: created.user.id,
             line_user_id: lineProfile.userId,
-            display_name: lineProfile.displayName,
+            display_name: uniqueName,
             shop_slug: shopSlug,
             kyc_status: "unverified",
           });
@@ -109,23 +196,16 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const nextPath = sanitizeNextPath(req.cookies.get(LINE_NEXT_COOKIE_NAME)?.value);
     const res = NextResponse.redirect(`${origin}${nextPath}`);
-    res.cookies.set(LINE_STATE_COOKIE_NAME, "", {
-      httpOnly: true,
-      path: "/",
-      maxAge: 0,
-    });
-    res.cookies.set(LINE_NEXT_COOKIE_NAME, "", {
-      httpOnly: true,
-      path: "/",
-      maxAge: 0,
-    });
+    clearLineCookies(res);
     attachSessionCookie(res, {
       userId: appUserId,
-      displayName: lineProfile.displayName,
+      displayName,
       provider: "line",
       lineUserId: lineProfile.userId,
+      googleSub: linkedGoogleSub,
+      email: linkedGoogleEmail,
+      emailVerified: linkedGoogleEmail ? true : undefined,
       avatarUrl: lineProfile.pictureUrl,
       shopSlug,
       kycStatus,
@@ -133,8 +213,6 @@ export async function GET(req: NextRequest) {
     return res;
   } catch (err) {
     console.error("LINE callback error:", err);
-    return NextResponse.redirect(
-      `${origin}/login?error=${encodeURIComponent("เข้าสู่ระบบด้วย LINE ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง")}`
-    );
+    return failRedirect("เข้าสู่ระบบด้วย LINE ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
   }
 }

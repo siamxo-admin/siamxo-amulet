@@ -11,7 +11,10 @@ export function isAdminSession(session: SessionUser | null | undefined): boolean
     .filter(Boolean);
   const emailSet = new Set([...DEFAULT_ADMIN_EMAILS, ...allowedEmails]);
 
-  if (session.email && emailSet.has(session.email.toLowerCase())) {
+  // Only trust email for admin privileges when verified by Google OAuth (prevents unverified signup spoofing)
+  const hasVerifiedEmail =
+    session.emailVerified === true || session.provider === "google";
+  if (hasVerifiedEmail && session.email && emailSet.has(session.email.toLowerCase())) {
     return true;
   }
 

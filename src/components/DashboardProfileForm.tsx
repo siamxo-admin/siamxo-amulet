@@ -168,12 +168,14 @@ export function DashboardProfileForm({ initialProfile }: DashboardProfileFormPro
             </label>
             <input
               required
+              minLength={2}
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="เช่น ร้านพระสวย"
               className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
             />
+            <p className="mt-1 text-[11.5px] text-[#787872]">ต้องไม่ซ้ำกับร้านอื่น</p>
           </div>
           <div>
             <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">

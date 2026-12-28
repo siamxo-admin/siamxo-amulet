@@ -25,13 +25,21 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const [{ profile, listingCount, activeCount }, myListings] = await Promise.all([
+  const [{ profile, linked, listingCount, activeCount }, myListings] = await Promise.all([
     loadSellerProfile(session),
     fetchSellerListings(session.userId),
   ]);
   const isAdmin = isAdminSession(session);
   const missingContact = !profile.phonePublic || !profile.lineIdPublic;
   const missingAddress = !profile.senderAddress;
+  const providerLabel =
+    linked.lineConnected && linked.googleConnected
+      ? "LINE + Google"
+      : linked.googleConnected || session.provider === "google"
+        ? "Google"
+        : linked.lineConnected || session.provider === "line"
+          ? "LINE Login"
+          : "Email";
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
@@ -54,7 +62,7 @@ export default async function DashboardPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold text-ink truncate">{profile.displayName}</h1>
                 <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550]">
-                  {session.provider === "line" ? "LINE Login" : "Email"}
+                  {providerLabel}
                 </span>
                 {session.kycStatus === "verified" ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-semibold text-cerulean">

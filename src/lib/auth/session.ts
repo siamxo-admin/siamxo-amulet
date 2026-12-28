@@ -5,6 +5,11 @@ import type { NextResponse } from "next/server";
 export const SESSION_COOKIE_NAME = "siamxo_session";
 export const LINE_STATE_COOKIE_NAME = "siamxo_line_state";
 export const LINE_NEXT_COOKIE_NAME = "siamxo_line_next";
+export const LINE_INTENT_COOKIE_NAME = "siamxo_line_intent";
+
+export const GOOGLE_STATE_COOKIE_NAME = "siamxo_google_state";
+export const GOOGLE_NEXT_COOKIE_NAME = "siamxo_google_next";
+export const GOOGLE_INTENT_COOKIE_NAME = "siamxo_google_intent";
 
 export function sanitizeNextPath(raw: string | null | undefined): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
@@ -14,9 +19,11 @@ export function sanitizeNextPath(raw: string | null | undefined): string {
 export interface SessionUser {
   userId: string;
   displayName: string;
-  provider: "line" | "email";
+  provider: "line" | "google" | "email";
   lineUserId?: string;
+  googleSub?: string;
   email?: string;
+  emailVerified?: boolean;
   avatarUrl?: string;
   shopSlug?: string;
   kycStatus: "unverified" | "pending" | "verified" | "rejected";
@@ -33,6 +40,10 @@ function getSessionSecret(): string {
 
 export function isLineLoginConfigured(): boolean {
   return Boolean(process.env.LINE_CHANNEL_ID && process.env.LINE_CHANNEL_SECRET);
+}
+
+export function isGoogleLoginConfigured(): boolean {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
 export function signSession(payload: Omit<SessionUser, "exp">, ttlDays = 14): string {

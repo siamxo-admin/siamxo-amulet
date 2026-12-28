@@ -1,19 +1,31 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Settings } from "lucide-react";
-import { getCurrentSession } from "@/lib/auth/session";
+import {
+  getCurrentSession,
+  isGoogleLoginConfigured,
+  isLineLoginConfigured,
+} from "@/lib/auth/session";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
 import { DashboardProfileForm } from "@/components/DashboardProfileForm";
+import { LinkedAccountsCard } from "@/components/LinkedAccountsCard";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardSettingsPage() {
+export default async function DashboardSettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ linked?: string; linkError?: string }>;
+}) {
   const session = await getCurrentSession();
   if (!session) {
     redirect("/login?next=/dashboard/settings");
   }
 
-  const { profile } = await loadSellerProfile(session);
+  const [{ profile, linked }, params] = await Promise.all([
+    loadSellerProfile(session),
+    searchParams,
+  ]);
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
@@ -34,6 +46,16 @@ export default async function DashboardSettingsPage() {
       </div>
 
       <DashboardProfileForm initialProfile={profile} />
+
+      <LinkedAccountsCard
+        lineConnected={linked.lineConnected}
+        googleConnected={linked.googleConnected}
+        googleEmail={linked.googleEmail}
+        lineConfigured={isLineLoginConfigured()}
+        googleConfigured={isGoogleLoginConfigured()}
+        linkedNotice={params.linked ?? null}
+        linkError={params.linkError ?? null}
+      />
     </div>
   );
 }

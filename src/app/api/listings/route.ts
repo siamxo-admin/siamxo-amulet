@@ -65,9 +65,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (session.userId.startsWith("line:")) {
+  if (session.userId.startsWith("line:") || session.userId.startsWith("google:")) {
     return NextResponse.json(
-      { error: "บัญชี LINE นี้ยังไม่ได้ซิงก์กับฐานข้อมูล กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่" },
+      { error: "บัญชีนี้ยังไม่ได้ซิงก์กับฐานข้อมูล กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่" },
       { status: 400 }
     );
   }

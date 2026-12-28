@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { attachSessionCookie, getCurrentSession } from "@/lib/auth/session";
+import { isDisplayNameTaken } from "@/lib/auth/unique-name";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export interface SellerProfilePayload {
@@ -29,11 +30,11 @@ export async function GET() {
   };
 
   const admin = createSupabaseAdminClient();
-  if (!admin || session.userId.startsWith("line:")) {
+  if (!admin || session.userId.startsWith("line:") || session.userId.startsWith("google:")) {
     return NextResponse.json({ profile: fallback });
   }
 
-  // Try full query including new seller_settings columns; fallback cleanly if 003 SQL not run yet
+  // Try full query including seller_settings columns; fallback cleanly if 003 SQL not run yet
   const fullRes = await admin
     .from("profiles")
     .select(
@@ -97,14 +98,26 @@ export async function POST(req: NextRequest) {
     .trim()
     .slice(0, 120);
 
-  if (!displayName) {
-    return NextResponse.json({ error: "กรุณาระบุชื่อร้านหรือชื่อที่แสดง" }, { status: 400 });
+  if (!displayName || displayName.length < 2) {
+    return NextResponse.json(
+      { error: "กรุณาระบุชื่อร้านหรือชื่อที่แสดงอย่างน้อย 2 ตัวอักษร" },
+      { status: 400 }
+    );
   }
 
   const admin = createSupabaseAdminClient();
   let needsMigration = false;
 
-  if (admin && !session.userId.startsWith("line:")) {
+  if (admin && !session.userId.startsWith("line:") && !session.userId.startsWith("google:")) {
+    // Enforce unique store/display name (case-insensitive)
+    const taken = await isDisplayNameTaken(admin, displayName, session.userId);
+    if (taken) {
+      return NextResponse.json(
+        { error: "ชื่อร้านนี้มีผู้ใช้งานแล้ว กรุณาใช้ชื่ออื่น" },
+        { status: 409 }
+      );
+    }
+
     const fullUpdate = await admin
       .from("profiles")
       .update({
@@ -119,6 +132,12 @@ export async function POST(req: NextRequest) {
       .eq("id", session.userId);
 
     if (fullUpdate.error) {
+      if (fullUpdate.error.code === "23505") {
+        return NextResponse.json(
+          { error: "ชื่อร้านนี้มีผู้ใช้งานแล้ว กรุณาใช้ชื่ออื่น" },
+          { status: 409 }
+        );
+      }
       // If 003 migration columns don't exist yet, still save core contact fields cleanly!
       if (fullUpdate.error.message.includes("column")) {
         needsMigration = true;
@@ -132,6 +151,12 @@ export async function POST(req: NextRequest) {
           })
           .eq("id", session.userId);
         if (baseUpdate.error) {
+          if (baseUpdate.error.code === "23505") {
+            return NextResponse.json(
+              { error: "ชื่อร้านนี้มีผู้ใช้งานแล้ว กรุณาใช้ชื่ออื่น" },
+              { status: 409 }
+            );
+          }
           return NextResponse.json(
             { error: `บันทึกข้อมูลไม่สำเร็จ: ${baseUpdate.error.message}` },
             { status: 500 }

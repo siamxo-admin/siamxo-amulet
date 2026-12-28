@@ -2,8 +2,15 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/auth/session";
 import type { SellerProfilePayload } from "@/app/api/profile/route";
 
+export interface LinkedProvidersInfo {
+  lineConnected: boolean;
+  googleConnected: boolean;
+  googleEmail: string | null;
+}
+
 export async function loadSellerProfile(session: SessionUser): Promise<{
   profile: SellerProfilePayload;
+  linked: LinkedProvidersInfo;
   listingCount: number;
   activeCount: number;
 }> {
@@ -18,9 +25,14 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     senderAddress: "",
     defaultGuarantee: "รับประกันแท้ 30 วัน",
   };
+  let linked: LinkedProvidersInfo = {
+    lineConnected: Boolean(session.lineUserId),
+    googleConnected: Boolean(session.googleSub),
+    googleEmail: session.googleSub ? session.email || null : null,
+  };
 
   const admin = createSupabaseAdminClient();
-  if (admin && !session.userId.startsWith("line:")) {
+  if (admin && !session.userId.startsWith("line:") && !session.userId.startsWith("google:")) {
     const { data: rows } = await admin
       .from("listings")
       .select("status")
@@ -31,7 +43,7 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     const fullProfile = await admin
       .from("profiles")
       .select(
-        "display_name, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee"
+        "display_name, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email"
       )
       .eq("id", session.userId)
       .maybeSingle();
@@ -47,10 +59,16 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
         senderAddress: d.sender_address || "",
         defaultGuarantee: d.default_guarantee || "รับประกันแท้ 30 วัน",
       };
+      linked = {
+        lineConnected: Boolean(d.line_user_id),
+        googleConnected: Boolean(d.google_sub),
+        googleEmail: d.google_email || null,
+      };
     } else {
+      // Fallback if 003/004 migrations haven't been run yet
       const baseProfile = await admin
         .from("profiles")
-        .select("display_name, phone_public, line_id_public, province")
+        .select("display_name, phone_public, line_id_public, province, line_user_id")
         .eq("id", session.userId)
         .maybeSingle();
       if (!baseProfile.error && baseProfile.data) {
@@ -62,9 +80,13 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
           lineIdPublic: d.line_id_public || "",
           province: d.province || "กรุงเทพมหานคร",
         };
+        linked = {
+          ...linked,
+          lineConnected: Boolean(d.line_user_id),
+        };
       }
     }
   }
 
-  return { profile, listingCount, activeCount };
+  return { profile, linked, listingCount, activeCount };
 }

@@ -335,7 +335,7 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
  */
 export async function fetchSellerListings(sellerId: string): Promise<Listing[]> {
   const supabase = createSupabaseAdminClient();
-  if (!supabase || sellerId.startsWith("line:")) return [];
+  if (!supabase || sellerId.startsWith("line:") || sellerId.startsWith("google:")) return [];
 
   const { data: rows, error } = await supabase
     .from("listings")
