@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
+import {
+  computeListingExpiresAt,
+  getPlanLimits,
+  resolveEffectivePlanTier,
+} from "@/lib/plans";
 import { logAuditEvent } from "@/lib/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -40,24 +46,63 @@ export async function PATCH(
   }
 
   const body = (await req.json().catch(() => ({}))) as {
-    status?: "active" | "sold" | "hidden";
+    status?: "active" | "paused" | "sold" | "hidden";
     priceThb?: number;
     bump?: boolean;
   };
 
+  const nowIso = new Date().toISOString();
   const patch: Record<string, unknown> = {
-    updated_at: new Date().toISOString(),
+    updated_at: nowIso,
   };
+  let nextExpiresAt: string | undefined;
 
-  if (body.status && ["active", "sold", "hidden"].includes(body.status)) {
+  if (body.status && ["active", "paused", "sold", "hidden"].includes(body.status)) {
+    if (body.status === "active") {
+      // Load seller's effective plan tier to enforce quota and assign a fresh expiry window
+      const { data: prof } = await admin
+        .from("profiles")
+        .select("plan_tier, plan_expires_at")
+        .eq("id", session.userId)
+        .maybeSingle();
+      const adminFlag = isAdminSession(session);
+      const effectiveTier = resolveEffectivePlanTier(
+        prof?.plan_tier,
+        prof?.plan_expires_at ? String(prof.plan_expires_at) : null,
+        adminFlag
+      );
+      const limits = getPlanLimits(effectiveTier, adminFlag);
+
+      if (limits.maxActiveListings !== null) {
+        const { count: otherActive } = await admin
+          .from("listings")
+          .select("id", { count: "exact", head: true })
+          .eq("seller_id", session.userId)
+          .eq("status", "active")
+          .neq("id", existing.id)
+          .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
+        if ((otherActive ?? 0) >= limits.maxActiveListings) {
+          return NextResponse.json(
+            {
+              error: `แพ็กเกจ ${limits.labelTh} เปิดขายพร้อมกันได้สูงสุด ${limits.maxActiveListings} องค์ — กรุณาพักประกาศอื่นก่อนหรืออัปเกรดเป็น Premium`,
+            },
+            { status: 403 }
+          );
+        }
+      }
+
+      nextExpiresAt = computeListingExpiresAt(effectiveTier, adminFlag);
+      patch.expires_at = nextExpiresAt;
+      patch.last_bumped_at = nowIso;
+    }
     patch.status = body.status;
-    patch.sold_at = body.status === "sold" ? new Date().toISOString() : null;
+    patch.sold_at = body.status === "sold" ? nowIso : null;
   }
   if (typeof body.priceThb === "number" && body.priceThb >= 0) {
     patch.price_thb = body.priceThb;
   }
   if (body.bump) {
-    patch.last_bumped_at = new Date().toISOString();
+    patch.last_bumped_at = nowIso;
   }
 
   const { error } = await admin.from("listings").update(patch).eq("id", existing.id);
@@ -73,7 +118,11 @@ export async function PATCH(
     meta: { status: body.status ?? existing.status },
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({
+    ok: true,
+    status: body.status ?? existing.status,
+    expiresAt: nextExpiresAt,
+  });
 }
 
 /**

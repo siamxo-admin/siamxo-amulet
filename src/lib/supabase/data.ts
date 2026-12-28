@@ -1,4 +1,5 @@
 import { getActiveVertical } from "@/config/verticals";
+import { resolveEffectivePlanTier } from "@/lib/plans";
 import type { Listing, ListingMedia, Seller } from "@/types/collectible";
 import { createSupabaseAdminClient } from "./server";
 
@@ -132,12 +133,12 @@ export async function syncVerticalEntitiesToSupabase() {
 
 const LISTING_SELECT_FULL = `
   id, public_code, title, description, price_thb, price_type, status,
-  province, region, attributes, tags, is_featured, featured_until,
+  province, region, attributes, tags, is_featured, featured_until, expires_at,
   last_bumped_at, created_at, view_count, contact_click_count,
   seller_id,
   entity:catalog_entities(slug),
   media:listing_media(id, r2_key, webp_urls, sort_order),
-  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, plan_tier, visibility_status)
+  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, visibility_status)
 `;
 
 const LISTING_SELECT = `
@@ -175,10 +176,13 @@ function mapRowToListingAndSeller(
     avatarColor: "#077187",
     avatarUrl: sellerRaw.avatar_url ? String(sellerRaw.avatar_url) : undefined,
     coverUrl: sellerRaw.cover_url ? String(sellerRaw.cover_url) : undefined,
-    planTier:
-      sellerRaw.plan_tier === "pro" || sellerRaw.plan_tier === "admin"
-        ? sellerRaw.plan_tier
-        : "free",
+    googleMapsUrl: sellerRaw.google_maps_url ? String(sellerRaw.google_maps_url) : undefined,
+    planExpiresAt: sellerRaw.plan_expires_at ? String(sellerRaw.plan_expires_at) : null,
+    planTier: resolveEffectivePlanTier(
+      sellerRaw.plan_tier,
+      sellerRaw.plan_expires_at ? String(sellerRaw.plan_expires_at) : null,
+      false
+    ),
     visibilityStatus:
       sellerRaw.visibility_status === "restricted" || sellerRaw.visibility_status === "suspended"
         ? sellerRaw.visibility_status
@@ -236,6 +240,7 @@ function mapRowToListingAndSeller(
     media,
     isFeatured: Boolean(r.is_featured),
     featuredUntil: r.featured_until ? String(r.featured_until) : undefined,
+    expiresAt: r.expires_at ? String(r.expires_at) : undefined,
     lastBumpedAt: String(r.last_bumped_at ?? r.created_at ?? new Date().toISOString()),
     createdAt: String(r.created_at ?? new Date().toISOString()),
     viewCount: Number(r.view_count ?? 0),
@@ -283,10 +288,21 @@ export async function fetchListingsWithFallback(): Promise<{
       return { source: "supabase", listings: [], sellers: [] };
     }
 
+    const nowMs = Date.now();
     const mapped = (rows as Record<string, unknown>[])
       .map((row) => mapRowToListingAndSeller(row, true))
-      // Hide suspended accounts silently (no public shaming)
-      .filter((item) => item.seller.visibilityStatus !== "suspended");
+      // Hide suspended accounts silently (no public shaming) & hide expired active listings
+      .filter((item) => {
+        if (item.seller.visibilityStatus === "suspended") return false;
+        if (
+          item.listing.status === "active" &&
+          item.listing.expiresAt &&
+          Date.parse(item.listing.expiresAt) < nowMs
+        ) {
+          return false;
+        }
+        return true;
+      });
 
     // Push restricted accounts to the end and remove featured boost while pending appeal
     const normalItems = mapped.filter((m) => m.seller.visibilityStatus !== "restricted");
@@ -369,7 +385,7 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
       const fullProfileRes = await supabase
         .from("profiles")
         .select(
-          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, plan_tier"
+          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at"
         )
         .eq("shop_slug", slug)
         .maybeSingle();
@@ -392,12 +408,15 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
       if (profile) {
         const { data: rows } = await supabase
           .from("listings")
-          .select(LISTING_SELECT)
+          .select(LISTING_SELECT_FULL)
           .eq("seller_id", String(profile.id))
           .in("status", ["active", "sold"])
           .order("last_bumped_at", { ascending: false })
           .limit(200);
 
+        const planExpiresAt = profile.plan_expires_at
+          ? String(profile.plan_expires_at)
+          : null;
         const seller: Seller = {
           id: String(profile.id),
           shopSlug: String(profile.shop_slug ?? slug),
@@ -415,15 +434,22 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
           avatarColor: "#077187",
           avatarUrl: profile.avatar_url ? String(profile.avatar_url) : undefined,
           coverUrl: profile.cover_url ? String(profile.cover_url) : undefined,
-          planTier:
-            profile.plan_tier === "pro" || profile.plan_tier === "admin"
-              ? profile.plan_tier
-              : "free",
+          googleMapsUrl: profile.google_maps_url
+            ? String(profile.google_maps_url)
+            : undefined,
+          planExpiresAt,
+          planTier: resolveEffectivePlanTier(profile.plan_tier, planExpiresAt, false),
         };
 
-        const listings = (rows ?? []).map(
-          (row) => mapRowToListingAndSeller(row as Record<string, unknown>, true).listing
-        );
+        const nowMs = Date.now();
+        const listings = (rows ?? [])
+          .map((row) => mapRowToListingAndSeller(row as Record<string, unknown>, true).listing)
+          .filter((l) => {
+            if (l.status === "active" && l.expiresAt && Date.parse(l.expiresAt) < nowMs) {
+              return false;
+            }
+            return true;
+          });
 
         return { seller, listings, source: "supabase" };
       }
@@ -444,7 +470,7 @@ export async function fetchSellerListings(sellerId: string): Promise<Listing[]> 
 
   const { data: rows, error } = await supabase
     .from("listings")
-    .select(LISTING_SELECT)
+    .select(LISTING_SELECT_FULL)
     .eq("seller_id", sellerId)
     .neq("status", "hidden")
     .order("created_at", { ascending: false })

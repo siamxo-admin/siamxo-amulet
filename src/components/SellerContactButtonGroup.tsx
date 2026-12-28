@@ -37,7 +37,10 @@ export function SellerContactButtonGroup({
 
   const hasLine = Boolean(seller.lineId?.trim());
   const hasPhone = Boolean(seller.phone?.trim());
-  const isProOrAdmin = seller.planTier === "pro" || seller.planTier === "admin";
+  const isProOrAdmin =
+    seller.planTier === "pro" ||
+    seller.planTier === "premium" ||
+    seller.planTier === "admin";
   const hasDirectContactSponsor = Boolean(DIRECT_SPONSORS.contact_modal);
 
   const inquiryTemplate = `สวัสดีครับ สนใจ${contextLabel}: ${itemTitle} (${priceDisplay}) ที่ลงขายบน SiamXO ครับ ยังอยู่ไหมครับ`;

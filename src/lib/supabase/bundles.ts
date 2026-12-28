@@ -6,6 +6,7 @@ import type {
   PriceType,
   Seller,
 } from "@/types/collectible";
+import { resolveEffectivePlanTier } from "@/lib/plans";
 import { createSupabaseAdminClient } from "./server";
 
 const UUID_RE =
@@ -16,7 +17,7 @@ const BUNDLE_SELECT = `
   seller:profiles(
     id, shop_slug, display_name, province, kyc_status, created_at,
     rating_avg, review_count, completed_sales, phone_public, line_id_public,
-    bio, avatar_url, cover_url, plan_tier, visibility_status
+    bio, avatar_url, cover_url, plan_tier, plan_expires_at, visibility_status
   ),
   bundle_items(
     sort_order,
@@ -47,10 +48,11 @@ function mapSeller(sellerRaw: Record<string, unknown>, fallbackId: string): Sell
     avatarColor: "#077187",
     avatarUrl: sellerRaw.avatar_url ? String(sellerRaw.avatar_url) : undefined,
     coverUrl: sellerRaw.cover_url ? String(sellerRaw.cover_url) : undefined,
-    planTier:
-      sellerRaw.plan_tier === "pro" || sellerRaw.plan_tier === "admin"
-        ? sellerRaw.plan_tier
-        : "free",
+    planTier: resolveEffectivePlanTier(
+      sellerRaw.plan_tier,
+      sellerRaw.plan_expires_at ? String(sellerRaw.plan_expires_at) : null,
+      false
+    ),
     visibilityStatus:
       sellerRaw.visibility_status === "restricted" ||
       sellerRaw.visibility_status === "suspended"

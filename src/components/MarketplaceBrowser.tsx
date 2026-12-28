@@ -242,8 +242,14 @@ export function MarketplaceBrowser({
       if (sortBy === "newest") {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
-      const aScore = a.status === "sold" ? -1 : a.isFeatured ? 1 : 0;
-      const bScore = b.status === "sold" ? -1 : b.isFeatured ? 1 : 0;
+      const tierBonus = (sellerId: string) => {
+        const tier = sellerMap.get(sellerId)?.planTier;
+        if (tier === "premium" || tier === "admin") return 0.4;
+        if (tier === "pro") return 0.2;
+        return 0;
+      };
+      const aScore = a.status === "sold" ? -1 : (a.isFeatured ? 1 : 0) + tierBonus(a.sellerId);
+      const bScore = b.status === "sold" ? -1 : (b.isFeatured ? 1 : 0) + tierBonus(b.sellerId);
       if (aScore !== bScore) return bScore - aScore;
       return new Date(b.lastBumpedAt).getTime() - new Date(a.lastBumpedAt).getTime();
     });

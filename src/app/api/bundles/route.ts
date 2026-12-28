@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
-import { getPlanLimits, normalizePlanTier } from "@/lib/plans";
+import {
+  getPlanLimits,
+  resolveEffectivePlanTier,
+} from "@/lib/plans";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import {
   fetchActiveBundles,
@@ -28,18 +31,23 @@ export async function GET(req: NextRequest) {
   }
 
   const admin = createSupabaseAdminClient();
-  let planTier = normalizePlanTier("free");
+  const adminFlag = isAdminSession(session);
+  let effectiveTier = resolveEffectivePlanTier("free", null, adminFlag);
   if (admin && UUID_RE.test(session.userId)) {
     const { data: profileRow } = await admin
       .from("profiles")
-      .select("plan_tier")
+      .select("plan_tier, plan_expires_at")
       .eq("id", session.userId)
       .maybeSingle();
-    if (profileRow?.plan_tier) {
-      planTier = normalizePlanTier(profileRow.plan_tier);
+    if (profileRow) {
+      effectiveTier = resolveEffectivePlanTier(
+        profileRow.plan_tier,
+        profileRow.plan_expires_at ? String(profileRow.plan_expires_at) : null,
+        adminFlag
+      );
     }
   }
-  const planLimits = getPlanLimits(planTier, isAdminSession(session));
+  const planLimits = getPlanLimits(effectiveTier, adminFlag);
 
   const [bundles, eligibleListings] = await Promise.all([
     fetchSellerBundles(session.userId),
@@ -80,7 +88,7 @@ export async function POST(req: NextRequest) {
 
   const { data: profileRow } = await admin
     .from("profiles")
-    .select("visibility_status, plan_tier")
+    .select("visibility_status, plan_tier, plan_expires_at")
     .eq("id", session.userId)
     .maybeSingle();
 
@@ -91,18 +99,38 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const planLimits = getPlanLimits(
-    normalizePlanTier(profileRow?.plan_tier),
-    isAdminSession(session)
+  const adminFlag = isAdminSession(session);
+  const effectiveTier = resolveEffectivePlanTier(
+    profileRow?.plan_tier,
+    profileRow?.plan_expires_at ? String(profileRow.plan_expires_at) : null,
+    adminFlag
   );
+  const planLimits = getPlanLimits(effectiveTier, adminFlag);
   if (!planLimits.canCreateBundle) {
     return NextResponse.json(
       {
         error:
-          "ฟีเจอร์จัดชุดโปรโมชัน (Bundle) สงวนสิทธิ์เฉพาะสมาชิกรายเดือน (Pro Shop) เท่านั้นครับ",
+          "ฟีเจอร์จัดชุดโปรโมชัน (Bundle) สงวนสิทธิ์เฉพาะสมาชิก Pro และ Premium เท่านั้นครับ",
       },
       { status: 403 }
     );
+  }
+
+  // Enforce Pro max active bundles quota (3 for Pro, unlimited for Premium/Admin)
+  if (planLimits.maxActiveBundles !== null) {
+    const { count: activeBundleCount } = await admin
+      .from("bundles")
+      .select("id", { count: "exact", head: true })
+      .eq("seller_id", session.userId)
+      .eq("status", "active");
+    if ((activeBundleCount ?? 0) >= planLimits.maxActiveBundles) {
+      return NextResponse.json(
+        {
+          error: `แพ็กเกจ ${planLimits.labelTh} สร้างชุดโปรโมชันพร้อมกันได้สูงสุด ${planLimits.maxActiveBundles} ชุด — ลบชุดเก่าออกหรืออัปเกรดเป็น Premium (ไม่จำกัดชุด) ครับ`,
+        },
+        { status: 403 }
+      );
+    }
   }
 
   try {

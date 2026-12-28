@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import {
   BadgeCheck,
   ChevronRight,
+  Crown,
+  ExternalLink,
   MapPin,
   MessageCircle,
   Phone,
@@ -11,6 +13,8 @@ import {
 } from "lucide-react";
 import { MOCK_REVIEWS } from "@/data/mock-trust";
 import { fetchShopBySlugWithFallback } from "@/lib/supabase/data";
+import { buildGoogleMapsEmbedUrl } from "@/lib/google-maps";
+import { isPaidTier } from "@/lib/plans";
 import { buildLineUrl } from "@/lib/format";
 import { ListingCard } from "@/components/ListingCard";
 
@@ -46,6 +50,13 @@ export default async function ShopStorefrontPage({
   const activeListings = shopListings.filter((l) => l.status === "active");
   const soldListings = shopListings.filter((l) => l.status === "sold");
   const reviews = MOCK_REVIEWS.filter((r) => r.sellerId === seller.id);
+  const canShowMap = Boolean(seller.googleMapsUrl && isPaidTier(seller.planTier));
+  const mapEmbedUrl = canShowMap
+    ? buildGoogleMapsEmbedUrl(
+        seller.googleMapsUrl!,
+        `${seller.displayName} ${seller.province}`
+      )
+    : null;
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -105,8 +116,14 @@ export default async function ShopStorefrontPage({
                   <h1 className="text-xl sm:text-2xl font-bold text-ink">
                     {seller.displayName}
                   </h1>
-                  {seller.planTier === "pro" ? (
-                    <span className="inline-flex items-center rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  {seller.planTier === "premium" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-2xs">
+                      <Crown className="h-3 w-3" />
+                      Premium Shop
+                    </span>
+                  ) : seller.planTier === "pro" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-cerulean px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      <Crown className="h-3 w-3" />
                       Pro Shop
                     </span>
                   ) : null}
@@ -169,6 +186,38 @@ export default async function ShopStorefrontPage({
           </div>
         </div>
       </section>
+
+      {/* Google Maps Storefront Location Card (Pro / Premium / Admin) */}
+      {canShowMap && mapEmbedUrl && seller.googleMapsUrl ? (
+        <section className="card-float overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 sm:px-6 border-b border-black/[0.06]">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4.5 w-4.5 text-brand" />
+              <h2 className="text-[15.5px] font-bold text-ink">
+                ตำแหน่งหน้าร้าน ({seller.province})
+              </h2>
+            </div>
+            <a
+              href={seller.googleMapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[12.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+            >
+              <span>เปิดนำทางใน Google Maps</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+          <div className="relative h-56 sm:h-64 w-full bg-[#F2F2EE]">
+            <iframe
+              src={mapEmbedUrl}
+              title={`แผนที่ร้าน ${seller.displayName}`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-full w-full border-0"
+            />
+          </div>
+        </section>
+      ) : null}
 
       {/* Active Listings */}
       <section className="space-y-4">

@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
   Check,
   CheckCircle2,
+  Crown,
   ImagePlus,
   Loader2,
+  Lock,
   MapPin,
   Phone,
   Save,
@@ -43,6 +46,7 @@ export function DashboardProfileForm({
   const [phonePublic, setPhonePublic] = useState(initialProfile.phonePublic);
   const [lineIdPublic, setLineIdPublic] = useState(initialProfile.lineIdPublic);
   const [province, setProvince] = useState(initialProfile.province || "กรุงเทพมหานคร");
+  const [googleMapsUrl, setGoogleMapsUrl] = useState(initialProfile.googleMapsUrl || "");
   const [senderName, setSenderName] = useState(initialProfile.senderName);
   const [senderAddress, setSenderAddress] = useState(initialProfile.senderAddress);
 
@@ -177,6 +181,7 @@ export function DashboardProfileForm({
           phonePublic,
           lineIdPublic,
           province,
+          googleMapsUrl: planLimits.canUseGoogleMaps ? googleMapsUrl : "",
           senderName,
           senderAddress,
           defaultGuarantee: resolvedGuarantee,
@@ -442,6 +447,47 @@ export function DashboardProfileForm({
               placeholder="เช่น รับประกันพระแท้ตามมาตรฐานสากล จัดส่งไวแพ็กกันกระแทกอย่างดี หรือนัดรับได้ในพื้นที่"
               className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[14px] text-ink leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
             />
+          </div>
+
+          {/* Google Maps Storefront Pin (Pro / Premium / Admin) */}
+          <div className="space-y-1.5 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-[13px] font-semibold text-[#3B3B37]">
+                <MapPin className="h-3.5 w-3.5 text-brand" />
+                ลิงก์ตำแหน่งร้านบน Google Maps (แสดงแผนที่บนหน้าร้าน)
+              </label>
+              {!planLimits.canUseGoogleMaps ? (
+                <Link
+                  href="/pricing"
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200 transition"
+                >
+                  <Lock className="h-3 w-3" />
+                  สำหรับ Pro / Premium →
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-semibold text-cerulean">
+                  <Crown className="h-3 w-3" />
+                  เปิดใช้งานแล้ว
+                </span>
+              )}
+            </div>
+            <input
+              type="url"
+              disabled={!planLimits.canUseGoogleMaps}
+              value={googleMapsUrl}
+              onChange={(e) => setGoogleMapsUrl(e.target.value)}
+              placeholder={
+                planLimits.canUseGoogleMaps
+                  ? "วางลิงก์จาก Google Maps เช่น https://maps.app.goo.gl/... หรือ https://www.google.com/maps/place/..."
+                  : "อัปเกรดเป็น Pro หรือ Premium เพื่อแสดงแผนที่หน้าร้านและปุ่มนำทาง Google Maps"
+              }
+              className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+            />
+            {planLimits.canUseGoogleMaps ? (
+              <p className="text-[11.5px] text-[#787872]">
+                เปิด Google Maps → กด &ldquo;แชร์&rdquo; → คัดลอกลิงก์มาวาง ระบบจะแสดงกรอบแผนที่และปุ่มเปิดนำทางให้ลูกค้าคลิกได้ทันทีครับ
+              </p>
+            ) : null}
           </div>
         </div>
 

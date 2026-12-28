@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Check, Crown, Settings } from "lucide-react";
+import { ArrowLeft, Crown, Settings } from "lucide-react";
 import { isAdminSession } from "@/lib/auth/admin";
 import {
   getCurrentSession,
@@ -50,91 +50,29 @@ export default async function DashboardSettingsPage({
 
       <DashboardProfileForm initialProfile={profile} planLimits={planLimits} />
 
-      {/* Membership Plan & Pro Benefits Summary */}
-      <section className="card-float p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Compact Plan Link Card — Full comparison & PromptPay checkout live on /pricing */}
+      <section className="card-float p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 shrink-0">
+            <Crown className="h-5 w-5" />
+          </div>
           <div>
-            <h2 className="text-[16px] font-bold text-ink flex items-center gap-2">
-              <Crown className="h-4.5 w-4.5 text-amber-600" />
-              แพ็กเกจสมาชิกของคุณ:{" "}
-              <span
-                className={
-                  planLimits.tier === "free" ? "text-[#555550]" : "text-amber-700"
-                }
-              >
-                {planLimits.tier === "pro"
-                  ? "Pro Shop (รายเดือน)"
-                  : planLimits.tier === "admin"
-                  ? "Admin (สิทธิ์ครบทุกฟีเจอร์)"
-                  : "สมาชิกฟรี (Free)"}
-              </span>
-            </h2>
-            <p className="mt-0.5 text-[13px] text-[#666662]">
-              {planLimits.canCreateBundle
-                ? "บัญชีของคุณเปิดใช้งานสิทธิ์ Pro ครบทุกฟีเจอร์แล้ว รวมถึงการลงขายแบบชุด (Bundle)"
-                : "อัปเกรดเป็น Pro Shop รายเดือน เพื่อปลดล็อกฟีเจอร์สำหรับร้านค้าและนักสะสมมืออาชีพ"}
+            <div className="text-[14.5px] font-bold text-ink">
+              แพ็กเกจปัจจุบัน:{" "}
+              <span className="text-cerulean">{planLimits.labelTh}</span>
+            </div>
+            <p className="text-[12.5px] text-[#666662]">
+              ดูรายละเอียดราคาและเปรียบเทียบสิทธิ์ Free / Pro / Premium ได้ที่หน้าแพ็กเกจและราคา
             </p>
           </div>
-          {!planLimits.canCreateBundle ? (
-            <a
-              href="https://line.me/R/ti/p/@siamxo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-600 px-4 text-[13px] font-semibold text-white hover:bg-amber-700 transition"
-            >
-              <Crown className="h-3.5 w-3.5" />
-              ติดต่อสมัคร Pro รายเดือน (LINE @siamxo)
-            </a>
-          ) : null}
         </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-[13px]">
-          {[
-            {
-              title: "จัดชุดโปรโมชัน (Bundle)",
-              desc: "จับคู่พระหลายองค์ขายราคาโปร แสดงหมวดชุดสุดคุ้มและแนะนำอัตโนมัติในหน้าสินค้าแต่ละองค์",
-              unlocked: planLimits.canCreateBundle,
-            },
-            {
-              title: "อัปโหลดสูงสุด 8 รูป/ประกาศ",
-              desc: "ลงรูปได้ครบทั้งหน้า–หลัง ขอบตัด โค้ด กล่อง และบัตรรับรอง",
-              unlocked: planLimits.maxPhotosPerListing >= 8,
-            },
-            {
-              title: "นำเข้าประกาศหลายองค์พร้อมกัน",
-              desc: "เหมาะสำหรับร้านที่มีพระจำนวนมาก ต้องการลงขายเร็ว",
-              unlocked: planLimits.canBulkImport,
-            },
-            {
-              title: "หน้าโปรไฟล์ร้านไร้โฆษณา",
-              desc: "ให้ลูกค้าโฟกัสพระในร้านของคุณเต็มที่โดยไม่มีแบนเนอร์รบกวน",
-              unlocked: planLimits.hideAds,
-            },
-          ].map((perk) => (
-            <div
-              key={perk.title}
-              className={`rounded-xl p-3.5 ring-1 space-y-1 ${
-                perk.unlocked
-                  ? "bg-amber-50/50 ring-amber-200/80"
-                  : "bg-[#F7F7F5] ring-black/[0.06]"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 font-semibold text-ink">
-                <span>{perk.title}</span>
-                {perk.unlocked ? (
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-600 text-white">
-                    <Check className="h-3 w-3" />
-                  </span>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                    Pro
-                  </span>
-                )}
-              </div>
-              <p className="text-[12px] text-[#666662] leading-relaxed">{perk.desc}</p>
-            </div>
-          ))}
-        </div>
+        <Link
+          href="/pricing"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-600 px-4 text-[13px] font-semibold text-white hover:bg-amber-700 transition"
+        >
+          <Crown className="h-3.5 w-3.5" />
+          ดูแพ็กเกจและราคา →
+        </Link>
       </section>
 
       <LinkedAccountsCard

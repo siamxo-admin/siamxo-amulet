@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  AlertTriangle,
   ArrowUpCircle,
   CheckCircle2,
   ExternalLink,
@@ -18,26 +19,94 @@ interface DashboardListingsManagerProps {
   initialListings: Listing[];
 }
 
+function getExpiryMeta(item: Listing): { isExpired: boolean; label: string } {
+  if (item.status === "sold") return { isExpired: false, label: "" };
+  if (item.status === "paused") {
+    return { isExpired: false, label: "พักประกาศไว้ · เปิดสวิตช์เพื่อขายใหม่" };
+  }
+  if (!item.expiresAt) return { isExpired: false, label: "" };
+  const diffMs = Date.parse(item.expiresAt) - Date.now();
+  if (!Number.isFinite(diffMs)) return { isExpired: false, label: "" };
+  if (diffMs <= 0) {
+    return { isExpired: true, label: "ครบกำหนดแสดงผล · เปิดสวิตช์เพื่อขายใหม่" };
+  }
+  const daysLeft = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+  return { isExpired: false, label: `เหลือแสดง ${daysLeft} วัน` };
+}
+
 export function DashboardListingsManager({
   initialListings,
 }: DashboardListingsManagerProps) {
   const [items, setItems] = useState<Listing[]>(initialListings);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  async function handleToggleSold(item: Listing) {
-    const nextStatus = item.status === "sold" ? "active" : "sold";
+  async function handleToggleActive(item: Listing, currentlyLive: boolean) {
+    const nextStatus = currentlyLive ? "paused" : "active";
     setBusyId(item.id);
     setNotice(null);
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/listings/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
-      if (!res.ok) return;
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || "เปลี่ยนสถานะประกาศไม่สำเร็จ");
+        return;
+      }
+      const now = new Date().toISOString();
       setItems((prev) =>
-        prev.map((x) => (x.id === item.id ? { ...x, status: nextStatus } : x))
+        prev.map((x) =>
+          x.id === item.id
+            ? {
+                ...x,
+                status: nextStatus,
+                expiresAt: data.expiresAt ?? x.expiresAt,
+                lastBumpedAt: nextStatus === "active" ? now : x.lastBumpedAt,
+              }
+            : x
+        )
+      );
+      setNotice(
+        nextStatus === "active"
+          ? `เปิดขาย "${item.title}" และต่ออายุแสดงผลเรียบร้อยแล้ว`
+          : `พักประกาศ "${item.title}" ชั่วคราวแล้ว (กดสวิตช์เปิดขายใหม่ได้ทุกเมื่อ)`
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleToggleSold(item: Listing) {
+    const nextStatus = item.status === "sold" ? "active" : "sold";
+    setBusyId(item.id);
+    setNotice(null);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/listings/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || "อัปเดตสถานะไม่สำเร็จ");
+        return;
+      }
+      setItems((prev) =>
+        prev.map((x) =>
+          x.id === item.id
+            ? {
+                ...x,
+                status: nextStatus,
+                expiresAt: data.expiresAt ?? x.expiresAt,
+              }
+            : x
+        )
       );
       setNotice(
         nextStatus === "sold"
@@ -52,6 +121,7 @@ export function DashboardListingsManager({
   async function handleBump(item: Listing) {
     setBusyId(item.id);
     setNotice(null);
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/listings/${item.id}`, {
         method: "PATCH",
@@ -73,6 +143,7 @@ export function DashboardListingsManager({
     if (!window.confirm(`ยืนยันนำประกาศ "${item.title}" ออกจากหน้าร้าน?`)) return;
     setBusyId(item.id);
     setNotice(null);
+    setErrorMsg(null);
     try {
       const res = await fetch(`/api/listings/${item.id}`, { method: "DELETE" });
       if (!res.ok) return;
@@ -91,7 +162,7 @@ export function DashboardListingsManager({
             จัดการประกาศของคุณ ({items.length} องค์)
           </h2>
           <p className="text-[12.5px] text-[#666662] mt-0.5">
-            กดปิดการขายเมื่อปล่อยเช่าแล้ว ดันประกาศ หรือเปิดดูหน้าจริงได้จากที่นี่
+            สลับสวิตช์เพื่อเปิดขาย/พักประกาศ หรือกดปิดการขายเมื่อปล่อยเช่าแล้ว
           </p>
         </div>
         <Link
@@ -106,6 +177,13 @@ export function DashboardListingsManager({
         <div className="flex items-center gap-2 rounded-xl bg-sage-soft px-4 py-2.5 text-[13px] font-medium text-sage-dark">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{notice}</span>
+        </div>
+      ) : null}
+
+      {errorMsg ? (
+        <div className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-[13px] font-medium text-red-700">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{errorMsg}</span>
         </div>
       ) : null}
 
@@ -124,6 +202,8 @@ export function DashboardListingsManager({
               ? String(item.attributes.stockCode)
               : "";
             const isSold = item.status === "sold";
+            const expiry = getExpiryMeta(item);
+            const isLive = item.status === "active" && !expiry.isExpired;
             const busy = busyId === item.id;
             const thumb = item.media[0]?.url;
 
@@ -141,7 +221,7 @@ export function DashboardListingsManager({
                       <img
                         src={thumb}
                         alt={item.title}
-                        className="h-full w-full object-cover"
+                        className={`h-full w-full object-cover ${!isLive && !isSold ? "opacity-55 grayscale-[30%]" : ""}`}
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-xs text-[#888882]">
@@ -155,19 +235,39 @@ export function DashboardListingsManager({
                         className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
                           isSold
                             ? "bg-ink/85 text-white"
-                            : "bg-sage-soft text-sage-dark"
+                            : isLive
+                            ? "bg-sage-soft text-sage-dark"
+                            : "bg-amber-100 text-amber-900"
                         }`}
                       >
-                        {isSold ? "ปิดการขายแล้ว" : "เปิดเช่าอยู่"}
+                        {isSold
+                          ? "ปิดการขายแล้ว"
+                          : isLive
+                          ? "เปิดเช่าอยู่"
+                          : expiry.isExpired
+                          ? "หมดอายุ · ซ่อนอยู่"
+                          : "พักประกาศไว้"}
                       </span>
                       {stockCode ? (
                         <span className="rounded-full bg-[#F3F3F0] px-2 py-0.5 text-[10.5px] font-semibold text-[#555550] tabular-nums">
                           {stockCode}
                         </span>
                       ) : null}
-                      <span className="text-[11.5px] text-[#888882]">
-                        อัปเดต {formatRelativeThai(item.lastBumpedAt)}
-                      </span>
+                      {expiry.label ? (
+                        <span
+                          className={`text-[11.5px] ${
+                            expiry.isExpired
+                              ? "font-semibold text-amber-800"
+                              : "text-[#888882]"
+                          }`}
+                        >
+                          {expiry.label}
+                        </span>
+                      ) : (
+                        <span className="text-[11.5px] text-[#888882]">
+                          อัปเดต {formatRelativeThai(item.lastBumpedAt)}
+                        </span>
+                      )}
                     </div>
                     <Link
                       href={`/item/${item.id}`}
@@ -185,7 +285,39 @@ export function DashboardListingsManager({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {/* Toggle Switch for Open / Pause / Relist */}
+                  {!isSold ? (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={isLive}
+                      disabled={busy}
+                      onClick={() => handleToggleActive(item, isLive)}
+                      title={
+                        isLive
+                          ? "ปิดสวิตช์เพื่อพักประกาศชั่วคราว"
+                          : "เปิดสวิตช์เพื่อเปิดขายใหม่และต่ออายุประกาศ"
+                      }
+                      className="inline-flex items-center gap-2 rounded-full bg-[#F5F5F3] pl-2.5 pr-1.5 py-1 text-[12px] font-semibold text-ink hover:bg-[#ECECE8] transition cursor-pointer disabled:opacity-50"
+                    >
+                      <span className={isLive ? "text-sage-dark" : "text-[#666662]"}>
+                        {isLive ? "เปิดขาย" : "เปิดขายใหม่"}
+                      </span>
+                      <span
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                          isLive ? "bg-sage-dark" : "bg-[#C8C8C0]"
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                            isLive ? "translate-x-4.5" : "translate-x-0.5"
+                          }`}
+                        />
+                      </span>
+                    </button>
+                  ) : null}
+
                   <Link
                     href={`/item/${item.id}`}
                     className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F3F0] px-3 text-[12px] font-medium text-ink hover:bg-[#E7E7E2] transition"
@@ -193,14 +325,18 @@ export function DashboardListingsManager({
                     <ExternalLink className="h-3.5 w-3.5" />
                     ดูหน้าจริง
                   </Link>
-                  {!isSold ? (
+                  {isLive ? (
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => handleBump(item)}
                       className="inline-flex h-8 items-center gap-1 rounded-full bg-cerulean-soft px-3 text-[12px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition cursor-pointer disabled:opacity-50"
                     >
-                      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowUpCircle className="h-3.5 w-3.5" />}
+                      {busy ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ArrowUpCircle className="h-3.5 w-3.5" />
+                      )}
                       ดันประกาศ
                     </button>
                   ) : null}
@@ -214,7 +350,11 @@ export function DashboardListingsManager({
                         : "bg-ink text-white hover:bg-[#2C2C2A]"
                     }`}
                   >
-                    {isSold ? <RotateCcw className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                    {isSold ? (
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    )}
                     {isSold ? "เปิดเช่าอีก" : "ปิดการขาย"}
                   </button>
                   <button

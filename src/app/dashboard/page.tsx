@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Layers,
   Phone,
+  Receipt,
   Settings,
   ShieldAlert,
   ShieldCheck,
@@ -50,12 +51,36 @@ export default async function DashboardPage() {
           ? "LINE Login"
           : "Email";
 
+  const daysToPlanExpiry =
+    profile.planExpiresAt && (planLimits.tier === "pro" || planLimits.tier === "premium")
+      ? Math.ceil((Date.parse(profile.planExpiresAt) - Date.now()) / (24 * 60 * 60 * 1000))
+      : null;
+
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
       <DashboardAppealBanner
         visibilityStatus={visibilityStatus}
         restrictionNote={restrictionNote}
       />
+
+      {/* Gentle 7-day subscription renewal reminder */}
+      {daysToPlanExpiry !== null && daysToPlanExpiry <= 7 && daysToPlanExpiry >= 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3.5 text-[13.5px] text-amber-950">
+          <div className="flex items-center gap-2">
+            <Crown className="h-4.5 w-4.5 text-amber-600 shrink-0" />
+            <span>
+              แพ็กเกจ <strong>{planLimits.labelTh}</strong> ของคุณจะหมดอายุในอีก{" "}
+              <strong>{daysToPlanExpiry === 0 ? "วันนี้" : `${daysToPlanExpiry} วัน`}</strong> — ต่ออายุล่วงหน้าเพื่อรักษาสิทธิ์กล้องส่องพระ HD และชุด Bundle ต่อเนื่อง
+            </span>
+          </div>
+          <Link
+            href="/pricing"
+            className="inline-flex h-8 items-center rounded-full bg-amber-600 px-4 text-[12.5px] font-semibold text-white hover:bg-amber-700 transition shrink-0"
+          >
+            ต่ออายุแพ็กเกจ →
+          </Link>
+        </div>
+      ) : null}
 
       {/* Top Profile Header (with compact Quick Actions on the right) + Read-Only Stats Strip */}
       <div className="card-float overflow-hidden">
@@ -79,17 +104,17 @@ export default async function DashboardPage() {
                   className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                     planLimits.tier === "admin"
                       ? "bg-ink text-white"
+                      : planLimits.tier === "premium"
+                      ? "bg-amber-500 text-white"
                       : planLimits.tier === "pro"
-                      ? "bg-amber-100 text-amber-900"
+                      ? "bg-cerulean-soft text-cerulean"
                       : "bg-[#EFEFEA] text-[#555550]"
                   }`}
                 >
-                  {planLimits.tier === "pro" ? <Crown className="h-3 w-3 text-amber-600" /> : null}
-                  {planLimits.tier === "admin"
-                    ? "Admin"
-                    : planLimits.tier === "pro"
-                    ? "Pro"
-                    : "Free"}
+                  {planLimits.tier === "premium" || planLimits.tier === "pro" ? (
+                    <Crown className="h-3 w-3" />
+                  ) : null}
+                  {planLimits.badgeLabel}
                 </span>
                 <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550]">
                   {providerLabel}
@@ -161,6 +186,13 @@ export default async function DashboardPage() {
                   <BadgeCheck className="h-4 w-4" />
                   <span>ตรวจ KYC</span>
                 </Link>
+                <Link
+                  href="/admin/payments"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-sage-soft px-4 text-[13.5px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
+                >
+                  <Receipt className="h-4 w-4" />
+                  <span>ตรวจสลิป</span>
+                </Link>
               </>
             ) : null}
           </div>
@@ -185,19 +217,17 @@ export default async function DashboardPage() {
           <div className="px-6 py-4">
             <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#666662]">
               <span>แพ็กเกจร้านค้า</span>
-              {planLimits.tier === "free" ? (
-                <Link
-                  href="/dashboard/settings"
-                  className="text-[11.5px] font-semibold text-amber-700 hover:underline"
-                >
-                  ดูสิทธิ์ Pro →
-                </Link>
-              ) : null}
+              <Link
+                href="/pricing"
+                className="text-[11.5px] font-semibold text-amber-700 hover:underline"
+              >
+                {planLimits.tier === "free" ? "อัปเกรด Pro/Premium →" : "ดูแพ็กเกจ / ต่ออายุ →"}
+              </Link>
             </div>
             <div className="mt-0.5 flex items-baseline gap-2">
               <span className="text-lg font-bold text-ink">{planLimits.labelTh}</span>
               <span className="text-[12px] text-[#787872]">
-                {planLimits.maxPhotosPerListing} รูป/องค์
+                {planLimits.maxPhotosPerListing} รูป/องค์ · {planLimits.listingDurationDays} วัน
               </span>
             </div>
           </div>

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
 import { getBlessingById } from "@/data/amulet-auspicious";
+import { getPlanLimits, isPaidTier } from "@/lib/plans";
 import {
   fetchListingByIdWithFallback,
   fetchListingsWithFallback,
@@ -131,6 +132,7 @@ export default async function ListingDetailPage({
     ],
   };
 
+  const sellerPlanLimits = getPlanLimits(seller.planTier ?? "free");
   const isSold = listing.status === "sold";
   const attrRows = vertical.attributes
     .map((field) => {
@@ -199,7 +201,10 @@ export default async function ListingDetailPage({
       <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         {/* Left: Gallery, Steam-Style Bundle Recommendations & Description */}
         <div className="space-y-6">
-          <ListingGallery media={listing.media} />
+          <ListingGallery
+            media={listing.media}
+            allowHoverZoom={sellerPlanLimits.allowHoverZoom}
+          />
 
           {/* Steam-Style Bundle Recommendation when this item belongs to 1+ active Bundles */}
           {!isSold && itemBundles.length > 0 ? (
@@ -426,26 +431,36 @@ export default async function ListingDetailPage({
         </div>
       </div>
 
-      {/* Clean Sponsor / AdSense Backfill below item details (hidden for Pro/Admin shops) */}
-      {seller.planTier !== "pro" && seller.planTier !== "admin" ? (
+      {/* Clean Sponsor / AdSense Backfill below item details (hidden for Pro/Premium/Admin shops) */}
+      {!isPaidTier(seller.planTier) ? (
         <AdSlot placement="item_bottom" className="mt-8" />
       ) : null}
 
-      {/* Related Active Listings */}
-      {related.length > 0 ? (
-        <section className="mt-10">
-          <h2 className="mb-4 text-xl font-bold text-[#1A1A1A]">รายการใกล้เคียงที่เปิดเช่าอยู่</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-            {related.map((item) => (
-              <ListingCard
-                key={item.id}
-                listing={item}
-                seller={sellerMap.get(item.sellerId) ?? seller}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {/* Related Active Listings (Premium/Admin shops hide competitor items and only showcase their own shop's items) */}
+      {(() => {
+        const displayRelated = sellerPlanLimits.hideCompetitorRelated
+          ? related.filter((r) => r.sellerId === seller.id)
+          : related;
+        if (displayRelated.length === 0) return null;
+        return (
+          <section className="mt-10">
+            <h2 className="mb-4 text-xl font-bold text-[#1A1A1A]">
+              {sellerPlanLimits.hideCompetitorRelated
+                ? `รายการอื่นจากร้าน ${seller.displayName}`
+                : "รายการใกล้เคียงที่เปิดเช่าอยู่"}
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+              {displayRelated.map((item) => (
+                <ListingCard
+                  key={item.id}
+                  listing={item}
+                  seller={sellerMap.get(item.sellerId) ?? seller}
+                />
+              ))}
+            </div>
+          </section>
+        );
+      })()}
     </div>
   );
 }

@@ -52,6 +52,16 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/pricing" className="hover:text-cerulean transition">
+                  แพ็กเกจและราคา (Pro / Premium)
+                </Link>
+              </li>
+              <li>
+                <Link href="/bundles" className="hover:text-cerulean transition">
+                  จัดชุดสุดคุ้ม (Bundle)
+                </Link>
+              </li>
+              <li>
                 <Link href={`${vertical.routeBase}?includeSold=1`} className="hover:text-[#141413] transition">
                   ประวัติราคาปิดการขาย
                 </Link>

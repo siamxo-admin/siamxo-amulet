@@ -56,7 +56,7 @@ export interface VerticalConfig {
   };
 }
 
-export type ListingStatus = "active" | "sold" | "hidden" | "flagged";
+export type ListingStatus = "active" | "paused" | "sold" | "hidden" | "flagged";
 export type PriceType = "fixed" | "negotiable" | "call" | "show";
 
 export interface Seller {
@@ -76,7 +76,9 @@ export interface Seller {
   avatarColor: string;
   avatarUrl?: string;
   coverUrl?: string;
-  planTier?: "free" | "pro" | "admin";
+  googleMapsUrl?: string;
+  planTier?: "free" | "pro" | "premium" | "admin";
+  planExpiresAt?: string | null;
   visibilityStatus?: "normal" | "restricted" | "suspended";
 }
 
@@ -105,6 +107,7 @@ export interface Listing {
   media: ListingMedia[];
   isFeatured: boolean;
   featuredUntil?: string;
+  expiresAt?: string;
   lastBumpedAt: string;
   createdAt: string;
   viewCount: number;

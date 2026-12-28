@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminSession } from "@/lib/auth/admin";
 import { attachSessionCookie, getCurrentSession } from "@/lib/auth/session";
 import { isDisplayNameTaken } from "@/lib/auth/unique-name";
-import { normalizePlanTier, type PlanTier } from "@/lib/plans";
+import {
+  getPlanLimits,
+  resolveEffectivePlanTier,
+  type PlanTier,
+} from "@/lib/plans";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export interface SellerProfilePayload {
@@ -15,7 +20,28 @@ export interface SellerProfilePayload {
   defaultGuarantee: string;
   avatarUrl: string | null;
   coverUrl: string | null;
+  googleMapsUrl: string;
   planTier: PlanTier;
+  planExpiresAt: string | null;
+}
+
+function isValidGoogleMapsUrl(raw: string): boolean {
+  if (!raw) return true;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const host = u.hostname.toLowerCase();
+    return (
+      host === "maps.app.goo.gl" ||
+      host === "goo.gl" ||
+      host === "maps.google.com" ||
+      host === "maps.google.co.th" ||
+      ((host === "www.google.com" || host === "google.com" || host === "www.google.co.th") &&
+        u.pathname.startsWith("/maps"))
+    );
+  } catch {
+    return false;
+  }
 }
 
 export async function GET() {
@@ -35,7 +61,9 @@ export async function GET() {
     defaultGuarantee: "รับประกันแท้ 30 วัน",
     avatarUrl: session.avatarUrl || null,
     coverUrl: null,
+    googleMapsUrl: "",
     planTier: "free",
+    planExpiresAt: null,
   };
 
   const admin = createSupabaseAdminClient();
@@ -46,13 +74,14 @@ export async function GET() {
   const fullRes = await admin
     .from("profiles")
     .select(
-      "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, avatar_url, cover_url, plan_tier"
+      "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at"
     )
     .eq("id", session.userId)
     .maybeSingle();
 
   if (!fullRes.error && fullRes.data) {
     const d = fullRes.data;
+    const planExpiresAt = d.plan_expires_at ? String(d.plan_expires_at) : null;
     return NextResponse.json({
       profile: {
         displayName: d.display_name || session.displayName,
@@ -65,7 +94,9 @@ export async function GET() {
         defaultGuarantee: d.default_guarantee || "รับประกันแท้ 30 วัน",
         avatarUrl: d.avatar_url || session.avatarUrl || null,
         coverUrl: d.cover_url || null,
-        planTier: normalizePlanTier(d.plan_tier),
+        googleMapsUrl: d.google_maps_url || "",
+        planTier: resolveEffectivePlanTier(d.plan_tier, planExpiresAt, isAdminSession(session)),
+        planExpiresAt,
       } satisfies SellerProfilePayload,
     });
   }
@@ -138,6 +169,17 @@ export async function POST(req: NextRequest) {
   const defaultGuarantee = String(body.defaultGuarantee ?? "รับประกันแท้ 30 วัน")
     .trim()
     .slice(0, 120);
+  const rawMapsUrl = String(body.googleMapsUrl ?? "").trim().slice(0, 500);
+
+  if (rawMapsUrl && !isValidGoogleMapsUrl(rawMapsUrl)) {
+    return NextResponse.json(
+      {
+        error:
+          "กรุณาวางลิงก์จาก Google Maps เท่านั้น (เช่น https://maps.app.goo.gl/... หรือ https://www.google.com/maps/...)",
+      },
+      { status: 400 }
+    );
+  }
 
   if (!displayName || displayName.length < 2) {
     return NextResponse.json(
@@ -159,18 +201,42 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { data: tierRow } = await admin
+      .from("profiles")
+      .select("plan_tier, plan_expires_at")
+      .eq("id", session.userId)
+      .maybeSingle();
+    const effectiveTier = resolveEffectivePlanTier(
+      tierRow?.plan_tier,
+      tierRow?.plan_expires_at ? String(tierRow.plan_expires_at) : null,
+      isAdminSession(session)
+    );
+    const planLimits = getPlanLimits(effectiveTier, isAdminSession(session));
+
+    if (rawMapsUrl && !planLimits.canUseGoogleMaps) {
+      return NextResponse.json(
+        { error: "ฟีเจอร์ปักหมุดแผนที่ Google Maps หน้าร้าน สำหรับสมาชิก Pro และ Premium ครับ" },
+        { status: 403 }
+      );
+    }
+
+    const updatePayload: Record<string, string | null> = {
+      display_name: displayName,
+      bio: bio || null,
+      phone_public: phonePublic || null,
+      line_id_public: lineIdPublic || null,
+      province: province || null,
+      sender_name: senderName || null,
+      sender_address: senderAddress || null,
+      default_guarantee: defaultGuarantee || null,
+    };
+    if (planLimits.canUseGoogleMaps) {
+      updatePayload.google_maps_url = rawMapsUrl || null;
+    }
+
     const fullUpdate = await admin
       .from("profiles")
-      .update({
-        display_name: displayName,
-        bio: bio || null,
-        phone_public: phonePublic || null,
-        line_id_public: lineIdPublic || null,
-        province: province || null,
-        sender_name: senderName || null,
-        sender_address: senderAddress || null,
-        default_guarantee: defaultGuarantee || null,
-      })
+      .update(updatePayload)
       .eq("id", session.userId);
 
     if (fullUpdate.error) {
@@ -224,6 +290,7 @@ export async function POST(req: NextRequest) {
       senderName,
       senderAddress,
       defaultGuarantee,
+      googleMapsUrl: rawMapsUrl,
     },
     needsMigration,
   });

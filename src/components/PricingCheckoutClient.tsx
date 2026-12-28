@@ -1,0 +1,786 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Clock,
+  Crown,
+  Download,
+  Loader2,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  X,
+} from "lucide-react";
+import {
+  getSubscriptionAmountThb,
+  PRICING_PLANS,
+  type BillingCycle,
+  type PaidPlanTier,
+  type PlanTier,
+} from "@/lib/plans";
+
+interface PaymentSubmission {
+  id: string;
+  targetPlan: string;
+  billingCycle: string;
+  amountThb: number;
+  status: string;
+  adminNote: string | null;
+  createdAt: string;
+}
+
+interface PricingCheckoutClientProps {
+  isLoggedIn: boolean;
+  currentTier: PlanTier;
+  planExpiresAt: string | null;
+  initialSubmissions: PaymentSubmission[];
+}
+
+const COMPARISON_ROWS: {
+  label: string;
+  free: string;
+  pro: string;
+  premium: string;
+}[] = [
+  {
+    label: "จำนวนประกาศที่เปิดขายพร้อมกัน",
+    free: "4 องค์ (ช่วงเปิดตัว: ไม่จำกัด)",
+    pro: "สูงสุด 50 องค์",
+    premium: "ไม่จำกัดองค์",
+  },
+  {
+    label: "จำนวนรูปถ่ายต่อประกาศ",
+    free: "4 รูป (ความละเอียดมาตรฐาน)",
+    pro: "8 รูป (ความละเอียด HD)",
+    premium: "12 รูป (ความละเอียด HD)",
+  },
+  {
+    label: "กล้องส่องพระ (Mouse Hover Zoom)",
+    free: "—",
+    pro: "รองรับ",
+    premium: "รองรับ",
+  },
+  {
+    label: "ระยะเวลาแสดงประกาศ",
+    free: "30 วัน (ครบกำหนดพักไว้)",
+    pro: "60 วัน (กดเปิดขายใหม่ได้ทันที)",
+    premium: "1 ปี (365 วัน · กดเปิดใหม่ได้)",
+  },
+  {
+    label: "จัดชุดโปรโมชัน (Bundle สไตล์ Steam)",
+    free: "—",
+    pro: "สูงสุด 3 ชุดพร้อมกัน",
+    premium: "ไม่จำกัดชุด",
+  },
+  {
+    label: "ปักหมุดแผนที่ Google Maps หน้าร้าน",
+    free: "—",
+    pro: "แสดงกรอบแผนที่ + กดนำทาง",
+    premium: "แสดงกรอบแผนที่ + กดนำทาง",
+  },
+  {
+    label: "โฆษณาหน้าสินค้า & หน้าติดต่อผู้ขาย",
+    free: "มีโฆษณา / สปอนเซอร์",
+    pro: "ไร้โฆษณา 100%",
+    premium: "ไร้โฆษณา + ซ่อนสินค้าคู่แข่ง",
+  },
+  {
+    label: "ปกหน้าร้าน & ป้ายระดับสมาชิก",
+    free: "ปกมาตรฐาน",
+    pro: "ปกหน้าร้านเอง + ป้าย Pro",
+    premium: "ปกหน้าร้านเอง + ป้าย Premium",
+  },
+  {
+    label: "ลงหลายองค์พร้อมกัน (Bulk Import)",
+    free: "—",
+    pro: "—",
+    premium: "รองรับ",
+  },
+];
+
+function formatThaiDate(iso: string | null): string {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleDateString("th-TH", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  } catch {
+    return "";
+  }
+}
+
+export function PricingCheckoutClient({
+  isLoggedIn,
+  currentTier,
+  planExpiresAt,
+  initialSubmissions,
+}: PricingCheckoutClientProps) {
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
+  const [checkoutPlan, setCheckoutPlan] = useState<PaidPlanTier | null>(null);
+  const [submissions, setSubmissions] = useState<PaymentSubmission[]>(initialSubmissions);
+
+  // PromptPay QR modal state
+  const [qrLoading, setQrLoading] = useState(false);
+  const [promptPayConfigured, setPromptPayConfigured] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState("SiamXO");
+  const [promptPayDisplay, setPromptPayDisplay] = useState("");
+  const [slipFile, setSlipFile] = useState<File | null>(null);
+  const [slipPreview, setSlipPreview] = useState<string | null>(null);
+  const [transferNote, setTransferNote] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitDone, setSubmitDone] = useState(false);
+
+  useEffect(() => {
+    if (!checkoutPlan) return;
+    let active = true;
+    setQrLoading(true);
+    setSubmitError(null);
+    setSubmitDone(false);
+
+    fetch(`/api/payments?plan=${checkoutPlan}&cycle=${cycle}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        setPromptPayConfigured(Boolean(data.promptPayConfigured));
+        setQrDataUrl(data.qrDataUrl ?? null);
+        setAccountName(data.accountName || "SiamXO");
+        setPromptPayDisplay(data.promptPayDisplay || "");
+        if (Array.isArray(data.submissions)) {
+          setSubmissions(data.submissions);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setQrLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [checkoutPlan, cycle]);
+
+  function openCheckout(plan: PaidPlanTier) {
+    setSlipFile(null);
+    if (slipPreview) URL.revokeObjectURL(slipPreview);
+    setSlipPreview(null);
+    setTransferNote("");
+    setSubmitError(null);
+    setSubmitDone(false);
+    setCheckoutPlan(plan);
+  }
+
+  function handleSelectSlip(file: File | null) {
+    setSubmitError(null);
+    if (slipPreview) URL.revokeObjectURL(slipPreview);
+    if (!file) {
+      setSlipFile(null);
+      setSlipPreview(null);
+      return;
+    }
+    setSlipFile(file);
+    setSlipPreview(URL.createObjectURL(file));
+  }
+
+  async function handleSubmitSlip(e: React.FormEvent) {
+    e.preventDefault();
+    if (!checkoutPlan) return;
+    if (!slipFile) {
+      setSubmitError("กรุณาแนบรูปสลิปการโอนเงินก่อนกดส่งครับ");
+      return;
+    }
+
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const fd = new FormData();
+      fd.append("targetPlan", checkoutPlan);
+      fd.append("billingCycle", cycle);
+      fd.append("transferNote", transferNote.trim());
+      fd.append("slip", slipFile);
+
+      const res = await fetch("/api/payments", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setSubmitError(data.error || "ส่งสลิปไม่สำเร็จ กรุณาลองใหม่");
+        return;
+      }
+      if (data.submission) {
+        setSubmissions((prev) => [data.submission as PaymentSubmission, ...prev]);
+      }
+      setSubmitDone(true);
+    } catch {
+      setSubmitError("เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const checkoutAmount = checkoutPlan ? getSubscriptionAmountThb(checkoutPlan, cycle) : 0;
+
+  return (
+    <div className="space-y-10">
+      {/* Current Plan Status Strip (when logged in) */}
+      {isLoggedIn ? (
+        <div className="card-float p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-white to-[#F7F9FA]">
+          <div className="flex flex-wrap items-center gap-2.5 text-[14px]">
+            <span className="text-[#555550]">แพ็กเกจปัจจุบันของคุณ:</span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[12.5px] font-bold ${
+                currentTier === "premium"
+                  ? "bg-amber-600 text-white"
+                  : currentTier === "pro"
+                  ? "bg-cerulean text-white"
+                  : currentTier === "admin"
+                  ? "bg-ink text-white"
+                  : "bg-[#EFEFEA] text-[#4B4B47]"
+              }`}
+            >
+              {currentTier === "premium" || currentTier === "pro" ? (
+                <Crown className="h-3.5 w-3.5" />
+              ) : null}
+              {currentTier === "premium"
+                ? "Premium"
+                : currentTier === "pro"
+                ? "Pro"
+                : currentTier === "admin"
+                ? "Admin"
+                : "Free"}
+            </span>
+            {planExpiresAt && (currentTier === "pro" || currentTier === "premium") ? (
+              <span className="text-[13px] text-[#666662]">
+                · ใช้งานได้ถึง <strong>{formatThaiDate(planExpiresAt)}</strong>
+              </span>
+            ) : null}
+          </div>
+          <Link
+            href="/dashboard"
+            className="text-[13px] font-semibold text-cerulean hover:underline"
+          >
+            กลับหน้าบัญชีร้านค้า →
+          </Link>
+        </div>
+      ) : null}
+
+      {/* Billing Cycle Toggle: Monthly vs Yearly (2 Months Free) */}
+      <div className="flex flex-col items-center gap-2.5">
+        <div className="inline-flex items-center rounded-full bg-[#EFEFEA] p-1 shadow-inner">
+          <button
+            type="button"
+            onClick={() => setCycle("monthly")}
+            className={`h-10 rounded-full px-5 text-[14px] font-semibold transition cursor-pointer ${
+              cycle === "monthly"
+                ? "bg-white text-ink shadow-sm"
+                : "text-[#555550] hover:text-ink"
+            }`}
+          >
+            รายเดือน
+          </button>
+          <button
+            type="button"
+            onClick={() => setCycle("yearly")}
+            className={`inline-flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition cursor-pointer ${
+              cycle === "yearly"
+                ? "bg-white text-ink shadow-sm"
+                : "text-[#555550] hover:text-ink"
+            }`}
+          >
+            <span>รายปี</span>
+            <span className="rounded-full bg-sage-dark px-2 py-0.5 text-[11px] font-bold text-white">
+              ฟรี 2 เดือน
+            </span>
+          </button>
+        </div>
+        <p className="text-[12.5px] text-[#666662]">
+          {cycle === "yearly"
+            ? "จ่ายเพียง 10 เดือน ใช้งานได้เต็ม 12 เดือน ประหยัดทันที 2 เดือน"
+            : "ไม่มีผูกมัดต่ออายุอัตโนมัติ · สแกนจ่าย PromptPay แนบสลิปบนเว็บได้ทันที"}
+        </p>
+      </div>
+
+      {/* 3 Tier Cards: Free / Pro / Premium */}
+      <div className="grid gap-5 lg:grid-cols-3 lg:items-stretch">
+        {/* FREE CARD */}
+        <div className="card-float p-6 sm:p-7 flex flex-col justify-between space-y-6">
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <div className="text-[13px] font-bold uppercase tracking-wider text-[#787872]">
+                Free
+              </div>
+              <h2 className="text-xl font-bold text-ink">สมาชิกทั่วไป</h2>
+              <p className="text-[13.5px] text-[#555550]">
+                สำหรับนักสะสมทั่วไปที่อยากลองลงขายพระเครื่องฟรี
+              </p>
+            </div>
+
+            <div className="flex items-baseline gap-1.5 border-y border-black/[0.06] py-4">
+              <span className="text-4xl font-extrabold tabular-nums text-ink">฿0</span>
+              <span className="text-[14px] text-[#666662]">/ ตลอดไป</span>
+            </div>
+
+            <ul className="space-y-2.5 text-[14px] text-[#3B3B37]">
+              {[
+                "ลงขายได้สูงสุด 4 องค์ (ช่วงเปิดตัว: ไม่จำกัด)",
+                "อัปโหลดได้สูงสุด 4 รูป/องค์ (ความละเอียดมาตรฐาน)",
+                "อายุประกาศ 30 วัน (ครบกำหนดพักประกาศ)",
+                "สตูดิโอจัดกรอบ 1:1 + ตัดพื้นหลัง + การ์ดแชร์ QR",
+                "AI สแกนเช็กรุ่นพระเครื่องเบื้องต้นฟรี",
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  <Check className="h-4.5 w-4.5 text-sage-dark shrink-0 mt-0.5" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            {currentTier === "free" && isLoggedIn ? (
+              <div className="flex h-11 w-full items-center justify-center rounded-full bg-[#F3F3F0] text-[14px] font-semibold text-[#555550]">
+                แพ็กเกจปัจจุบันของคุณ
+              </div>
+            ) : (
+              <Link
+                href={isLoggedIn ? "/sell" : "/login?next=/sell"}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#F3F3F0] text-[14px] font-semibold text-ink hover:bg-[#E5E5E0] transition"
+              >
+                เริ่มลงขายฟรีเลย
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* PRO CARD */}
+        <div className="card-float p-6 sm:p-7 flex flex-col justify-between space-y-6 ring-1 ring-cerulean/25">
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-bold uppercase tracking-wider text-cerulean">
+                  Pro
+                </span>
+                {currentTier === "pro" ? (
+                  <span className="rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-bold text-cerulean">
+                    ใช้งานอยู่
+                  </span>
+                ) : null}
+              </div>
+              <h2 className="text-xl font-bold text-ink">Pro Shop</h2>
+              <p className="text-[13.5px] text-[#555550]">{PRICING_PLANS.pro.tagline}</p>
+            </div>
+
+            <div className="border-y border-black/[0.06] py-4 space-y-1">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-4xl font-extrabold tabular-nums text-ink">
+                  ฿
+                  {(cycle === "yearly"
+                    ? PRICING_PLANS.pro.yearlyThb
+                    : PRICING_PLANS.pro.monthlyThb
+                  ).toLocaleString("th-TH")}
+                </span>
+                <span className="text-[14px] text-[#666662]">
+                  {cycle === "yearly" ? "/ ปี" : "/ เดือน"}
+                </span>
+              </div>
+              <p className="text-[12px] text-cerulean font-medium">
+                {cycle === "yearly"
+                  ? "เฉลี่ยเพียง ฿166/เดือน (ประหยัด ฿398)"
+                  : "หรือรายปี ฿1,990 (ฟรี 2 เดือน)"}
+              </p>
+            </div>
+
+            <ul className="space-y-2.5 text-[14px] text-[#3B3B37]">
+              {[
+                "เปิดขายได้พร้อมกันสูงสุด 50 องค์",
+                "อัปโหลด 8 รูป/องค์ ความละเอียด HD คมชัด",
+                "กล้องส่องพระ (Mouse Hover Zoom) ส่องมวลสาร/โค้ดได้",
+                "อายุประกาศ 60 วัน + กด Toggle เปิดขายใหม่ใน 1 คลิก",
+                "จัดชุดโปรโมชัน (Bundle สไตล์ Steam) สูงสุด 3 ชุด",
+                "ปักหมุดแผนที่ Google Maps หน้าร้าน + ปุ่มนำทาง",
+                "หน้าสินค้า & หน้าติดต่อผู้ขายไร้โฆษณา 100%",
+                "อัปโหลดรูปปกหน้าร้านเอง + ป้ายร้าน Pro",
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  <Check className="h-4.5 w-4.5 text-cerulean shrink-0 mt-0.5" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => openCheckout("pro")}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-cerulean text-[14.5px] font-semibold text-white hover:bg-cerulean-dark transition cursor-pointer"
+              >
+                <QrCode className="h-4 w-4" />
+                {currentTier === "pro" ? "ต่ออายุแพ็กเกจ Pro" : "สมัคร Pro (สแกนจ่าย QR)"}
+              </button>
+            ) : (
+              <Link
+                href="/login?next=/pricing"
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-cerulean text-[14.5px] font-semibold text-white hover:bg-cerulean-dark transition"
+              >
+                เข้าสู่ระบบเพื่อสมัคร Pro
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* PREMIUM CARD (Highlighted Best Value) */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1A262E] via-[#1B2B34] to-[#131E24] p-6 sm:p-7 text-white shadow-[0_14px_38px_rgba(16,32,40,0.22)] ring-2 ring-amber-400/70 flex flex-col justify-between space-y-6">
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-[13px] font-bold uppercase tracking-wider text-amber-300">
+                  <Crown className="h-4 w-4" />
+                  Premium
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1A1A18]">
+                  <Sparkles className="h-3 w-3" />
+                  คุ้มที่สุด · เพิ่มแค่ ฿100
+                </span>
+              </div>
+              <h2 className="text-xl font-bold text-white">Premium Shop</h2>
+              <p className="text-[13.5px] text-[#C2D4DD]">{PRICING_PLANS.premium.tagline}</p>
+            </div>
+
+            <div className="border-y border-white/15 py-4 space-y-1">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-4xl font-extrabold tabular-nums text-white">
+                  ฿
+                  {(cycle === "yearly"
+                    ? PRICING_PLANS.premium.yearlyThb
+                    : PRICING_PLANS.premium.monthlyThb
+                  ).toLocaleString("th-TH")}
+                </span>
+                <span className="text-[14px] text-white/70">
+                  {cycle === "yearly" ? "/ ปี" : "/ เดือน"}
+                </span>
+              </div>
+              <p className="text-[12px] text-amber-300 font-medium">
+                {cycle === "yearly"
+                  ? "เฉลี่ยเพียง ฿249/เดือน (ประหยัด ฿598)"
+                  : "หรือรายปี ฿2,990 (ฟรี 2 เดือน · ถูกกว่าเว็บพระรุ่นเก่า)"}
+              </p>
+            </div>
+
+            <ul className="space-y-2.5 text-[14px] text-white/90">
+              {[
+                "เปิดขายได้ ไม่จำกัดจำนวนองค์",
+                "อัปโหลดได้สูงสุด 12 รูป/องค์ ระดับ HD + กล้องส่องพระ Hover Zoom",
+                "อายุประกาศยาว 1 ปีเต็ม (365 วัน) + Toggle เปิดขายใหม่คัดสต็อก",
+                "จัดชุดโปรโมชัน (Bundle สไตล์ Steam) ไม่จำกัดชุด",
+                "ปักหมุดแผนที่ Google Maps หน้าร้าน + ปุ่มเปิดนำทาง",
+                "ไร้โฆษณา 100% + ซ่อนสินค้าคู่แข่งในหน้าพระของคุณ",
+                "เครื่องมือลงหลายองค์พร้อมกัน (Bulk Import)",
+                "ป้ายสีทอง Premium + ดันลำดับการมองเห็นในหน้าแนะนำ",
+              ].map((line) => (
+                <li key={line} className="flex items-start gap-2.5">
+                  <Check className="h-4.5 w-4.5 text-amber-300 shrink-0 mt-0.5" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => openCheckout("premium")}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-amber-400 text-[14.5px] font-extrabold text-[#1A1A18] hover:bg-amber-300 transition cursor-pointer shadow-md"
+              >
+                <QrCode className="h-4 w-4" />
+                {currentTier === "premium"
+                  ? "ต่ออายุแพ็กเกจ Premium"
+                  : "สมัคร Premium (สแกนจ่าย QR)"}
+              </button>
+            ) : (
+              <Link
+                href="/login?next=/pricing"
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-amber-400 text-[14.5px] font-extrabold text-[#1A1A18] hover:bg-amber-300 transition"
+              >
+                เข้าสู่ระบบเพื่อสมัคร Premium
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Payment Submissions Status (for logged-in user) */}
+      {isLoggedIn && submissions.length > 0 ? (
+        <section className="card-float p-5 sm:p-6 space-y-3">
+          <h3 className="text-[16px] font-bold text-ink flex items-center gap-2">
+            <Clock className="h-4.5 w-4.5 text-cerulean" />
+            ประวัติการแจ้งโอนเงินของคุณ
+          </h3>
+          <div className="divide-y divide-black/[0.06]">
+            {submissions.map((s) => (
+              <div
+                key={s.id}
+                className="py-3 flex flex-wrap items-center justify-between gap-3 text-[13.5px]"
+              >
+                <div>
+                  <span className="font-bold text-ink">
+                    {s.targetPlan === "premium" ? "Premium" : "Pro"} (
+                    {s.billingCycle === "yearly" ? "รายปี" : "รายเดือน"})
+                  </span>{" "}
+                  ·{" "}
+                  <span className="font-semibold tabular-nums text-brand">
+                    ฿{s.amountThb.toLocaleString("th-TH")}
+                  </span>
+                  <div className="text-[12px] text-[#787872]">
+                    แจ้งเมื่อ {formatThaiDate(s.createdAt)}
+                    {s.adminNote ? ` · ${s.adminNote}` : ""}
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 text-[11.5px] font-bold ${
+                    s.status === "approved"
+                      ? "bg-sage-soft text-sage-dark"
+                      : s.status === "rejected"
+                      ? "bg-red-50 text-red-700"
+                      : "bg-amber-50 text-amber-800"
+                  }`}
+                >
+                  {s.status === "approved"
+                    ? "อนุมัติแล้ว"
+                    : s.status === "rejected"
+                    ? "ไม่ผ่านการตรวจ"
+                    : "รอตรวจสอบสลิป"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Full Comparison Table */}
+      <section className="card-float overflow-hidden">
+        <div className="px-5 py-4 sm:px-6 border-b border-black/[0.06]">
+          <h2 className="text-[18px] font-bold text-ink">เปรียบเทียบสิทธิประโยชน์ทั้งหมด</h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-[13.5px]">
+            <thead>
+              <tr className="bg-[#F7F7F4] text-[#555550] border-b border-black/[0.06]">
+                <th className="px-5 py-3.5 font-semibold">ฟีเจอร์ / สิทธิ์</th>
+                <th className="px-4 py-3.5 font-semibold text-center">Free (฿0)</th>
+                <th className="px-4 py-3.5 font-semibold text-center text-cerulean">
+                  Pro (฿199/ด.)
+                </th>
+                <th className="px-4 py-3.5 font-bold text-center text-amber-800 bg-amber-50/60">
+                  Premium (฿299/ด.)
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.05]">
+              {COMPARISON_ROWS.map((row) => (
+                <tr key={row.label} className="hover:bg-[#FAF9F7]">
+                  <td className="px-5 py-3.5 font-medium text-ink">{row.label}</td>
+                  <td className="px-4 py-3.5 text-center text-[#666662]">{row.free}</td>
+                  <td className="px-4 py-3.5 text-center font-medium text-ink">{row.pro}</td>
+                  <td className="px-4 py-3.5 text-center font-semibold text-ink bg-amber-50/35">
+                    {row.premium}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* PromptPay QR + Slip Upload Checkout Modal */}
+      {checkoutPlan ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="ชำระเงินแพ็กเกจด้วย PromptPay QR"
+          onClick={() => setCheckoutPlan(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-white p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink flex items-center gap-2">
+                  <QrCode className="h-5 w-5 text-cerulean" />
+                  สมัครแพ็กเกจ {checkoutPlan === "premium" ? "Premium" : "Pro"} (
+                  {cycle === "yearly" ? "รายปี" : "รายเดือน"})
+                </h2>
+                <p className="text-[13px] text-[#555550] mt-0.5">
+                  ยอดชำระ{" "}
+                  <strong className="text-brand tabular-nums">
+                    ฿{checkoutAmount.toLocaleString("th-TH")}.00
+                  </strong>{" "}
+                  · สแกน QR แล้วแนบสลิปด้านล่างได้เลย
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheckoutPlan(null)}
+                aria-label="ปิด"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F3F0] text-[#555550] hover:bg-[#E5E5E0] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {submitDone ? (
+              <div className="rounded-2xl bg-sage-soft p-5 text-center space-y-3">
+                <CheckCircle2 className="mx-auto h-10 w-10 text-sage-dark" />
+                <div className="space-y-1">
+                  <h3 className="text-[16px] font-bold text-ink">ส่งสลิปเรียบร้อยแล้วครับ!</h3>
+                  <p className="text-[13px] text-[#4B4B47] leading-relaxed">
+                    ทีมงานจะตรวจสอบยอดโอนและเปิดสิทธิ์แพ็กเกจ{" "}
+                    <strong>{checkoutPlan === "premium" ? "Premium" : "Pro"}</strong>{" "}
+                    ให้คุณโดยเร็วที่สุด (ปกติภายใน 15–30 นาที)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCheckoutPlan(null)}
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-sage-dark px-6 text-[13.5px] font-semibold text-white hover:opacity-95 cursor-pointer"
+                >
+                  ตกลง
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitSlip} className="space-y-4">
+                {/* Step 1: PromptPay QR Box */}
+                <div className="rounded-2xl border border-[#DCE6EC] bg-[#F7FAFC] p-4 text-center space-y-3">
+                  <div className="text-[12.5px] font-bold text-cerulean">
+                    1. สแกน QR PromptPay เพื่อโอนยอด ฿{checkoutAmount.toLocaleString("th-TH")}.00
+                  </div>
+
+                  {qrLoading ? (
+                    <div className="py-10 flex items-center justify-center">
+                      <Loader2 className="h-6 w-6 animate-spin text-cerulean" />
+                    </div>
+                  ) : promptPayConfigured && qrDataUrl ? (
+                    <>
+                      <div className="mx-auto inline-block rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/[0.06]">
+                        <img
+                          src={qrDataUrl}
+                          alt="PromptPay QR Code"
+                          className="h-52 w-52 object-contain"
+                        />
+                      </div>
+                      <div className="space-y-0.5 text-[13px]">
+                        <div className="font-bold text-ink">ชื่อบัญชี: {accountName}</div>
+                        <div className="text-[#555550] tabular-nums">
+                          พร้อมเพย์: {promptPayDisplay}
+                        </div>
+                      </div>
+                      <a
+                        href={qrDataUrl}
+                        download={`siamxo-${checkoutPlan}-${cycle}-${checkoutAmount}thb.png`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12px] font-semibold text-cerulean ring-1 ring-cerulean/25 hover:bg-cerulean-soft transition"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        บันทึกรูป QR ไว้สแกนในแอปธนาคาร
+                      </a>
+                    </>
+                  ) : (
+                    <div className="rounded-xl bg-amber-50 p-3.5 text-[12.5px] text-amber-950 leading-relaxed">
+                      ระบบรับชำระเงิน PromptPay อยู่ระหว่างเตรียมเปิดใช้งาน — กรุณาตั้งค่าบัญชีรับโอนให้เรียบร้อย หรือสอบถามทีมงานที่ LINE @siamxo
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 2: Upload Slip */}
+                <div className="space-y-2">
+                  <label className="block text-[13px] font-bold text-ink">
+                    2. แนบรูปสลิปการโอนเงิน *
+                  </label>
+                  <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-cerulean/45 bg-[#F7FAFC] p-4 text-center cursor-pointer hover:border-cerulean transition">
+                    {slipPreview ? (
+                      <div className="space-y-2">
+                        <img
+                          src={slipPreview}
+                          alt="ตัวอย่างสลิป"
+                          className="mx-auto max-h-48 rounded-xl object-contain shadow-xs"
+                        />
+                        <span className="inline-block text-[12px] font-semibold text-cerulean">
+                          คลิกเพื่อเปลี่ยนรูปสลิป
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <Upload className="h-6 w-6 text-cerulean" />
+                        <span className="text-[13.5px] font-semibold text-ink">
+                          เลือกรูปสลิปโอนเงิน (JPG, PNG)
+                        </span>
+                        <span className="text-[11.5px] text-[#666662]">
+                          สลิปจะถูกเก็บเป็นความลับสำหรับตรวจสอบยอดเงินเท่านั้น
+                        </span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={(e) => handleSelectSlip(e.target.files?.[0] ?? null)}
+                    />
+                  </label>
+                </div>
+
+                {/* Optional Transfer Note */}
+                <div>
+                  <label className="mb-1 block text-[12.5px] font-semibold text-[#555550]">
+                    หมายเหตุ / เวลาโอน (ไม่บังคับ)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={240}
+                    value={transferNote}
+                    onChange={(e) => setTransferNote(e.target.value)}
+                    placeholder="เช่น โอนจากกสิกรไทย เวลา 14:25 น."
+                    className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                  />
+                </div>
+
+                {submitError ? (
+                  <div className="flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-[12.5px] font-medium text-red-700">
+                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                ) : null}
+
+                <div className="flex items-center gap-2 rounded-xl bg-[#F7F7F5] px-3 py-2 text-[11.5px] text-[#666662]">
+                  <ShieldCheck className="h-4 w-4 text-cerulean shrink-0" />
+                  <span>ไม่มีการหักเงินอัตโนมัติ เมื่อครบกำหนดคุณสามารถเลือกต่ออายุได้เอง</span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting || !slipFile}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-brand text-[14.5px] font-semibold text-white hover:bg-brand-dark transition disabled:opacity-45 cursor-pointer"
+                >
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  ยืนยันการส่งสลิปโอนเงิน
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

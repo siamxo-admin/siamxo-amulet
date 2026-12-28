@@ -202,15 +202,13 @@ export function BundleManagerClient({
                 นำพระเครื่องที่คุณตั้งราคาไว้แล้วตั้งแต่ 2 องค์ขึ้นไป มารวมเป็นชุดโปรโมชันราคาพิเศษ ระบบจะแสดงในหน้า <strong>หมวดจัดชุดสุดคุ้ม</strong> และ <strong>เด้งแนะนำอัตโนมัติในหน้าสินค้าแต่ละองค์</strong> เมื่อลูกค้ากำลังส่องพระชิ้นใดชิ้นหนึ่งในชุดอยู่
               </p>
             </div>
-            <a
-              href="https://line.me/R/ti/p/@siamxo"
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/pricing"
               className="inline-flex h-11 items-center gap-2 rounded-full bg-amber-600 px-5 text-[14px] font-semibold text-white shadow-sm hover:bg-amber-700 transition shrink-0"
             >
               <Crown className="h-4 w-4" />
-              สมัคร Pro รายเดือน (LINE @siamxo)
-            </a>
+              ดูแพ็กเกจ &amp; สมัคร Pro / Premium
+            </Link>
           </div>
 
           {/* Visual Example Mockup of Steam-Style Recommendation */}
@@ -246,10 +244,10 @@ export function BundleManagerClient({
 
           <div className="flex flex-wrap items-center gap-3 text-[13px]">
             <Link
-              href="/dashboard/settings"
+              href="/pricing"
               className="font-semibold text-cerulean hover:underline"
             >
-              ดูสิทธิประโยชน์ทั้งหมดของ Pro รายเดือน →
+              ดูราคาและเปรียบเทียบแพ็กเกจทั้งหมด →
             </Link>
             <span className="text-[#C0C0B8]">·</span>
             <Link href="/bundles" className="text-[#555550] hover:text-ink">

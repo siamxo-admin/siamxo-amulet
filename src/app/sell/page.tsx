@@ -47,7 +47,7 @@ import {
 import type { AiScanResult } from "@/types/collectible";
 
 const MAX_PHOTOS = 4;
-const MAX_ADMIN_PHOTOS = 8;
+const MAX_ADMIN_PHOTOS = 12;
 const MAX_TAGS = 8;
 const MAX_TAG_LEN = 30;
 const CONTACT_STORAGE_KEY = "siamxo-seller-contact-v1";
@@ -133,6 +133,7 @@ function SellWizardInner() {
   const [maxPhotos, setMaxPhotos] = useState(MAX_PHOTOS);
   const maxPhotosRef = useRef(MAX_PHOTOS);
   maxPhotosRef.current = maxPhotos;
+  const photoFullEdgeRef = useRef(1080);
   const [resumedNotice, setResumedNotice] = useState(false);
   const [photos, setPhotos] = useState<SellPhoto[]>([]);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -207,6 +208,10 @@ function SellWizardInner() {
           setMaxPhotos(limit);
         } else if (data?.isAdmin) {
           setMaxPhotos(MAX_ADMIN_PHOTOS);
+        }
+        const edge = Number(data?.planLimits?.photoFullEdgePx);
+        if (edge >= 800 && edge <= 2000) {
+          photoFullEdgeRef.current = edge;
         }
       })
       .catch(() => {
@@ -383,7 +388,7 @@ function SellWizardInner() {
     try {
       const [dhash, optimized] = await Promise.all([
         computeImageDHash(file).catch(() => ""),
-        processImageVersions(file).catch(() => undefined),
+        processImageVersions(file, { fullMax: photoFullEdgeRef.current }).catch(() => undefined),
       ]);
       setPhotos((prev) =>
         prev.map((p) => (p.id === photoId ? { ...p, dhash, optimized } : p))
@@ -647,7 +652,9 @@ function SellWizardInner() {
       }[] = [];
 
       for (const photo of photos) {
-        const opt = photo.optimized ?? (await processImageVersions(photo.file));
+        const opt =
+          photo.optimized ??
+          (await processImageVersions(photo.file, { fullMax: photoFullEdgeRef.current }));
         const ext = opt.mimeType === "image/webp" ? "webp" : "jpg";
         const fd = new FormData();
         fd.append("full", new File([opt.fullBlob], `full.${ext}`, { type: opt.mimeType }));

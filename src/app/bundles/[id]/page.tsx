@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { fetchBundleById } from "@/lib/supabase/bundles";
+import { isPaidTier } from "@/lib/plans";
 import { formatThb } from "@/lib/format";
 import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
 import { AdSlot } from "@/components/AdSlot";
@@ -239,7 +240,7 @@ export default async function BundleDetailPage({
         </div>
       </div>
 
-      {bundle.seller.planTier !== "pro" && bundle.seller.planTier !== "admin" ? (
+      {!isPaidTier(bundle.seller.planTier) ? (
         <AdSlot placement="item_bottom" label="ผู้สนับสนุน" />
       ) : null}
     </div>

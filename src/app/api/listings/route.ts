@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
-import { getPlanLimits, normalizePlanTier } from "@/lib/plans";
+import {
+  computeListingExpiresAt,
+  getPlanLimits,
+  resolveEffectivePlanTier,
+} from "@/lib/plans";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
@@ -78,7 +82,7 @@ export async function POST(req: NextRequest) {
   // Check visibility status and subscription plan tier from profiles
   const { data: profileRow } = await admin
     .from("profiles")
-    .select("visibility_status, plan_tier")
+    .select("visibility_status, plan_tier, plan_expires_at")
     .eq("id", session.userId)
     .maybeSingle();
   if (profileRow?.visibility_status === "suspended") {
@@ -91,10 +95,32 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const planLimits = getPlanLimits(
-    normalizePlanTier(profileRow?.plan_tier),
-    isAdminSession(session)
+  const adminFlag = isAdminSession(session);
+  const effectiveTier = resolveEffectivePlanTier(
+    profileRow?.plan_tier,
+    profileRow?.plan_expires_at ? String(profileRow.plan_expires_at) : null,
+    adminFlag
   );
+  const planLimits = getPlanLimits(effectiveTier, adminFlag);
+
+  // Enforce active listing quota when applicable (e.g. Pro max 50 active listings)
+  if (planLimits.maxActiveListings !== null) {
+    const nowIso = new Date().toISOString();
+    const { count: activeCount } = await admin
+      .from("listings")
+      .select("id", { count: "exact", head: true })
+      .eq("seller_id", session.userId)
+      .eq("status", "active")
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
+    if ((activeCount ?? 0) >= planLimits.maxActiveListings) {
+      return NextResponse.json(
+        {
+          error: `แพ็กเกจ ${planLimits.labelTh} เปิดขายพร้อมกันได้สูงสุด ${planLimits.maxActiveListings} องค์ — กรุณาปิดการขาย/พักประกาศเก่า หรืออัปเกรดเป็น Premium (ไม่จำกัดองค์)`,
+        },
+        { status: 403 }
+      );
+    }
+  }
 
   try {
     const body = (await req.json()) as CreateListingBody;
@@ -158,6 +184,8 @@ export async function POST(req: NextRequest) {
       ...(contactLineId ? { contactLineId } : {}),
     };
 
+    const expiresAt = computeListingExpiresAt(effectiveTier, adminFlag);
+
     const { data: inserted, error: insertErr } = await admin
       .from("listings")
       .insert({
@@ -167,6 +195,7 @@ export async function POST(req: NextRequest) {
         title,
         description,
         price_thb: priceThb,
+        expires_at: expiresAt,
         price_type: priceType,
         status: "active",
         province,

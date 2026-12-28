@@ -38,7 +38,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
     displayName: string;
     avatarUrl?: string;
     shopSlug?: string;
-    planTier?: "free" | "pro" | "admin";
+    planTier?: "free" | "pro" | "premium" | "admin";
   } | null>(null);
 
   useEffect(() => {
@@ -300,16 +300,20 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
                         sessionUser.planTier === "admin"
                           ? "bg-ink text-white"
+                          : sessionUser.planTier === "premium"
+                          ? "bg-amber-500 text-white"
                           : sessionUser.planTier === "pro"
-                          ? "bg-amber-100 text-amber-900"
+                          ? "bg-cerulean-soft text-cerulean"
                           : "bg-[#EFEFEA] text-[#555550]"
                       }`}
                     >
-                      {sessionUser.planTier === "pro" ? (
-                        <Crown className="h-2.5 w-2.5 text-amber-600" />
+                      {sessionUser.planTier === "premium" || sessionUser.planTier === "pro" ? (
+                        <Crown className="h-2.5 w-2.5" />
                       ) : null}
                       {sessionUser.planTier === "admin"
                         ? "Admin"
+                        : sessionUser.planTier === "premium"
+                        ? "Premium"
                         : sessionUser.planTier === "pro"
                         ? "Pro"
                         : "Free"}
@@ -326,6 +330,18 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                   >
                     <LayoutDashboard className="h-4 w-4 text-cerulean" />
                     บัญชีและร้านของฉัน
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    onClick={() => setProfileOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                      pathname === "/pricing"
+                        ? "bg-amber-50 text-amber-800 font-semibold"
+                        : "text-amber-800 hover:bg-amber-50/70"
+                    }`}
+                  >
+                    <Crown className="h-4 w-4 text-amber-600" />
+                    แพ็กเกจและราคา
                   </Link>
                   <Link
                     href="/dashboard/settings"

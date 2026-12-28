@@ -1,7 +1,8 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { SessionUser } from "@/lib/auth/session";
 import type { SellerProfilePayload } from "@/app/api/profile/route";
-import { normalizePlanTier } from "@/lib/plans";
+import { isAdminSession } from "@/lib/auth/admin";
+import { resolveEffectivePlanTier } from "@/lib/plans";
 
 export interface LinkedProvidersInfo {
   lineConnected: boolean;
@@ -32,7 +33,9 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     defaultGuarantee: "รับประกันแท้ 30 วัน",
     avatarUrl: session.avatarUrl || null,
     coverUrl: null,
+    googleMapsUrl: "",
     planTier: "free",
+    planExpiresAt: null,
   };
   let linked: LinkedProvidersInfo = {
     lineConnected: Boolean(session.lineUserId),
@@ -44,15 +47,22 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
   if (admin && !session.userId.startsWith("line:") && !session.userId.startsWith("google:")) {
     const { data: rows } = await admin
       .from("listings")
-      .select("status")
-      .eq("seller_id", session.userId);
+      .select("status, expires_at")
+      .eq("seller_id", session.userId)
+      .neq("status", "hidden");
+    const nowMs = Date.now();
     listingCount = rows?.length ?? 0;
-    activeCount = rows?.filter((r) => r.status === "active").length ?? 0;
+    activeCount =
+      rows?.filter((r) => {
+        if (r.status !== "active") return false;
+        if (r.expires_at && Date.parse(String(r.expires_at)) < nowMs) return false;
+        return true;
+      }).length ?? 0;
 
     const fullProfile = await admin
       .from("profiles")
       .select(
-        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, plan_tier, visibility_status, restriction_note"
+        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, visibility_status, restriction_note"
       )
       .eq("id", session.userId)
       .maybeSingle();
@@ -66,6 +76,7 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
           .update({ avatar_url: session.avatarUrl })
           .eq("id", session.userId);
       }
+      const planExpiresAt = d.plan_expires_at ? String(d.plan_expires_at) : null;
       profile = {
         displayName: d.display_name || session.displayName,
         bio: d.bio || "",
@@ -77,7 +88,9 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
         defaultGuarantee: d.default_guarantee || "รับประกันแท้ 30 วัน",
         avatarUrl: d.avatar_url || session.avatarUrl || null,
         coverUrl: d.cover_url || null,
-        planTier: normalizePlanTier(d.plan_tier),
+        googleMapsUrl: d.google_maps_url || "",
+        planTier: resolveEffectivePlanTier(d.plan_tier, planExpiresAt, isAdminSession(session)),
+        planExpiresAt,
       };
       linked = {
         lineConnected: Boolean(d.line_user_id),
