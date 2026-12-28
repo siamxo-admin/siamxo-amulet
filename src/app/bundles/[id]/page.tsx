@@ -8,12 +8,11 @@ import {
   ExternalLink,
   Layers,
   MapPin,
-  MessageCircle,
-  Phone,
   ShieldCheck,
 } from "lucide-react";
 import { fetchBundleById } from "@/lib/supabase/bundles";
-import { buildLineUrl, formatThb } from "@/lib/format";
+import { formatThb } from "@/lib/format";
+import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
 import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
@@ -40,8 +39,6 @@ export default async function BundleDetailPage({
   const { id } = await params;
   const bundle = await fetchBundleById(id);
   if (!bundle) notFound();
-
-  const lineHref = bundle.seller.lineId ? buildLineUrl(bundle.seller.lineId) : null;
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-14 sm:px-6 space-y-6">
@@ -184,28 +181,12 @@ export default async function BundleDetailPage({
             </dl>
 
             {bundle.isAvailable ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {lineHref ? (
-                  <a
-                    href={lineHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#06C755] px-4 text-[13.5px] font-bold text-white hover:brightness-95 transition"
-                  >
-                    <MessageCircle className="h-4 w-4" />
-                    ทัก LINE ({bundle.seller.lineId})
-                  </a>
-                ) : null}
-                {bundle.seller.phone ? (
-                  <a
-                    href={`tel:${bundle.seller.phone}`}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-4 text-[13.5px] font-bold text-white hover:bg-[#2C2C2A] transition"
-                  >
-                    <Phone className="h-4 w-4" />
-                    โทร {bundle.seller.phone}
-                  </a>
-                ) : null}
-              </div>
+              <SellerContactButtonGroup
+                seller={bundle.seller}
+                itemTitle={bundle.title}
+                priceDisplay={`${formatThb(bundle.bundlePriceThb)} (ชุด ${bundle.items.length} องค์)`}
+                contextLabel="ชุดโปรโมชันนี้"
+              />
             ) : null}
 
             <div className="flex items-start gap-2 rounded-xl bg-[#F7F7F5] px-3.5 py-2.5 text-[12px] text-[#555550] leading-relaxed">
@@ -259,7 +240,7 @@ export default async function BundleDetailPage({
       </div>
 
       {bundle.seller.planTier !== "pro" && bundle.seller.planTier !== "admin" ? (
-        <AdSlot slotId="item_bottom" label="ผู้สนับสนุน" />
+        <AdSlot placement="item_bottom" label="ผู้สนับสนุน" />
       ) : null}
     </div>
   );

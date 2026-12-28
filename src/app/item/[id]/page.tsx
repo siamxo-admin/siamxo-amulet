@@ -8,8 +8,6 @@ import {
   Eye,
   Flag,
   MapPin,
-  MessageCircle,
-  Phone,
   ShieldCheck,
   Star,
 } from "lucide-react";
@@ -21,7 +19,6 @@ import {
 } from "@/lib/supabase/data";
 import { fetchBundlesForListing } from "@/lib/supabase/bundles";
 import {
-  buildLineUrl,
   formatRelativeThai,
   formatThb,
   getPriceAnomalyWarning,
@@ -29,6 +26,7 @@ import {
 import { ListingGallery } from "@/components/ListingGallery";
 import { ListingCard } from "@/components/ListingCard";
 import { ShareCardGenerator } from "@/components/ShareCardGenerator";
+import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
 import { SteamBundleCard } from "@/components/SteamBundleCard";
 import { AdSlot } from "@/components/AdSlot";
 
@@ -314,26 +312,19 @@ export default async function ListingDetailPage({
               </div>
             </div>
 
-            {/* Direct 1-Click CTAs (beats Prapantip plain text & ENNXO missing LINE!) */}
+            {/* Direct Contact Modal (Zero-friction LINE/Phone + Free-shop direct sponsor slot) */}
             {!isSold ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <a
-                  href={buildLineUrl(seller.lineId)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#06C755] px-4 text-[13px] font-semibold text-white hover:brightness-95 transition"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  ทัก LINE ({seller.lineId})
-                </a>
-                <a
-                  href={`tel:${seller.phone}`}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#141413] px-4 text-[13px] font-semibold text-white hover:bg-[#2C2C2A] transition"
-                >
-                  <Phone className="h-4 w-4" />
-                  โทร {seller.phone}
-                </a>
-              </div>
+              <SellerContactButtonGroup
+                seller={seller}
+                itemTitle={listing.title}
+                priceDisplay={
+                  listing.priceType === "call"
+                    ? "โทรสอบถาม"
+                    : listing.priceType === "show"
+                    ? "พระโชว์"
+                    : formatThb(listing.priceThb)
+                }
+              />
             ) : null}
 
             {/* Viral Share Card Generator (PNG + Real QR) */}
@@ -435,8 +426,10 @@ export default async function ListingDetailPage({
         </div>
       </div>
 
-      {/* Clean Sponsor / AdSense Backfill below item details (never interrupts photos or contact CTAs) */}
-      <AdSlot placement="item_bottom" className="mt-8" />
+      {/* Clean Sponsor / AdSense Backfill below item details (hidden for Pro/Admin shops) */}
+      {seller.planTier !== "pro" && seller.planTier !== "admin" ? (
+        <AdSlot placement="item_bottom" className="mt-8" />
+      ) : null}
 
       {/* Related Active Listings */}
       {related.length > 0 ? (

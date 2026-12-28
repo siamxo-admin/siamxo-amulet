@@ -14,7 +14,8 @@ export type AdPlacementKey =
   | "item_bottom"
   | "knowledge_bottom"
   | "scan_wait"
-  | "sell_wait";
+  | "sell_wait"
+  | "contact_modal";
 
 export interface DirectSponsorBanner {
   id: string;
@@ -71,6 +72,12 @@ export const AD_PLACEMENTS: Record<AdPlacementKey, AdPlacementConfig> = {
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_SELL_SLOT || process.env.NEXT_PUBLIC_ADSENSE_SCAN_SLOT,
     adsenseEnabled: true,
     minHeightPx: 120,
+    variant: "card",
+  },
+  contact_modal: {
+    // STRICT: Never place Google AdSense inside contact popups (policy-safe: direct sponsors only)
+    adsenseEnabled: false,
+    minHeightPx: 72,
     variant: "card",
   },
 };
