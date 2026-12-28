@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 import { isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
-import { getPlanLimits } from "@/lib/plans";
+import { BIRTH_MATCH_FEATURE_ENABLED, getPlanLimits } from "@/lib/plans";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { PricingCheckoutClient } from "@/components/PricingCheckoutClient";
 
@@ -11,8 +11,9 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "แพ็กเกจและราคา (Free / Pro / Premium / Premium+) — SiamXO",
-  description:
-    "เปรียบเทียบแพ็กเกจเปิดร้านพระเครื่องบน SiamXO เริ่มต้นฟรี หรืออัปเกรด Pro ฿199 (50 องค์), Premium ฿299 (200 องค์) และ Premium+ ฿499 (500 องค์) พร้อมกล้องส่องพระ HD และระบบแนะนำตามวันเกิด",
+  description: BIRTH_MATCH_FEATURE_ENABLED
+    ? "เปรียบเทียบแพ็กเกจเปิดร้านพระเครื่องบน SiamXO เริ่มต้นฟรี หรืออัปเกรด Pro ฿199 (50 องค์), Premium ฿299 (200 องค์) และ Premium+ ฿499 (500 องค์) พร้อมกล้องส่องพระ HD และระบบแนะนำตามวันเกิด"
+    : "เปรียบเทียบแพ็กเกจเปิดร้านพระเครื่องบน SiamXO เริ่มต้นฟรี หรืออัปเกรด Pro ฿199 (50 องค์), Premium ฿299 (200 องค์) และ Premium+ ฿499 (500 องค์) พร้อมกล้องส่องพระ HD, จัดชุด Bundle และแผนที่ร้าน",
 };
 
 export default async function PricingPage() {
@@ -72,7 +73,9 @@ export default async function PricingPage() {
           แพ็กเกจและราคาเปิดร้านบน SiamXO
         </h1>
         <p className="text-[15px] text-[#555550] leading-relaxed">
-          เริ่มต้นลงขายได้ฟรี (โปรเปิดตัวสูงสุด 15 องค์) หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), แผนที่ร้าน และระบบแนะนำพระตามวันเกิดในราคาสบายกระเป๋า
+          {BIRTH_MATCH_FEATURE_ENABLED
+            ? "เริ่มต้นลงขายได้ฟรี (โปรเปิดตัวสูงสุด 15 องค์) หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), แผนที่ร้าน และระบบแนะนำพระตามวันเกิดในราคาสบายกระเป๋า"
+            : "เริ่มต้นลงขายได้ฟรี (โปรเปิดตัวสูงสุด 15 องค์) หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), แผนที่ Google Maps และหน้าร้านไร้โฆษณาในราคาสบายกระเป๋า"}
         </p>
       </div>
 

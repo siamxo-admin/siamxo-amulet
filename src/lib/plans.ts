@@ -40,6 +40,11 @@ export const EARLY_ACCESS_COVER_ENABLED = true;
 export const LAUNCH_PROMO_FREE_LISTINGS = 15;
 export const LAUNCH_PROMO_ENDS_ISO = "2027-06-30T23:59:59+07:00";
 export const LAUNCH_PROMO_ENDS_LABEL_TH = "30 มิ.ย. 2570";
+/**
+ * Flip to `true` once the `/match` birth-date recommendation engine is publicly launched.
+ * While `false`, birth-date matching perks are hidden from `/pricing` to avoid promising unreleased features.
+ */
+export const BIRTH_MATCH_FEATURE_ENABLED = false;
 
 export function isLaunchPromoActive(): boolean {
   return Date.now() <= Date.parse(LAUNCH_PROMO_ENDS_ISO);
@@ -63,7 +68,9 @@ export const PRICING_PLANS: Record<
   },
   premium: {
     name: "Premium",
-    tagline: "เพิ่มแค่ ฿100 ได้ 200 องค์ + แนะนำตามวันเกิด",
+    tagline: BIRTH_MATCH_FEATURE_ENABLED
+      ? "เพิ่มแค่ ฿100 ได้ 200 องค์ + แนะนำตามวันเกิด"
+      : "เพิ่มแค่ ฿100 ได้ 200 องค์ + ครบจบทุกฟีเจอร์",
     monthlyThb: 299,
     yearlyThb: 2990,
     recommended: true,

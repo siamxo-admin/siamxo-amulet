@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  BIRTH_MATCH_FEATURE_ENABLED,
   getPlanDisplayLabel,
   getSubscriptionAmountThb,
   LAUNCH_PROMO_ENDS_LABEL_TH,
@@ -58,13 +59,17 @@ const COMPARISON_ROWS: {
     premium: "สูงสุด 200 องค์",
     premiumPlus: "สูงสุด 500 องค์",
   },
-  {
-    label: "แนะนำสินค้าตามวันเดือนปีเกิดลูกค้า",
-    free: "—",
-    pro: "—",
-    premium: "รองรับ (เร็วๆ นี้)",
-    premiumPlus: "รองรับ · ลำดับก่อน (เร็วๆ นี้)",
-  },
+  ...(BIRTH_MATCH_FEATURE_ENABLED
+    ? [
+        {
+          label: "แนะนำสินค้าตามวันเดือนปีเกิดลูกค้า",
+          free: "—",
+          pro: "—",
+          premium: "รองรับ",
+          premiumPlus: "รองรับ · ลำดับก่อน",
+        },
+      ]
+    : []),
   {
     label: "จำนวนรูปถ่ายต่อประกาศ",
     free: "4 รูป (มาตรฐาน)",
@@ -469,7 +474,9 @@ export function PricingCheckoutClient({
             <ul className="space-y-2 text-[13px] text-white/90">
               {[
                 "เปิดขายพร้อมกันสูงสุด 200 องค์",
-                "แนะนำสินค้าจากระบบวันเดือนปีเกิด*",
+                ...(BIRTH_MATCH_FEATURE_ENABLED
+                  ? ["แนะนำสินค้าจากระบบวันเดือนปีเกิด"]
+                  : []),
                 "12 รูป/องค์ HD + กล้องส่องพระ Hover Zoom",
                 "อายุประกาศ 1 ปี (365 วัน) + Toggle เปิดใหม่",
                 "จัดชุด Bundle ไม่จำกัด + Google Maps",
@@ -549,7 +556,9 @@ export function PricingCheckoutClient({
             <ul className="space-y-2 text-[13px] text-[#3B3B37]">
               {[
                 "เปิดขายพร้อมกันสูงสุด 500 องค์",
-                "แนะนำก่อนจากระบบวันเดือนปีเกิด*",
+                ...(BIRTH_MATCH_FEATURE_ENABLED
+                  ? ["แนะนำก่อนจากระบบวันเดือนปีเกิด"]
+                  : []),
                 "ทุกสิทธิ์ในแพ็กเกจ Premium ครบทั้งหมด",
                 "12 รูป/องค์ HD + กล้องส่องพระ Hover Zoom",
                 "อายุประกาศ 1 ปี (365 วัน) + Bundle ไม่จำกัด",
@@ -587,16 +596,12 @@ export function PricingCheckoutClient({
       </div>
 
       {/* Clear Policy Footnotes */}
-      <div className="rounded-2xl bg-[#F7F7F4] px-5 py-3.5 text-[12.5px] text-[#555550] leading-relaxed space-y-1">
+      <div className="rounded-2xl bg-[#F7F7F4] px-5 py-3.5 text-[12.5px] text-[#555550] leading-relaxed">
         <p>
           • <strong>เงื่อนไขโปรเปิดตัว Free Tier:</strong> เปิดขายได้สูงสุด{" "}
           <strong>{LAUNCH_PROMO_FREE_LISTINGS} องค์</strong> ถึงวันที่{" "}
           <strong>{LAUNCH_PROMO_ENDS_LABEL_TH}</strong> (หลังจบโปรกลับสู่เกณฑ์ปกติ 4 องค์)
           โดยระบบ<strong>ไม่ลบรูปภาพหรือข้อมูลทิ้ง</strong> — เพียงพักประกาศส่วนเกินไว้ให้เลือกเปิดขายต่อหรืออัปเกรดได้ทุกเมื่อ
-        </p>
-        <p>
-          • <strong>*ระบบแนะนำสินค้าจากวันเดือนปีเกิด:</strong> อยู่ระหว่างเปิดใช้งานเมื่อจำนวนรายการในตลาดครบเกณฑ์
-          ร้าน <strong>Premium / Premium+</strong> จะได้รับสิทธิ์เข้าร่วมแนะนำโดยอัตโนมัติทันทีที่เปิดระบบ
         </p>
       </div>
 
