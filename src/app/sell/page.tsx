@@ -37,6 +37,7 @@ import {
 } from "@/lib/image-optimize";
 import { AdSlot } from "@/components/AdSlot";
 import { ProvinceCombobox } from "@/components/ProvinceCombobox";
+import { MonkCombobox } from "@/components/MonkCombobox";
 import { SellPhotoEditorModal } from "@/components/SellPhotoEditorModal";
 import type { AiScanResult } from "@/types/collectible";
 
@@ -137,10 +138,19 @@ function SellWizardInner() {
   const [aiHints, setAiHints] = useState<AiHints>({ codes: [] });
 
   // Core listing fields
-  const [title, setTitle] = useState(params.get("title") ?? "");
-  const [entitySlug, setEntitySlug] = useState(
-    params.get("entity") ?? amuletVerticalConfig.entities[0].slug
+  const categoryEntities = useMemo(
+    () => amuletVerticalConfig.entities.filter((e) => e.entityType !== "monk"),
+    []
   );
+  const [title, setTitle] = useState(params.get("title") ?? "");
+  const [entitySlug, setEntitySlug] = useState(() => {
+    const requested = params.get("entity");
+    if (requested && amuletVerticalConfig.entities.some((e) => e.slug === requested && e.entityType !== "monk")) {
+      return requested;
+    }
+    return amuletVerticalConfig.entities.find((e) => e.entityType !== "monk")?.slug ?? "phra-somdej";
+  });
+  const [monkName, setMonkName] = useState("");
   const [temple, setTemple] = useState("");
   const [edition, setEdition] = useState("");
   const [yearBe, setYearBe] = useState("");
@@ -204,6 +214,7 @@ function SellWizardInner() {
         const f = draft.fields;
         if (typeof f.title === "string") setTitle(f.title);
         if (typeof f.entitySlug === "string") setEntitySlug(f.entitySlug);
+        if (typeof f.monkName === "string") setMonkName(f.monkName);
         if (typeof f.temple === "string") setTemple(f.temple);
         if (typeof f.edition === "string") setEdition(f.edition);
         if (typeof f.yearBe === "string") setYearBe(f.yearBe);
@@ -312,7 +323,13 @@ function SellWizardInner() {
     if (data.suggestedTitle) {
       setTitle(stripGuessedYearFromTitle(data.suggestedTitle));
     }
-    if (data.categoryEntitySlug) setEntitySlug(data.categoryEntitySlug);
+    if (
+      data.categoryEntitySlug &&
+      categoryEntities.some((e) => e.slug === data.categoryEntitySlug)
+    ) {
+      setEntitySlug(data.categoryEntitySlug);
+    }
+    if (data.monkName) setMonkName(data.monkName.trim());
     if (data.extractedAttributes.temple) setTemple(String(data.extractedAttributes.temple));
 
     if (data.extractedAttributes.material) {
@@ -575,6 +592,7 @@ function SellWizardInner() {
         fields: {
           title,
           entitySlug,
+          monkName,
           temple,
           edition,
           yearBe,
@@ -654,6 +672,7 @@ function SellWizardInner() {
           contactPhone: phone,
           contactLineId: lineId,
           attributes: {
+            monkName: monkName.trim() || undefined,
             temple: temple.trim() || undefined,
             edition: edition.trim() || undefined,
             yearBe: yearNum && yearNum >= 2400 && yearNum <= 2600 ? yearNum : undefined,
@@ -1143,18 +1162,23 @@ function SellWizardInner() {
           ) : null}
 
           {photos.length === 0 ? (
-            <label className="flex flex-col items-center justify-center rounded-2xl bg-[#F5F5F3] px-4 py-10 text-center cursor-pointer ring-1 ring-dashed ring-[#C8C8C0] hover:ring-cerulean transition">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm text-brand mb-3">
-                <Camera className="h-6 w-6" />
+            <label className="group flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cerulean/55 bg-gradient-to-b from-[#F2F8FA] to-[#E6F1F4]/75 px-5 py-9 text-center cursor-pointer transition hover:border-cerulean hover:from-[#EAF5F8] hover:to-[#DCECF0]">
+              <div className="flex h-15 w-15 items-center justify-center rounded-2xl bg-cerulean text-white shadow-md ring-8 ring-cerulean/10 group-hover:scale-105 group-hover:ring-cerulean/15 transition mb-4">
+                <Camera className="h-7 w-7" />
               </div>
-              <span className="text-[15px] font-semibold text-ink">
-                เลือกรูปพระจริง (อย่างน้อย 1 · สูงสุด {maxPhotos} รูป)
+              <span className="text-[16px] font-bold text-ink">
+                ใส่รูปถ่ายพระจริงที่นี่
               </span>
-              <span className="mt-1 text-[12.5px] text-[#666662]">
-                <span className="hidden md:inline">
-                  กด <strong>Ctrl+V</strong> วางรูปได้ ·{" "}
-                </span>
-                รองรับ JPG, PNG
+              <span className="mt-1 text-[12.5px] text-[#4B4B47]">
+                อย่างน้อย 1 รูป · สูงสุด {maxPhotos} รูป (JPG, PNG)
+              </span>
+              <span className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-cerulean px-4.5 text-[13px] font-semibold text-white shadow-sm group-hover:bg-cerulean-dark transition">
+                <Plus className="h-4 w-4" />
+                <span className="md:hidden">เลือกรูป / ถ่ายจากมือถือ</span>
+                <span className="hidden md:inline">เลือกรูปจากเครื่อง</span>
+              </span>
+              <span className="hidden md:block mt-2.5 text-[12px] text-[#55666D]">
+                หรือกด <strong className="text-ink">Ctrl+V</strong> วางรูปจากคลิปบอร์ดได้เลย
               </span>
               <input
                 type="file"
@@ -1366,40 +1390,28 @@ function SellWizardInner() {
               </div>
             </div>
 
-            {/* Category + Price Mode */}
+            {/* 2-Axis Taxonomy: Category + Optional Monk/Lineage */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
-                  หมวดหมู่ / พระเกจิ *
+                  ประเภทวัตถุมงคล *
                 </label>
                 <select
                   value={entitySlug}
                   onChange={(e) => setEntitySlug(e.target.value)}
                   className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 >
-                  <optgroup label="ประเภทวัตถุมงคล">
-                    {amuletVerticalConfig.entities
-                      .filter((e) => e.entityType !== "monk")
-                      .map((e) => (
-                        <option key={e.slug} value={e.slug}>
-                          {e.nameTh}
-                        </option>
-                      ))}
-                  </optgroup>
-                  <optgroup label="พระเกจิยอดนิยม">
-                    {amuletVerticalConfig.entities
-                      .filter((e) => e.entityType === "monk")
-                      .map((e) => (
-                        <option key={e.slug} value={e.slug}>
-                          {e.nameTh}
-                        </option>
-                      ))}
-                  </optgroup>
+                  {categoryEntities.map((e) => (
+                    <option key={e.slug} value={e.slug}>
+                      {e.nameTh}
+                    </option>
+                  ))}
                 </select>
                 {aiHints.suggestedCategoryName ? (
                   <p className="mt-1 text-[11.5px] text-cerulean">
-                    AI แนะนำหมวด: <strong>{aiHints.suggestedCategoryName}</strong>
+                    AI แนะนำ: <strong>{aiHints.suggestedCategoryName}</strong>
                     {aiHints.suggestedCategorySlug &&
+                    categoryEntities.some((c) => c.slug === aiHints.suggestedCategorySlug) &&
                     aiHints.suggestedCategorySlug !== entitySlug ? (
                       <button
                         type="button"
@@ -1412,6 +1424,17 @@ function SellWizardInner() {
                   </p>
                 ) : null}
               </div>
+
+              <div>
+                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
+                  พระเกจิ / สายตรง (ถ้ามี)
+                </label>
+                <MonkCombobox value={monkName} onChange={setMonkName} />
+              </div>
+            </div>
+
+            {/* Price Mode + Price */}
+            <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
               <div>
                 <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">รูปแบบราคา</label>
                 <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F5F5F3] p-1">
@@ -1436,28 +1459,37 @@ function SellWizardInner() {
                     </button>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            {priceMode === "fixed" ? (
-              <div>
-                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">ราคาเช่า (บาท) *</label>
-                <input
-                  required
-                  type="number"
-                  min={0}
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="เช่น 8900"
-                  className="h-11 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] font-bold tabular-nums text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
-                />
-                {price && Number(price) > 0 ? (
-                  <p className="mt-1 text-[12.5px] font-semibold text-brand tabular-nums">
-                    แสดงบนเว็บ: ฿{Number(price).toLocaleString("th-TH")}
+                {priceMode === "call" ? (
+                  <p className="mt-1 text-[11.5px] text-[#787872]">
+                    แสดงคำว่า &ldquo;โทรสอบถาม&rdquo; สำหรับพระหายากหรือราคาสูง
+                  </p>
+                ) : priceMode === "show" ? (
+                  <p className="mt-1 text-[11.5px] text-[#787872]">
+                    แสดงเป็น &ldquo;พระโชว์&rdquo; เพื่ออวดพระสะสมประจำร้าน (ไม่ได้เปิดขาย)
                   </p>
                 ) : null}
               </div>
-            ) : null}
+
+              {priceMode === "fixed" ? (
+                <div>
+                  <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">ราคาเช่า (บาท) *</label>
+                  <input
+                    required
+                    type="number"
+                    min={0}
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
+                    placeholder="เช่น 8900"
+                    className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[15.5px] font-bold tabular-nums text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                  />
+                  {price && Number(price) > 0 ? (
+                    <p className="mt-1 text-[12px] font-semibold text-brand tabular-nums">
+                      แสดงบนเว็บ: ฿{Number(price).toLocaleString("th-TH")}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
 
             {/* Temple / Edition / Year (Seller enters Edition & Year manually!) */}
             <div className="grid gap-4 sm:grid-cols-3">
@@ -1628,7 +1660,7 @@ function SellWizardInner() {
                   ด้านที่ส่งเสริม / พุทธคุณเด่น ({blessings.length}/{MAX_BLESSINGS_PER_LISTING})
                 </label>
                 <span className="text-[11.5px] text-[#787872]">
-                  เลือกได้สูงสุด 2 ด้าน (ใช้จับคู่หน้าเช็กพระมงคลประจำวันเกิด)
+                  เลือกได้สูงสุด 2 ด้าน
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">

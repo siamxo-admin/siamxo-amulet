@@ -108,7 +108,27 @@ export function MarketplaceBrowser({
     const maxP = maxPrice ? Number(maxPrice) : undefined;
 
     const list = listings.filter((item) => {
-      if (activeEntity && item.entitySlug !== activeEntity.slug) return false;
+      if (activeEntity) {
+        if (activeEntity.entityType === "monk") {
+          const monkMatchTerms = [activeEntity.nameTh, ...activeEntity.aliases].map((t) =>
+            normalizeThaiQuery(t)
+          );
+          const itemMonkHaystack = normalizeThaiQuery(
+            [
+              String(item.attributes.monkName ?? ""),
+              String(item.attributes.temple ?? ""),
+              item.title,
+              ...item.tags,
+            ].join(" ")
+          );
+          const matchesMonk =
+            item.entitySlug === activeEntity.slug ||
+            monkMatchTerms.some((term) => term && itemMonkHaystack.includes(term));
+          if (!matchesMonk) return false;
+        } else if (item.entitySlug !== activeEntity.slug) {
+          return false;
+        }
+      }
       if (!includeSold && item.status === "sold") return false;
 
       const seller = sellerMap.get(item.sellerId);
@@ -140,6 +160,7 @@ export function MarketplaceBrowser({
             item.province,
             entity?.nameTh ?? "",
             ...(entity?.aliases ?? []),
+            String(item.attributes.monkName ?? ""),
             String(item.attributes.temple ?? ""),
             String(item.attributes.edition ?? ""),
             String(item.attributes.material ?? ""),
