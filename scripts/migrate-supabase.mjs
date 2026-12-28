@@ -31,6 +31,18 @@ const candidates = directUrl
         },
       },
       {
+        label: "pooler-ap-southeast-2-aws0-session",
+        config: {
+          host: "aws-0-ap-southeast-2.pooler.supabase.com",
+          port: 5432,
+          database: "postgres",
+          user: `postgres.${projectRef}`,
+          password: dbPassword,
+          ssl: { rejectUnauthorized: false },
+          connectionTimeoutMillis: 8000,
+        },
+      },
+      {
         label: "pooler-ap-southeast-1-aws0-session",
         config: {
           host: "aws-0-ap-southeast-1.pooler.supabase.com",

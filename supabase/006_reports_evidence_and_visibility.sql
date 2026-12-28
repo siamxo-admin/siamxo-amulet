@@ -19,8 +19,16 @@ alter table public.reports
   add column if not exists admin_note text,
   add column if not exists resolved_at timestamptz;
 
--- Ensure reports table is strictly private (no public select policy; accessed via server service_role only)
+-- Widen legacy 002 target_type check constraint so 'listing' and 'shop' are accepted
+alter table public.reports drop constraint if exists reports_target_type_check;
+alter table public.reports
+  add constraint reports_target_type_check
+  check (target_type is null or target_type in ('listing', 'shop', 'phone', 'line_id', 'bank_account'));
+
+-- Remove legacy 002 public blacklist read policy so reports remain strictly private (PDPA/defamation safe)
 alter table public.reports enable row level security;
+drop policy if exists "Public read verified blacklist reports" on public.reports;
+revoke select on public.reports from anon, authenticated;
 
 create index if not exists idx_reports_status_created on public.reports(status, created_at desc);
 create index if not exists idx_reports_target_seller on public.reports(target_seller_id);
