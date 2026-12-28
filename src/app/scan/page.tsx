@@ -234,7 +234,10 @@ export default function AiScanPage() {
                 เลือกรูปพระ (ใส่ได้สูงสุด {MAX_PHOTOS} รูปพร้อมกัน)
               </span>
               <span className="mt-1 text-[13.5px] text-[#555550]">
-                แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิม (กด <strong>Ctrl+V</strong> วางรูปได้เลย)
+                แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิม
+                <span className="hidden md:inline">
+                  {" "}(กด <strong>Ctrl+V</strong> วางรูปได้เลย)
+                </span>
               </span>
               <input
                 type="file"

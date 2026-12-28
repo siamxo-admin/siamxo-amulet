@@ -1151,7 +1151,10 @@ function SellWizardInner() {
                 เลือกรูปพระจริง (อย่างน้อย 1 · สูงสุด {maxPhotos} รูป)
               </span>
               <span className="mt-1 text-[12.5px] text-[#666662]">
-                กด <strong>Ctrl+V</strong> วางรูปได้ · รองรับ JPG, PNG
+                <span className="hidden md:inline">
+                  กด <strong>Ctrl+V</strong> วางรูปได้ ·{" "}
+                </span>
+                รองรับ JPG, PNG
               </span>
               <input
                 type="file"
@@ -1212,8 +1215,12 @@ function SellWizardInner() {
                         draggable={false}
                         className="h-full w-full object-contain p-1 select-none pointer-events-none"
                       />
-                      <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
-                        <GripVertical className="h-3 w-3" />
+                      <span
+                        className={`absolute left-1.5 top-1.5 items-center gap-0.5 rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs ${
+                          photo.editNote ? "inline-flex" : "hidden md:inline-flex"
+                        }`}
+                      >
+                        <GripVertical className="h-3 w-3 hidden md:inline" />
                         {photo.editNote ? photo.editNote : "ลากสลับ"}
                       </span>
                       <span

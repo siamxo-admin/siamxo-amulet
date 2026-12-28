@@ -318,7 +318,10 @@ export default function AdminSeedPage() {
       <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-6 py-8 text-center transition hover:border-[#141413] cursor-pointer">
         <Upload className="h-6 w-6 text-[#D4472C] mb-2" />
         <span className="text-sm font-semibold text-[#141413]">
-          คลิกเลือกหรือลากรูปพระเครื่องหลายไฟล์พร้อมกัน (สูงสุด 20 รูป/ล็อต)
+          <span className="md:hidden">แตะเลือกรูปพระเครื่องหลายไฟล์พร้อมกัน (สูงสุด 20 รูป/ล็อต)</span>
+          <span className="hidden md:inline">
+            คลิกเลือกหรือลากรูปพระเครื่องหลายไฟล์พร้อมกัน (สูงสุด 20 รูป/ล็อต)
+          </span>
         </span>
         <span className="mt-1 text-xs text-[#666662]">
           ช่วยตรวจสอบรูปซ้ำให้อัตโนมัติก่อนลงประกาศจริง
