@@ -80,6 +80,8 @@ export function MarketplaceBrowser({
   const [includeSold, setIncludeSold] = useState(initialIncludeSold);
   const [sortBy, setSortBy] = useState<SortKey>("recommended");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showAllMonks, setShowAllMonks] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Sync initial URL query params (?cert=1, ?page=2) cleanly on mount
@@ -102,6 +104,60 @@ export function MarketplaceBrowser({
     vertical.attributes.find((a) => a.key === "certificateIssuer")?.options ?? [];
   const casingOptions =
     vertical.attributes.find((a) => a.key === "casing")?.options ?? [];
+
+  // Count live inventory per Category & per Monk so sidebar only shows populated facets (zero dead-end 0-result clicks!)
+  const { totalInPool, populatedCategories, populatedMonks } = useMemo(() => {
+    const pool = includeSold ? listings : listings.filter((l) => l.status !== "sold");
+
+    const monkHaystacks = pool.map((item) => ({
+      entitySlug: item.entitySlug,
+      haystack: normalizeThaiQuery(
+        [
+          String(item.attributes.monkName ?? ""),
+          String(item.attributes.temple ?? ""),
+          item.title,
+          ...item.tags,
+        ].join(" ")
+      ),
+    }));
+
+    const categoriesWithCount = vertical.entities
+      .filter((e) => e.entityType !== "monk")
+      .map((entity) => ({
+        entity,
+        count: pool.filter((item) => item.entitySlug === entity.slug).length,
+      }))
+      .filter((x) => x.count > 0 || x.entity.slug === activeEntity?.slug)
+      .sort((a, b) => {
+        if (a.entity.slug === activeEntity?.slug) return -1;
+        if (b.entity.slug === activeEntity?.slug) return 1;
+        return b.count - a.count;
+      });
+
+    const monksWithCount = vertical.entities
+      .filter((e) => e.entityType === "monk")
+      .map((entity) => {
+        const terms = [entity.nameTh, ...entity.aliases].map((t) => normalizeThaiQuery(t));
+        const count = monkHaystacks.filter(
+          (m) =>
+            m.entitySlug === entity.slug ||
+            terms.some((term) => term && m.haystack.includes(term))
+        ).length;
+        return { entity, count };
+      })
+      .filter((x) => x.count > 0 || x.entity.slug === activeEntity?.slug)
+      .sort((a, b) => {
+        if (a.entity.slug === activeEntity?.slug) return -1;
+        if (b.entity.slug === activeEntity?.slug) return 1;
+        return b.count - a.count;
+      });
+
+    return {
+      totalInPool: pool.length,
+      populatedCategories: categoriesWithCount,
+      populatedMonks: monksWithCount,
+    };
+  }, [listings, includeSold, vertical.entities, activeEntity?.slug]);
 
   const filtered = useMemo(() => {
     const q = normalizeThaiQuery(query);
@@ -290,65 +346,100 @@ export function MarketplaceBrowser({
         <span className="text-[#8BE0F2]">→</span>
       </Link>
 
-      {/* Grouped Categories: Object Types vs Popular Monks */}
+      {/* Grouped Categories: Only show populated categories & monks (with live counts + expand toggle) */}
       <div className="space-y-3">
         <div>
           <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">ประเภทวัตถุมงคล</div>
           <div className="flex flex-wrap gap-1.5">
             <Link
               href={vertical.routeBase}
-              className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
                 !activeEntity
                   ? "bg-ink text-white"
                   : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
               }`}
             >
-              ทั้งหมด
+              <span>ทั้งหมด</span>
+              {totalInPool > 0 ? (
+                <span className={!activeEntity ? "text-white/75 tabular-nums" : "text-[#888882] tabular-nums"}>
+                  ({totalInPool})
+                </span>
+              ) : null}
             </Link>
-            {vertical.entities
-              .filter((e) => e.entityType !== "monk")
-              .map((entity) => {
+            {(showAllCategories ? populatedCategories : populatedCategories.slice(0, 7)).map(
+              ({ entity, count }) => {
                 const isActive = activeEntity?.slug === entity.slug;
                 return (
                   <Link
                     key={entity.slug}
                     href={`${vertical.routeBase}/${entity.slug}`}
-                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
                       isActive
                         ? "bg-brand text-white"
                         : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
                     }`}
                   >
-                    {entity.nameTh}
+                    <span>{entity.nameTh}</span>
+                    <span className={isActive ? "text-white/80 tabular-nums" : "text-[#888882] tabular-nums"}>
+                      ({count})
+                    </span>
                   </Link>
                 );
-              })}
+              }
+            )}
           </div>
+          {populatedCategories.length > 7 ? (
+            <button
+              type="button"
+              onClick={() => setShowAllCategories((v) => !v)}
+              className="mt-1.5 text-[11.5px] font-semibold text-cerulean hover:underline cursor-pointer"
+            >
+              {showAllCategories
+                ? "ย่อรายการ ▴"
+                : `ดูเพิ่มเติม (+${populatedCategories.length - 7}) ▾`}
+            </button>
+          ) : null}
         </div>
 
-        <div>
-          <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">พระเกจิยอดนิยม</div>
-          <div className="flex flex-wrap gap-1.5">
-            {vertical.entities
-              .filter((e) => e.entityType === "monk")
-              .map((entity) => {
-                const isActive = activeEntity?.slug === entity.slug;
-                return (
-                  <Link
-                    key={entity.slug}
-                    href={`${vertical.routeBase}/${entity.slug}`}
-                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
-                      isActive
-                        ? "bg-brand text-white"
-                        : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
-                    }`}
-                  >
-                    {entity.nameTh}
-                  </Link>
-                );
-              })}
+        {populatedMonks.length > 0 ? (
+          <div>
+            <div className="mb-2 text-[12.5px] font-semibold text-[#3B3B37]">พระเกจิยอดนิยม</div>
+            <div className="flex flex-wrap gap-1.5">
+              {(showAllMonks ? populatedMonks : populatedMonks.slice(0, 6)).map(
+                ({ entity, count }) => {
+                  const isActive = activeEntity?.slug === entity.slug;
+                  return (
+                    <Link
+                      key={entity.slug}
+                      href={`${vertical.routeBase}/${entity.slug}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium transition ${
+                        isActive
+                          ? "bg-brand text-white"
+                          : "bg-[#F5F5F3] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
+                      }`}
+                    >
+                      <span>{entity.nameTh}</span>
+                      <span className={isActive ? "text-white/80 tabular-nums" : "text-[#888882] tabular-nums"}>
+                        ({count})
+                      </span>
+                    </Link>
+                  );
+                }
+              )}
+            </div>
+            {populatedMonks.length > 6 ? (
+              <button
+                type="button"
+                onClick={() => setShowAllMonks((v) => !v)}
+                className="mt-1.5 text-[11.5px] font-semibold text-cerulean hover:underline cursor-pointer"
+              >
+                {showAllMonks
+                  ? "ย่อรายการ ▴"
+                  : `ดูเพิ่มเติม (+${populatedMonks.length - 6}) ▾`}
+              </button>
+            ) : null}
           </div>
-        </div>
+        ) : null}
       </div>
 
       {/* Auspicious Blessing Filter */}
