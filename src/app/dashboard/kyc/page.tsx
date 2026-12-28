@@ -288,13 +288,13 @@ export default function DashboardKycPage() {
                 </div>
 
                 {/* Visual Example Guide */}
-                <div className="overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]">
+                <div className="overflow-hidden rounded-xl bg-[#F2F6F8] ring-1 ring-black/[0.06]">
                   <img
                     src="/images/kyc-guide-selfie.jpg"
                     alt="ตัวอย่างการถ่ายรูป Selfie ถือป้าย SiamXO"
-                    className="h-44 sm:h-48 w-full object-cover object-top"
+                    className="aspect-[16/9] w-full object-contain"
                   />
-                  <div className="border-t border-black/[0.05] px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
+                  <div className="border-t border-black/[0.05] bg-white px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
                     <div className="font-semibold text-cerulean">
                       เขียน 4 บรรทัดนี้ลงกระดาษให้ชัดเจน:
                     </div>
@@ -360,13 +360,13 @@ export default function DashboardKycPage() {
                 </div>
 
                 {/* Visual Example Guide */}
-                <div className="overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]">
+                <div className="overflow-hidden rounded-xl bg-[#FAF6F3] ring-1 ring-black/[0.06]">
                   <img
                     src="/images/kyc-guide-idcard.jpg"
                     alt="ตัวอย่างการถ่ายรูปด้านหน้าบัตรประชาชน"
-                    className="h-44 sm:h-48 w-full object-cover"
+                    className="aspect-[16/9] w-full object-contain"
                   />
-                  <div className="border-t border-black/[0.05] px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
+                  <div className="border-t border-black/[0.05] bg-white px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
                     <div className="font-semibold text-brand">
                       วิธีถ่ายรูปบัตรให้ผ่านเร็ว:
                     </div>
