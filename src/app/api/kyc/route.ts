@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
     }
     if (!(idCard instanceof File) || idCard.size === 0) {
       return NextResponse.json(
-        { error: "กรุณาแนบรูปด้านหน้าบัตรประชาชน (ปิด/ขีดฆ่าศาสนาได้)" },
+        { error: "กรุณาแนบรูปด้านหน้าบัตรประชาชน" },
         { status: 400 }
       );
     }

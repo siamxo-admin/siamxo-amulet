@@ -336,7 +336,7 @@ export default function DashboardKycPage() {
                   2. รูปหน้าบัตรประชาชน *
                 </div>
                 <p className="text-[12px] text-[#666662] leading-snug">
-                  <strong>แนะนำปิด/ขีดฆ่าช่องศาสนา</strong> (ไม่ต้องส่งหลังบัตร)
+                  ถ่ายให้เห็นชื่อ–นามสกุลและรูปถ่ายชัดเจน (ไม่ต้องส่งด้านหลังบัตร)
                 </p>
 
                 {idCardPreview ? (
