@@ -279,32 +279,34 @@ export default function DashboardKycPage() {
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2 sm:items-stretch">
               {/* Photo 1: Selfie holding handwritten sign */}
-              <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4 ring-1 ring-black/[0.05]">
+              <div className="flex flex-col gap-3 rounded-2xl bg-[#F7FAFB] p-4 ring-1 ring-black/[0.05]">
                 <div className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
                   <Camera className="h-4 w-4 text-cerulean" />
                   1. รูป Selfie ถือป้ายกระดาษ *
                 </div>
 
                 {/* Visual Example Guide */}
-                <div className="overflow-hidden rounded-xl bg-[#F2F6F8] ring-1 ring-black/[0.06]">
+                <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-[#F2F6F8] ring-1 ring-black/[0.06]">
                   <img
                     src="/images/kyc-guide-selfie.jpg"
                     alt="ตัวอย่างการถ่ายรูป Selfie ถือป้าย SiamXO"
                     className="aspect-[16/9] w-full object-contain"
                   />
-                  <div className="border-t border-black/[0.05] bg-white px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
-                    <div className="font-semibold text-cerulean">
-                      เขียน 4 บรรทัดนี้ลงกระดาษให้ชัดเจน:
+                  <div className="flex flex-1 flex-col justify-between border-t border-black/[0.05] bg-white px-3.5 py-3 text-[12px] text-[#4B4B47] space-y-2">
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-cerulean">
+                        เขียน 4 บรรทัดนี้ลงกระดาษให้ชัดเจน:
+                      </div>
+                      <div className="rounded-lg bg-[#F2F6F8] px-3 py-2 text-[12.5px] leading-relaxed text-ink">
+                        <div className="font-bold text-cerulean">ยืนยันตัวตน SiamXO</div>
+                        <div className="font-semibold">{legalName.trim() || "ชื่อ–นามสกุลจริง (เช่น นายสมชาย ใจดี)"}</div>
+                        <div>{shopName || "ชื่อร้านของคุณ"}</div>
+                        <div>{todayLabel}</div>
+                      </div>
                     </div>
-                    <div className="rounded-lg bg-[#F2F6F8] px-3 py-2 text-[12.5px] leading-relaxed text-ink">
-                      <div className="font-bold text-cerulean">ยืนยันตัวตน SiamXO</div>
-                      <div className="font-semibold">{legalName.trim() || "ชื่อ–นามสกุลจริง (เช่น นายสมชาย ใจดี)"}</div>
-                      <div>{shopName || "ชื่อร้านของคุณ"}</div>
-                      <div>{todayLabel}</div>
-                    </div>
-                    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[11.5px] text-[#666662]">
+                    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-[#666662]">
                       <li>✓ แสงสว่างชัดเจน</li>
                       <li>✓ ไม่สวมแว่นดำ/หมวก</li>
                       <li>✓ กระดาษไม่บังใบหน้า</li>
@@ -339,7 +341,7 @@ export default function DashboardKycPage() {
                   <button
                     type="button"
                     onClick={() => setActiveCamera("selfie")}
-                    className="flex h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-cerulean/40 bg-white px-4 text-center cursor-pointer hover:border-cerulean hover:bg-cerulean-soft/30 transition"
+                    className="mt-auto flex h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-cerulean/40 bg-white px-4 text-center cursor-pointer hover:border-cerulean hover:bg-cerulean-soft/30 transition"
                   >
                     <Camera className="h-6 w-6 text-cerulean mb-1.5" />
                     <span className="text-[13.5px] font-semibold text-ink">
@@ -353,27 +355,32 @@ export default function DashboardKycPage() {
               </div>
 
               {/* Photo 2: ID card front */}
-              <div className="space-y-3 rounded-2xl bg-[#FCF9F6] p-4 ring-1 ring-black/[0.05]">
+              <div className="flex flex-col gap-3 rounded-2xl bg-[#FCF9F6] p-4 ring-1 ring-black/[0.05]">
                 <div className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
                   <CreditCard className="h-4 w-4 text-brand" />
                   2. รูปหน้าบัตรประชาชน *
                 </div>
 
                 {/* Visual Example Guide */}
-                <div className="overflow-hidden rounded-xl bg-[#FAF6F3] ring-1 ring-black/[0.06]">
+                <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-[#FAF6F3] ring-1 ring-black/[0.06]">
                   <img
                     src="/images/kyc-guide-idcard.jpg"
                     alt="ตัวอย่างการถ่ายรูปด้านหน้าบัตรประชาชน"
                     className="aspect-[16/9] w-full object-contain"
                   />
-                  <div className="border-t border-black/[0.05] bg-white px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
-                    <div className="font-semibold text-brand">
-                      วิธีถ่ายรูปบัตรให้ผ่านเร็ว:
+                  <div className="flex flex-1 flex-col justify-between border-t border-black/[0.05] bg-white px-3.5 py-3 text-[12px] text-[#4B4B47] space-y-2">
+                    <div className="space-y-1.5">
+                      <div className="font-semibold text-brand">
+                        เช็กข้อมูลสำคัญให้เห็นครบก่อนถ่าย:
+                      </div>
+                      <div className="rounded-lg bg-[#FAF6F3] px-3 py-2 text-[12.5px] leading-relaxed text-ink">
+                        <div className="font-semibold text-brand">ด้านหน้าบัตรประชาชนเท่านั้น</div>
+                        <div>• ชื่อ–นามสกุลตรงกับที่กรอกด้านบน</div>
+                        <div>• เลขบัตรและรูปถ่ายใบหน้าคมชัด</div>
+                        <div>• ไม่ต้องถ่ายด้านหลังบัตร</div>
+                      </div>
                     </div>
-                    <div className="rounded-lg bg-[#FAF6F3] px-2.5 py-1.5 font-medium text-ink">
-                      ถ่ายด้านหน้าบัตรอย่างเดียว (ไม่ต้องส่งด้านหลังบัตร)
-                    </div>
-                    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[11.5px] text-[#666662]">
+                    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-[#666662]">
                       <li>✓ วางตรงเห็นครบ 4 มุม</li>
                       <li>✓ ไม่มีแสงแฟลชสะท้อน</li>
                       <li>✓ ตัวหนังสือคมชัด</li>
@@ -408,7 +415,7 @@ export default function DashboardKycPage() {
                   <button
                     type="button"
                     onClick={() => setActiveCamera("idCard")}
-                    className="flex h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-brand/40 bg-white px-4 text-center cursor-pointer hover:border-brand hover:bg-brand-soft/30 transition"
+                    className="mt-auto flex h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-brand/40 bg-white px-4 text-center cursor-pointer hover:border-brand hover:bg-brand-soft/30 transition"
                   >
                     <CreditCard className="h-6 w-6 text-brand mb-1.5" />
                     <span className="text-[13.5px] font-semibold text-ink">
