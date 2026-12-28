@@ -30,11 +30,5 @@ export function isAdminSession(session: SessionUser | null | undefined): boolean
     return true;
   }
 
-  // Fallback for local dev when ADMIN_LINE_USER_IDS isn't set yet:
-  // allow the owner's linked LINE account in development, require explicit env in production
-  if (process.env.NODE_ENV !== "production" && allowedLineIds.length === 0) {
-    return true;
-  }
-
   return false;
 }

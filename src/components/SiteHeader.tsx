@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   ChevronDown,
+  Crown,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -37,6 +38,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
     displayName: string;
     avatarUrl?: string;
     shopSlug?: string;
+    planTier?: "free" | "pro" | "admin";
   } | null>(null);
 
   useEffect(() => {
@@ -44,7 +46,16 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
     setProfileOpen(false);
     fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((data) => setSessionUser(data.user ?? null))
+      .then((data) =>
+        setSessionUser(
+          data.user
+            ? {
+                ...data.user,
+                planTier: data.planTier ?? "free",
+              }
+            : null
+        )
+      )
       .catch(() => {});
   }, [pathname]);
 
@@ -280,7 +291,30 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
               </button>
 
               {profileOpen ? (
-                <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl bg-white p-1.5 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06]">
+                <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl bg-white p-1.5 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06]">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-black/[0.06] mb-1">
+                    <span className="truncate text-[13px] font-bold text-ink">
+                      {sessionUser.displayName}
+                    </span>
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                        sessionUser.planTier === "admin"
+                          ? "bg-ink text-white"
+                          : sessionUser.planTier === "pro"
+                          ? "bg-amber-100 text-amber-900"
+                          : "bg-[#EFEFEA] text-[#555550]"
+                      }`}
+                    >
+                      {sessionUser.planTier === "pro" ? (
+                        <Crown className="h-2.5 w-2.5 text-amber-600" />
+                      ) : null}
+                      {sessionUser.planTier === "admin"
+                        ? "Admin"
+                        : sessionUser.planTier === "pro"
+                        ? "Pro"
+                        : "Free"}
+                    </span>
+                  </div>
                   <Link
                     href="/dashboard"
                     onClick={() => setProfileOpen(false)}

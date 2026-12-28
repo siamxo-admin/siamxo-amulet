@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   BadgeCheck,
   Camera,
+  Crown,
   ExternalLink,
   Layers,
   Phone,
@@ -74,6 +75,22 @@ export default async function DashboardPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold text-ink truncate">{profile.displayName}</h1>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    planLimits.tier === "admin"
+                      ? "bg-ink text-white"
+                      : planLimits.tier === "pro"
+                      ? "bg-amber-100 text-amber-900"
+                      : "bg-[#EFEFEA] text-[#555550]"
+                  }`}
+                >
+                  {planLimits.tier === "pro" ? <Crown className="h-3 w-3 text-amber-600" /> : null}
+                  {planLimits.tier === "admin"
+                    ? "Admin"
+                    : planLimits.tier === "pro"
+                    ? "Pro"
+                    : "Free"}
+                </span>
                 <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550]">
                   {providerLabel}
                 </span>
@@ -166,7 +183,17 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="px-6 py-4">
-            <div className="text-[12px] font-medium text-[#666662]">แพ็กเกจร้านค้า</div>
+            <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#666662]">
+              <span>แพ็กเกจร้านค้า</span>
+              {planLimits.tier === "free" ? (
+                <Link
+                  href="/dashboard/settings"
+                  className="text-[11.5px] font-semibold text-amber-700 hover:underline"
+                >
+                  ดูสิทธิ์ Pro →
+                </Link>
+              ) : null}
+            </div>
             <div className="mt-0.5 flex items-baseline gap-2">
               <span className="text-lg font-bold text-ink">{planLimits.labelTh}</span>
               <span className="text-[12px] text-[#787872]">
