@@ -277,22 +277,38 @@ export default function DashboardKycPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-6 sm:grid-cols-2">
               {/* Photo 1: Selfie holding handwritten sign */}
-              <div className="space-y-2">
-                <div className="text-[13.5px] font-bold text-ink flex items-center gap-1.5">
+              <div className="space-y-3 rounded-2xl bg-[#F7FAFB] p-4 ring-1 ring-black/[0.05]">
+                <div className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
                   <Camera className="h-4 w-4 text-cerulean" />
                   1. รูป Selfie ถือป้ายกระดาษ *
                 </div>
-                <p className="text-[12px] text-[#666662] leading-snug">
-                  เขียนลายมือลงกระดาษว่า:{" "}
-                  <strong className="text-ink">
-                    &ldquo;ยืนยันตัวตน SiamXO · {shopName || "ชื่อร้าน"} · {todayLabel}&rdquo;
-                  </strong>
-                </p>
+
+                {/* Visual Example Guide */}
+                <div className="overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]">
+                  <img
+                    src="/images/kyc-guide-selfie.jpg"
+                    alt="ตัวอย่างการถ่ายรูป Selfie ถือป้าย SiamXO"
+                    className="h-44 sm:h-48 w-full object-cover object-top"
+                  />
+                  <div className="border-t border-black/[0.05] px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
+                    <div className="font-semibold text-cerulean">
+                      ตัวอย่างข้อความที่เขียนลงกระดาษ:
+                    </div>
+                    <div className="rounded-lg bg-[#F2F6F8] px-2.5 py-1.5 font-semibold text-ink">
+                      ยืนยันตัวตน SiamXO · {shopName || "ชื่อร้าน"} · {todayLabel}
+                    </div>
+                    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[11.5px] text-[#666662]">
+                      <li>✓ แสงสว่างชัดเจน</li>
+                      <li>✓ ไม่สวมแว่นดำ/หมวก</li>
+                      <li>✓ กระดาษไม่บังใบหน้า</li>
+                    </ul>
+                  </div>
+                </div>
 
                 {selfiePreview ? (
-                  <div className="relative h-52 w-full overflow-hidden rounded-2xl bg-[#F5F5F3] ring-1 ring-black/[0.08]">
+                  <div className="relative h-52 w-full overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.08]">
                     <img src={selfiePreview} alt="Selfie" className="h-full w-full object-contain" />
                     <button
                       type="button"
@@ -307,13 +323,13 @@ export default function DashboardKycPage() {
                     </button>
                   </div>
                 ) : (
-                  <label className="flex h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-[#C8C8C0] bg-[#FAF9F6] px-4 text-center cursor-pointer hover:border-cerulean transition">
-                    <Camera className="h-7 w-7 text-cerulean mb-2" />
+                  <label className="flex h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-cerulean/40 bg-white px-4 text-center cursor-pointer hover:border-cerulean hover:bg-cerulean-soft/30 transition">
+                    <Camera className="h-6 w-6 text-cerulean mb-1.5" />
                     <span className="text-[13.5px] font-semibold text-ink">
                       ถ่ายรูปหรือเลือกรูป Selfie
                     </span>
                     <span className="text-[11.5px] text-[#787872] mt-0.5">
-                      เห็นใบหน้าและข้อความชัดเจน
+                      JPG, PNG · สูงสุด 5 MB
                     </span>
                     <input
                       type="file"
@@ -329,18 +345,37 @@ export default function DashboardKycPage() {
                 )}
               </div>
 
-              {/* Photo 2: ID card front (redacted religion/blood type recommended) */}
-              <div className="space-y-2">
-                <div className="text-[13.5px] font-bold text-ink flex items-center gap-1.5">
+              {/* Photo 2: ID card front */}
+              <div className="space-y-3 rounded-2xl bg-[#FCF9F6] p-4 ring-1 ring-black/[0.05]">
+                <div className="text-[14.5px] font-bold text-ink flex items-center gap-1.5">
                   <CreditCard className="h-4 w-4 text-brand" />
                   2. รูปหน้าบัตรประชาชน *
                 </div>
-                <p className="text-[12px] text-[#666662] leading-snug">
-                  ถ่ายให้เห็นชื่อ–นามสกุลและรูปถ่ายชัดเจน (ไม่ต้องส่งด้านหลังบัตร)
-                </p>
+
+                {/* Visual Example Guide */}
+                <div className="overflow-hidden rounded-xl bg-white ring-1 ring-black/[0.06]">
+                  <img
+                    src="/images/kyc-guide-idcard.jpg"
+                    alt="ตัวอย่างการถ่ายรูปด้านหน้าบัตรประชาชน"
+                    className="h-44 sm:h-48 w-full object-cover"
+                  />
+                  <div className="border-t border-black/[0.05] px-3.5 py-2.5 text-[12px] text-[#4B4B47] space-y-1">
+                    <div className="font-semibold text-brand">
+                      วิธีถ่ายรูปบัตรให้ผ่านเร็ว:
+                    </div>
+                    <div className="rounded-lg bg-[#FAF6F3] px-2.5 py-1.5 font-medium text-ink">
+                      ถ่ายด้านหน้าบัตรอย่างเดียว (ไม่ต้องส่งด้านหลังบัตร)
+                    </div>
+                    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[11.5px] text-[#666662]">
+                      <li>✓ วางตรงเห็นครบ 4 มุม</li>
+                      <li>✓ ไม่มีแสงแฟลชสะท้อน</li>
+                      <li>✓ ตัวหนังสือคมชัด</li>
+                    </ul>
+                  </div>
+                </div>
 
                 {idCardPreview ? (
-                  <div className="relative h-52 w-full overflow-hidden rounded-2xl bg-[#F5F5F3] ring-1 ring-black/[0.08]">
+                  <div className="relative h-52 w-full overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.08]">
                     <img src={idCardPreview} alt="ID Card" className="h-full w-full object-contain" />
                     <button
                       type="button"
@@ -355,8 +390,8 @@ export default function DashboardKycPage() {
                     </button>
                   </div>
                 ) : (
-                  <label className="flex h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-[#C8C8C0] bg-[#FAF9F6] px-4 text-center cursor-pointer hover:border-brand transition">
-                    <CreditCard className="h-7 w-7 text-brand mb-2" />
+                  <label className="flex h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-brand/40 bg-white px-4 text-center cursor-pointer hover:border-brand hover:bg-brand-soft/30 transition">
+                    <CreditCard className="h-6 w-6 text-brand mb-1.5" />
                     <span className="text-[13.5px] font-semibold text-ink">
                       เลือกรูปด้านหน้าบัตร
                     </span>
