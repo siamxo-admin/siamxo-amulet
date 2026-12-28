@@ -11,9 +11,12 @@ import {
   Camera,
   CheckCircle2,
   Copy,
+  Crown,
   Download,
   GripVertical,
+  Layers,
   Loader2,
+  Lock,
   Package,
   Plus,
   ShieldAlert,
@@ -48,6 +51,15 @@ const MAX_PHOTOS = 4;
 const MAX_ADMIN_PHOTOS = 8;
 const MAX_TAGS = 8;
 const MAX_TAG_LEN = 30;
+const MAX_BUNDLE_ITEMS = 15;
+const BUNDLE_LABEL_PRESETS = [
+  "ชุดกรรมการ",
+  "เหมาชุด",
+  "แพ็กคู่",
+  "ชุดไตรภาคี",
+  "ชุดเบญจภาคี",
+  "ยกลัง / ลุ้นเนื้อ",
+];
 const CONTACT_STORAGE_KEY = "siamxo-seller-contact-v1";
 const LAST_STOCK_STORAGE_KEY = "siamxo-last-stock-code-v1";
 
@@ -129,6 +141,7 @@ function SellWizardInner() {
   const params = useSearchParams();
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
   const [maxPhotos, setMaxPhotos] = useState(MAX_PHOTOS);
+  const [canCreateBundle, setCanCreateBundle] = useState(false);
   const maxPhotosRef = useRef(MAX_PHOTOS);
   maxPhotosRef.current = maxPhotos;
   const [resumedNotice, setResumedNotice] = useState(false);
@@ -177,6 +190,14 @@ function SellWizardInner() {
   const [priceMode, setPriceMode] = useState<PriceMode>("fixed");
   const [price, setPrice] = useState(params.get("price") ?? "");
 
+  // Bundle mode (Pro / Monthly plan exclusive)
+  const [isBundle, setIsBundle] = useState(false);
+  const [showBundleUpsell, setShowBundleUpsell] = useState(false);
+  const [bundleCount, setBundleCount] = useState("2");
+  const [bundleLabel, setBundleLabel] = useState("ชุดกรรมการ");
+  const [bundleItems, setBundleItems] = useState<string[]>([]);
+  const [bundleItemDraft, setBundleItemDraft] = useState("");
+
   // Seller contact (auto-remembered in localStorage)
   const [province, setProvince] = useState("กรุงเทพมหานคร");
   const [lineId, setLineId] = useState("");
@@ -206,10 +227,12 @@ function SellWizardInner() {
         } else if (data?.isAdmin) {
           setMaxPhotos(MAX_ADMIN_PHOTOS);
         }
+        setCanCreateBundle(Boolean(data?.planLimits?.canCreateBundle || data?.isAdmin));
       })
       .catch(() => {
         setIsLoggedIn(false);
         setMaxPhotos(MAX_PHOTOS);
+        setCanCreateBundle(false);
       });
 
     if (params.get("resume") === "1") {
@@ -238,6 +261,10 @@ function SellWizardInner() {
           setPriceMode(f.priceMode);
         }
         if (typeof f.price === "string") setPrice(f.price);
+        if (typeof f.isBundle === "boolean") setIsBundle(f.isBundle);
+        if (typeof f.bundleCount === "string") setBundleCount(f.bundleCount);
+        if (typeof f.bundleLabel === "string") setBundleLabel(f.bundleLabel);
+        if (Array.isArray(f.bundleItems)) setBundleItems(f.bundleItems.map(String).slice(0, MAX_BUNDLE_ITEMS));
         if (typeof f.province === "string") setProvince(f.province);
         if (typeof f.lineId === "string") setLineId(f.lineId);
         if (typeof f.phone === "string") setPhone(f.phone);
@@ -563,6 +590,20 @@ function SellWizardInner() {
     setTags((prev) => prev.filter((t) => t !== tag));
   }
 
+  function addBundleItem(raw: string) {
+    const clean = raw.trim().slice(0, 80);
+    if (!clean) return;
+    setBundleItems((prev) => {
+      if (prev.length >= MAX_BUNDLE_ITEMS) return prev;
+      return [...prev, clean];
+    });
+    setBundleItemDraft("");
+  }
+
+  function removeBundleItem(index: number) {
+    setBundleItems((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
   async function runAiAutoFill() {
     setAiLoading(true);
     try {
@@ -694,6 +735,14 @@ function SellWizardInner() {
             hasBox,
             blessings: blessings.length > 0 ? blessings : undefined,
             stockCode: stockCode.trim() || undefined,
+            ...(isBundle && canCreateBundle
+              ? {
+                  isBundle: true,
+                  bundleCount: Math.min(999, Math.max(2, Math.floor(Number(bundleCount || 2)))),
+                  bundleLabel: bundleLabel.trim() || undefined,
+                  bundleItems: bundleItems.length > 0 ? bundleItems : undefined,
+                }
+              : {}),
           },
           media: uploadedMedia,
         }),
@@ -780,6 +829,11 @@ function SellWizardInner() {
     setPrice("");
     setHasBox(false);
     setBlessings([]);
+    setIsBundle(false);
+    setBundleCount("2");
+    setBundleLabel("ชุดกรรมการ");
+    setBundleItems([]);
+    setBundleItemDraft("");
     setAiHints({ codes: [] });
     setPrefilledNotice(false);
     setResumedNotice(false);
@@ -1374,7 +1428,226 @@ function SellWizardInner() {
         {/* RIGHT COLUMN: Form Fields */}
         <div className="min-w-0 card-float p-5 sm:p-7 space-y-6">
           <div className="space-y-4">
-            <h2 className="text-[17px] font-bold text-ink">2. ข้อมูลพระเครื่องและราคา</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[17px] font-bold text-ink">2. ข้อมูลพระเครื่องและราคา</h2>
+            </div>
+
+            {/* Sale Mode Switcher: Single vs Pro-Only Bundle */}
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#F5F5F3] p-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsBundle(false);
+                    setShowBundleUpsell(false);
+                  }}
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-semibold transition cursor-pointer ${
+                    !isBundle
+                      ? "bg-white text-ink shadow-sm"
+                      : "text-[#666662] hover:text-ink"
+                  }`}
+                >
+                  ขายรายองค์
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (canCreateBundle) {
+                      setIsBundle(true);
+                      setShowBundleUpsell(false);
+                    } else {
+                      setShowBundleUpsell((v) => !v);
+                    }
+                  }}
+                  className={`flex h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-[13.5px] font-semibold transition cursor-pointer ${
+                    isBundle
+                      ? "bg-amber-600 text-white shadow-sm"
+                      : canCreateBundle
+                      ? "text-[#4B4B47] hover:bg-white/70 hover:text-ink"
+                      : "text-[#666662] hover:bg-white/60"
+                  }`}
+                >
+                  {canCreateBundle ? (
+                    <Layers className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  )}
+                  <span className="truncate">ขายแบบชุด (Bundle)</span>
+                  <span
+                    className={`hidden sm:inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                      isBundle
+                        ? "bg-white/20 text-white"
+                        : "bg-amber-100 text-amber-800"
+                    }`}
+                  >
+                    <Crown className="h-2.5 w-2.5" />
+                    Pro รายเดือน
+                  </span>
+                </button>
+              </div>
+
+              {/* Free User Upsell Card when clicking Bundle */}
+              {!canCreateBundle && showBundleUpsell ? (
+                <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-[#FFFBF2] p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-amber-950">
+                      <Crown className="h-4 w-4 text-amber-600 shrink-0" />
+                      <span>ฟีเจอร์ขายแบบชุด (Bundle) สำหรับสมาชิก Pro รายเดือน</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowBundleUpsell(false)}
+                      aria-label="ปิด"
+                      className="rounded-full p-1 text-amber-900/60 hover:bg-amber-100 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-[12.5px] text-amber-950/85 leading-relaxed">
+                    เหมาะสำหรับร้านค้าและนักสะสมที่ต้องการลงขาย <strong>ชุดกรรมการ, แพ็กคู่, เหมาชุด หรือยกลัง</strong> ในประกาศเดียว พร้อมป้าย <strong>&ldquo;ขายยกชุด&rdquo;</strong> เด่นในหน้าตลาด, คำนวณราคาเฉลี่ยต่อองค์อัตโนมัติ, แสดงรายการพระในชุดครบถ้วน และอัปโหลดรูปได้สูงสุด 8 รูป/ประกาศ
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <Link
+                      href="/dashboard/settings"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-amber-600 px-3.5 text-[12.5px] font-semibold text-white hover:bg-amber-700 transition"
+                    >
+                      <Crown className="h-3.5 w-3.5" />
+                      ดูแพ็กเกจ Pro รายเดือน
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setShowBundleUpsell(false)}
+                      className="inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium text-amber-900 hover:bg-amber-100 cursor-pointer"
+                    >
+                      ลงขายรายองค์ก่อน
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Pro / Admin Bundle Configuration Panel */}
+              {isBundle && canCreateBundle ? (
+                <div className="rounded-2xl border border-amber-200/90 bg-amber-50/55 p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[13.5px] font-bold text-amber-950">
+                      <Layers className="h-4 w-4 text-amber-600" />
+                      รายละเอียดชุดสินค้า (Bundle)
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                      <Crown className="h-3 w-3" />
+                      สิทธิ์สมาชิก Pro
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)]">
+                    <div>
+                      <label className="mb-1 block text-[12.5px] font-semibold text-amber-950">
+                        จำนวนองค์ในชุด *
+                      </label>
+                      <input
+                        type="number"
+                        min={2}
+                        max={999}
+                        required={isBundle}
+                        value={bundleCount}
+                        onChange={(e) => setBundleCount(e.target.value)}
+                        className="h-10 w-full rounded-xl bg-white px-3 text-[14.5px] font-bold tabular-nums text-ink ring-1 ring-amber-200 focus:ring-2 focus:ring-amber-500/40 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[12.5px] font-semibold text-amber-950">
+                        ลักษณะชุด (เลือกหรือพิมพ์เอง)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        value={bundleLabel}
+                        onChange={(e) => setBundleLabel(e.target.value)}
+                        placeholder="เช่น ชุดกรรมการ, เหมาชุด, ยกลังลุ้นเนื้อ"
+                        className="h-10 w-full rounded-xl bg-white px-3 text-[14px] text-ink ring-1 ring-amber-200 focus:ring-2 focus:ring-amber-500/40 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick Bundle Preset Chips */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {BUNDLE_LABEL_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setBundleLabel(preset)}
+                        className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition cursor-pointer ${
+                          bundleLabel === preset
+                            ? "bg-amber-600 text-white"
+                            : "bg-white text-amber-950 ring-1 ring-amber-200 hover:bg-amber-100"
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Optional Bundle Item Checklist */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-[12px]">
+                      <label className="font-semibold text-amber-950">
+                        รายการพระในชุด (ไม่บังคับ · {bundleItems.length}/{MAX_BUNDLE_ITEMS})
+                      </label>
+                      <span className="text-[11px] text-amber-900/70">
+                        พิมพ์แล้วกด Enter หรือปุ่มเพิ่ม
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={bundleItemDraft}
+                        onChange={(e) => setBundleItemDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            addBundleItem(bundleItemDraft);
+                          }
+                        }}
+                        placeholder="เช่น เนื้อเงินลงยาสีแดง เลข 88"
+                        className="h-9 flex-1 rounded-xl bg-white px-3 text-[13px] text-ink ring-1 ring-amber-200 focus:ring-2 focus:ring-amber-500/40 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => addBundleItem(bundleItemDraft)}
+                        disabled={!bundleItemDraft.trim() || bundleItems.length >= MAX_BUNDLE_ITEMS}
+                        className="inline-flex h-9 items-center gap-1 rounded-xl bg-amber-600 px-3 text-[12.5px] font-semibold text-white hover:bg-amber-700 disabled:opacity-45 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        เพิ่ม
+                      </button>
+                    </div>
+                    {bundleItems.length > 0 ? (
+                      <ol className="space-y-1 pt-1">
+                        {bundleItems.map((item, i) => (
+                          <li
+                            key={`${item}-${i}`}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-[12.5px] text-ink ring-1 ring-amber-200/70"
+                          >
+                            <span className="truncate">
+                              <strong className="text-amber-800 mr-1.5">{i + 1}.</strong>
+                              {item}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => removeBundleItem(i)}
+                              aria-label="ลบรายการ"
+                              className="text-[#888882] hover:text-red-600 cursor-pointer shrink-0"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_160px]">
               <div>
@@ -1494,19 +1767,26 @@ function SellWizardInner() {
 
               {priceMode === "fixed" ? (
                 <div>
-                  <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">ราคาเช่า (บาท) *</label>
+                  <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
+                    {isBundle ? "ราคารวมทั้งชุด (บาท) *" : "ราคาเช่า (บาท) *"}
+                  </label>
                   <input
                     required
                     type="number"
                     min={0}
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    placeholder="เช่น 8900"
+                    placeholder={isBundle ? "เช่น 15000" : "เช่น 8900"}
                     className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[15.5px] font-bold tabular-nums text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                   />
                   {price && Number(price) > 0 ? (
                     <p className="mt-1 text-[12px] font-semibold text-brand tabular-nums">
                       แสดงบนเว็บ: ฿{Number(price).toLocaleString("th-TH")}
+                      {isBundle && Number(bundleCount) >= 2
+                        ? ` · เฉลี่ย ฿${Math.round(
+                            Number(price) / Math.floor(Number(bundleCount))
+                          ).toLocaleString("th-TH")} / องค์`
+                        : ""}
                     </p>
                   ) : null}
                 </div>
@@ -1889,6 +2169,15 @@ function SellWizardInner() {
                 <dt className="text-[#555550] shrink-0">หัวข้อประกาศ</dt>
                 <dd className="font-semibold text-ink text-right">{title || "-"}</dd>
               </div>
+              {isBundle && canCreateBundle ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#555550] shrink-0">รูปแบบการขาย</dt>
+                  <dd className="font-semibold text-amber-800 text-right">
+                    ขายแบบชุด {Math.max(2, Math.floor(Number(bundleCount || 2)))} องค์
+                    {bundleLabel ? ` (${bundleLabel})` : ""}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-3">
                 <dt className="text-[#555550] shrink-0">หมวด / วัด</dt>
                 <dd className="font-medium text-ink text-right">

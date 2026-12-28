@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
+import { getPlanLimits, normalizePlanTier } from "@/lib/plans";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
@@ -73,13 +75,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Block suspended accounts from creating new listings (polite internal notice)
-  const { data: visRow } = await admin
+  // Check visibility status and subscription plan tier from profiles
+  const { data: profileRow } = await admin
     .from("profiles")
-    .select("visibility_status")
+    .select("visibility_status, plan_tier")
     .eq("id", session.userId)
     .maybeSingle();
-  if (visRow?.visibility_status === "suspended") {
+  if (profileRow?.visibility_status === "suspended") {
     return NextResponse.json(
       {
         error:
@@ -88,6 +90,11 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
+
+  const planLimits = getPlanLimits(
+    normalizePlanTier(profileRow?.plan_tier),
+    isAdminSession(session)
+  );
 
   try {
     const body = (await req.json()) as CreateListingBody;
@@ -100,7 +107,22 @@ export async function POST(req: NextRequest) {
     const tags = Array.isArray(body.tags)
       ? body.tags.map((t) => String(t).trim().slice(0, 30)).filter(Boolean).slice(0, 8)
       : [];
-    const media = Array.isArray(body.media) ? body.media.slice(0, 8) : [];
+    const media = Array.isArray(body.media)
+      ? body.media.slice(0, planLimits.maxPhotosPerListing)
+      : [];
+
+    // Enforce Pro-only Bundle listing feature server-side
+    const rawAttrs = (body.attributes ?? {}) as Record<string, unknown>;
+    const wantsBundle = Boolean(rawAttrs.isBundle);
+    if (wantsBundle && !planLimits.canCreateBundle) {
+      return NextResponse.json(
+        {
+          error:
+            "ฟีเจอร์ลงขายแบบชุด (Bundle) สงวนสิทธิ์เฉพาะสมาชิกแพ็กเกจรายเดือน (Pro Shop) เท่านั้นครับ",
+        },
+        { status: 403 }
+      );
+    }
 
     if (!title) {
       return NextResponse.json({ error: "กรุณากรอกหัวข้อประกาศ" }, { status: 400 });
@@ -142,9 +164,33 @@ export async function POST(req: NextRequest) {
       await admin.from("profiles").update(profilePatch).eq("id", session.userId);
     }
 
-    // 4. Insert listing
+    // 4. Insert listing (sanitize bundle metadata cleanly)
+    const sanitizedAttrs: Record<string, unknown> = { ...rawAttrs };
+    if (wantsBundle) {
+      const rawCount = Math.floor(Number(rawAttrs.bundleCount ?? 2));
+      const bundleCount = Number.isFinite(rawCount) ? Math.min(999, Math.max(2, rawCount)) : 2;
+      const bundleLabel = String(rawAttrs.bundleLabel ?? "").trim().slice(0, 40);
+      const bundleItems = Array.isArray(rawAttrs.bundleItems)
+        ? rawAttrs.bundleItems
+            .map((item) => String(item).trim().slice(0, 80))
+            .filter(Boolean)
+            .slice(0, 15)
+        : [];
+      sanitizedAttrs.isBundle = true;
+      sanitizedAttrs.bundleCount = bundleCount;
+      if (bundleLabel) sanitizedAttrs.bundleLabel = bundleLabel;
+      else delete sanitizedAttrs.bundleLabel;
+      if (bundleItems.length > 0) sanitizedAttrs.bundleItems = bundleItems;
+      else delete sanitizedAttrs.bundleItems;
+    } else {
+      delete sanitizedAttrs.isBundle;
+      delete sanitizedAttrs.bundleCount;
+      delete sanitizedAttrs.bundleLabel;
+      delete sanitizedAttrs.bundleItems;
+    }
+
     const attributes = {
-      ...(body.attributes ?? {}),
+      ...sanitizedAttrs,
       ...(contactPhone ? { contactPhone } : {}),
       ...(contactLineId ? { contactLineId } : {}),
     };

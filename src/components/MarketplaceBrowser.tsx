@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
+  Layers,
   Package,
   RotateCcw,
   Search,
@@ -75,6 +76,7 @@ export function MarketplaceBrowser({
   const [kycOnly, setKycOnly] = useState(false);
   const [certOnly, setCertOnly] = useState(false);
   const [hasBoxOnly, setHasBoxOnly] = useState(false);
+  const [bundleOnly, setBundleOnly] = useState(false);
   const [blessingFilter, setBlessingFilter] = useState("");
   const [includeSold, setIncludeSold] = useState(initialIncludeSold);
   const [sortBy, setSortBy] = useState<SortKey>("recommended");
@@ -86,6 +88,7 @@ export function MarketplaceBrowser({
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     if (sp.get("cert") === "1") setCertOnly(true);
+    if (sp.get("bundle") === "1") setBundleOnly(true);
     const p = Number(sp.get("page"));
     if (Number.isInteger(p) && p >= 1) setCurrentPage(p);
   }, []);
@@ -137,6 +140,7 @@ export function MarketplaceBrowser({
       const certVal = String(item.attributes.certificateIssuer ?? "none");
       if (certOnly && (certVal === "none" || !certVal)) return false;
       if (hasBoxOnly && !item.attributes.hasBox) return false;
+      if (bundleOnly && !item.attributes.isBundle) return false;
       if (blessingFilter) {
         const bList = Array.isArray((item.attributes as Record<string, unknown>).blessings)
           ? ((item.attributes as Record<string, unknown>).blessings as string[])
@@ -197,6 +201,7 @@ export function MarketplaceBrowser({
     kycOnly,
     certOnly,
     hasBoxOnly,
+    bundleOnly,
     blessingFilter,
     certificate,
     material,
@@ -249,6 +254,7 @@ export function MarketplaceBrowser({
     setKycOnly(false);
     setCertOnly(false);
     setHasBoxOnly(false);
+    setBundleOnly(false);
     setBlessingFilter("");
     setIncludeSold(false);
     setSortBy("recommended");
@@ -388,6 +394,19 @@ export function MarketplaceBrowser({
           />
           <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0" />
           เฉพาะองค์มีบัตรรับรองพระแท้
+        </label>
+        <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
+          <input
+            type="checkbox"
+            checked={bundleOnly}
+            onChange={(e) => {
+              setBundleOnly(e.target.checked);
+              resetToPage1();
+            }}
+            className="h-4 w-4 rounded accent-[#D97706]"
+          />
+          <Layers className="h-4 w-4 text-amber-600 shrink-0" />
+          เฉพาะขายแบบชุด (Bundle)
         </label>
         <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
           <input

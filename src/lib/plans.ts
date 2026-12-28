@@ -6,6 +6,7 @@ export interface PlanLimits {
   maxPhotosPerListing: number;
   canUploadCover: boolean;
   coverIsEarlyAccess: boolean;
+  canCreateBundle: boolean;
   canBulkImport: boolean;
   hideAds: boolean;
 }
@@ -31,6 +32,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       maxPhotosPerListing: 8,
       canUploadCover: true,
       coverIsEarlyAccess: false,
+      canCreateBundle: true,
       canBulkImport: true,
       hideAds: true,
     };
@@ -43,6 +45,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       maxPhotosPerListing: 8,
       canUploadCover: true,
       coverIsEarlyAccess: false,
+      canCreateBundle: true,
       canBulkImport: true,
       hideAds: true,
     };
@@ -54,6 +57,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
     maxPhotosPerListing: 4,
     canUploadCover: EARLY_ACCESS_COVER_ENABLED,
     coverIsEarlyAccess: EARLY_ACCESS_COVER_ENABLED,
+    canCreateBundle: false,
     canBulkImport: false,
     hideAds: false,
   };
