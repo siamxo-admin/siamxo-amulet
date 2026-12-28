@@ -278,6 +278,18 @@ export function MarketplaceBrowser({
         </div>
       </div>
 
+      {/* Dedicated Bundle Catalog Shortcut */}
+      <Link
+        href="/bundles"
+        className="flex items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-[#1B2B34] to-[#23414F] px-3.5 py-2.5 text-[12.5px] font-semibold text-white hover:brightness-110 transition shadow-2xs"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <Layers className="h-3.5 w-3.5 text-[#8BE0F2] shrink-0" />
+          ดูหมวดจัดชุดสุดคุ้ม (Bundle)
+        </span>
+        <span className="text-[#8BE0F2]">→</span>
+      </Link>
+
       {/* Grouped Categories: Object Types vs Popular Monks */}
       <div className="space-y-3">
         <div>
@@ -390,16 +402,6 @@ export function MarketplaceBrowser({
           <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0" />
           เฉพาะองค์มีบัตรรับรองพระแท้
         </label>
-        <Link
-          href="/bundles"
-          className="flex items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-[#1B2B34] to-[#23414F] px-3 py-2 text-[12.5px] font-semibold text-white hover:brightness-110 transition"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Layers className="h-3.5 w-3.5 text-[#8BE0F2]" />
-            ดูหมวดจัดชุดสุดคุ้ม (Bundle)
-          </span>
-          <span className="text-[#8BE0F2]">→</span>
-        </Link>
         <label className="flex items-center gap-2 text-[13.5px] text-[#3B3B37] cursor-pointer">
           <input
             type="checkbox"
