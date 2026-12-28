@@ -24,31 +24,16 @@ interface KycStatusData {
   verifiedAt: string | null;
   verifiedLegalName: string | null;
   idLast4: string | null;
-  bankName: string | null;
   latestSubmission: {
     id: string;
     status: string;
     legal_name: string;
     id_last4: string;
-    bank_name: string | null;
     admin_note: string | null;
     created_at: string;
     reviewed_at: string | null;
   } | null;
 }
-
-const THAI_BANKS = [
-  "",
-  "ธนาคารกสิกรไทย (KBANK)",
-  "ธนาคารไทยพาณิชย์ (SCB)",
-  "ธนาคารกรุงเทพ (BBL)",
-  "ธนาคารกรุงไทย (KTB)",
-  "ธนาคารกรุงศรีอยุธยา (BAY)",
-  "ธนาคารทหารไทยธนชาต (ttb)",
-  "ธนาคารออมสิน (GSB)",
-  "พร้อมเพย์ (PromptPay)",
-  "อื่นๆ",
-];
 
 const MOBILE_STEPS = [
   { step: 1 as const, label: "เงื่อนไข & ข้อมูล" },
@@ -64,7 +49,6 @@ export default function DashboardKycPage() {
   const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
   const [legalName, setLegalName] = useState("");
   const [idCardNumber, setIdCardNumber] = useState("");
-  const [bankName, setBankName] = useState("");
   const [selfieFile, setSelfieFile] = useState<File | null>(null);
   const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
   const [idCardFile, setIdCardFile] = useState<File | null>(null);
@@ -106,7 +90,6 @@ export default function DashboardKycPage() {
           if (hasData) {
             if (draft.legalName) setLegalName(draft.legalName);
             if (draft.idCardNumber) setIdCardNumber(draft.idCardNumber);
-            if (draft.bankName) setBankName(draft.bankName);
             if (typeof draft.consent === "boolean") setConsent(draft.consent);
             if (draft.selfieFile) {
               setSelfieFile(draft.selfieFile);
@@ -139,7 +122,6 @@ export default function DashboardKycPage() {
     const hasAnything =
       Boolean(legalName.trim()) ||
       Boolean(idCardNumber.trim()) ||
-      Boolean(bankName) ||
       consent ||
       Boolean(selfieFile) ||
       Boolean(idCardFile);
@@ -151,7 +133,6 @@ export default function DashboardKycPage() {
         step: mobileStep,
         legalName,
         idCardNumber,
-        bankName,
         consent,
         selfieFile,
         idCardFile,
@@ -167,7 +148,6 @@ export default function DashboardKycPage() {
     mobileStep,
     legalName,
     idCardNumber,
-    bankName,
     consent,
     selfieFile,
     idCardFile,
@@ -178,7 +158,6 @@ export default function DashboardKycPage() {
     if (idCardPreview) URL.revokeObjectURL(idCardPreview);
     setLegalName("");
     setIdCardNumber("");
-    setBankName("");
     setConsent(false);
     setSelfieFile(null);
     setSelfiePreview(null);
@@ -251,7 +230,6 @@ export default function DashboardKycPage() {
       const fd = new FormData();
       fd.append("legalName", legalName.trim());
       fd.append("idCardNumber", idCardNumber.trim());
-      fd.append("bankName", bankName);
       fd.append("consent", "1");
       fd.append("selfie", selfieFile);
       fd.append("idCard", idCardFile);
@@ -274,7 +252,6 @@ export default function DashboardKycPage() {
               verifiedAt: null,
               verifiedLegalName: null,
               idLast4: null,
-              bankName: null,
               latestSubmission: null,
             }
       );
@@ -424,7 +401,7 @@ export default function DashboardKycPage() {
 
             {/* STEP 1 FIELDS (always visible on Desktop, Step 1 on Mobile) */}
             <div
-              className={`grid gap-4 sm:grid-cols-3 ${
+              className={`grid gap-4 sm:grid-cols-2 ${
                 mobileStep !== 1 ? "hidden sm:grid" : "grid"
               }`}
             >
@@ -458,23 +435,6 @@ export default function DashboardKycPage() {
                 <p className="mt-1 text-[11.5px] text-[#787872]">
                   เก็บเป็นความลับ ไม่แสดงบนหน้าเว็บ
                 </p>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
-                  ธนาคารหลักที่ใช้รับโอน (ไม่บังคับ)
-                </label>
-                <select
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
-                >
-                  {THAI_BANKS.map((b) => (
-                    <option key={b} value={b}>
-                      {b || "เลือกธนาคาร (ไม่ระบุก็ได้)"}
-                    </option>
-                  ))}
-                </select>
               </div>
             </div>
 

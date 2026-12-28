@@ -6,7 +6,6 @@ export interface KycDraftPayload {
   step: 1 | 2 | 3;
   legalName: string;
   idCardNumber: string;
-  bankName: string;
   consent: boolean;
   selfieFile: File | null;
   idCardFile: File | null;
