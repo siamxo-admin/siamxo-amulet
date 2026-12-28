@@ -148,7 +148,7 @@ export default function DashboardKycPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
+    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-8 sm:px-6 space-y-5">
       <div className="space-y-1">
         <Link
           href="/dashboard"
