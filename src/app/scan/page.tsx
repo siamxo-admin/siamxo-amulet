@@ -226,18 +226,23 @@ export default function AiScanPage() {
           className="lg:sticky lg:top-20 lg:self-start card-float p-5 space-y-3.5"
         >
           {photos.length === 0 ? (
-            <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-4 py-8 text-center transition hover:border-[#141413] cursor-pointer">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#F0F0EC] text-[#141413] mb-3">
-                <Camera className="h-7 w-7" />
+            <label className="group flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cerulean/55 bg-gradient-to-b from-[#F2F8FA] to-[#E6F1F4]/75 px-5 py-9 text-center transition hover:border-cerulean hover:from-[#EAF5F8] hover:to-[#DCECF0] cursor-pointer">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-cerulean text-white shadow-md ring-8 ring-cerulean/10 group-hover:scale-105 group-hover:ring-cerulean/15 transition mb-4">
+                <Camera className="h-8 w-8" />
               </div>
-              <span className="text-[15.5px] font-semibold text-[#141413]">
-                เลือกรูปพระ (ใส่ได้สูงสุด {MAX_PHOTOS} รูปพร้อมกัน)
+              <span className="text-[16.5px] font-bold text-ink">
+                ใส่รูปพระที่นี่เพื่อเริ่มวิเคราะห์
               </span>
-              <span className="mt-1 text-[13.5px] text-[#555550]">
-                แนะนำ: ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิม
+              <span className="mt-1 text-[13px] text-[#4B4B47]">
+                ใส่ได้สูงสุด {MAX_PHOTOS} รูป · ด้านหน้า · ด้านหลัง · ขอบ/ใต้ฐาน · กล่องเดิม
               </span>
-              <span className="hidden md:block mt-1 text-[12.5px] text-[#787872]">
-                กด <strong className="text-[#4B4B47]">Ctrl+V</strong> วางรูปได้เลย
+              <span className="mt-4 inline-flex h-10 items-center gap-2 rounded-full bg-cerulean px-5 text-[13.5px] font-semibold text-white shadow-sm group-hover:bg-cerulean-dark transition">
+                <Plus className="h-4 w-4" />
+                <span className="md:hidden">เลือกรูป / ถ่ายจากมือถือ</span>
+                <span className="hidden md:inline">เลือกรูปจากเครื่อง</span>
+              </span>
+              <span className="hidden md:block mt-3 text-[12px] text-[#55666D]">
+                หรือกด <strong className="text-ink">Ctrl+V</strong> วางรูปจากคลิปบอร์ดได้เลย
               </span>
               <input
                 type="file"
@@ -367,7 +372,11 @@ export default function AiScanPage() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#D4472C] px-4 text-[16px] font-semibold text-white hover:bg-[#B63920] transition cursor-pointer disabled:opacity-60"
+            className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-[15.5px] font-semibold transition cursor-pointer disabled:opacity-60 ${
+              photos.length > 0
+                ? "bg-brand text-white shadow-sm hover:bg-brand-dark"
+                : "bg-[#EAEAE5] text-[#787872] hover:bg-[#DFDFD9]"
+            }`}
           >
             {loading ? (
               <>
