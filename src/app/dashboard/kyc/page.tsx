@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { LiveCameraCaptureModal } from "@/components/LiveCameraCaptureModal";
 
 interface KycStatusData {
   kycStatus: "unverified" | "pending" | "verified" | "rejected";
@@ -59,6 +60,7 @@ export default function DashboardKycPage() {
   const [selfiePreview, setSelfiePreview] = useState<string | null>(null);
   const [idCardFile, setIdCardFile] = useState<File | null>(null);
   const [idCardPreview, setIdCardPreview] = useState<string | null>(null);
+  const [activeCamera, setActiveCamera] = useState<"selfie" | "idCard" | null>(null);
   const [consent, setConsent] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
@@ -324,27 +326,29 @@ export default function DashboardKycPage() {
                     >
                       <X className="h-4 w-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveCamera("selfie")}
+                      className="absolute bottom-2.5 right-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-ink/85 px-3 text-[12px] font-semibold text-white hover:bg-ink cursor-pointer"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      ถ่ายใหม่
+                    </button>
                   </div>
                 ) : (
-                  <label className="flex h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-cerulean/40 bg-white px-4 text-center cursor-pointer hover:border-cerulean hover:bg-cerulean-soft/30 transition">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCamera("selfie")}
+                    className="flex h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-cerulean/40 bg-white px-4 text-center cursor-pointer hover:border-cerulean hover:bg-cerulean-soft/30 transition"
+                  >
                     <Camera className="h-6 w-6 text-cerulean mb-1.5" />
                     <span className="text-[13.5px] font-semibold text-ink">
-                      ถ่ายรูปหรือเลือกรูป Selfie
+                      เปิดกล้องถ่ายรูป Selfie สด
                     </span>
                     <span className="text-[11.5px] text-[#787872] mt-0.5">
-                      JPG, PNG · สูงสุด 5 MB
+                      ถ่ายจากกล้องเท่านั้น (ไม่อนุญาตให้อัปโหลดไฟล์)
                     </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      capture="user"
-                      className="hidden"
-                      onChange={(e) => {
-                        pickFile("selfie", e.target.files?.[0] ?? null);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
+                  </button>
                 )}
               </div>
 
@@ -391,26 +395,29 @@ export default function DashboardKycPage() {
                     >
                       <X className="h-4 w-4" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveCamera("idCard")}
+                      className="absolute bottom-2.5 right-2.5 inline-flex h-8 items-center gap-1 rounded-full bg-ink/85 px-3 text-[12px] font-semibold text-white hover:bg-ink cursor-pointer"
+                    >
+                      <Camera className="h-3.5 w-3.5" />
+                      ถ่ายใหม่
+                    </button>
                   </div>
                 ) : (
-                  <label className="flex h-32 flex-col items-center justify-center rounded-2xl border border-dashed border-brand/40 bg-white px-4 text-center cursor-pointer hover:border-brand hover:bg-brand-soft/30 transition">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCamera("idCard")}
+                    className="flex h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-brand/40 bg-white px-4 text-center cursor-pointer hover:border-brand hover:bg-brand-soft/30 transition"
+                  >
                     <CreditCard className="h-6 w-6 text-brand mb-1.5" />
                     <span className="text-[13.5px] font-semibold text-ink">
-                      เลือกรูปด้านหน้าบัตร
+                      เปิดกล้องถ่ายรูปบัตรสด
                     </span>
                     <span className="text-[11.5px] text-[#787872] mt-0.5">
-                      JPG, PNG · สูงสุด 5 MB
+                      ถ่ายจากกล้องเท่านั้น (ไม่อนุญาตให้อัปโหลดไฟล์)
                     </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={(e) => {
-                        pickFile("idCard", e.target.files?.[0] ?? null);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
+                  </button>
                 )}
               </div>
             </div>
@@ -453,6 +460,27 @@ export default function DashboardKycPage() {
           </form>
         </div>
       )}
+
+      {activeCamera ? (
+        <LiveCameraCaptureModal
+          mode={activeCamera}
+          guideText={
+            activeCamera === "selfie"
+              ? {
+                  line1: "ยืนยันตัวตน SiamXO",
+                  line2: legalName.trim() || "ชื่อ–นามสกุลจริง",
+                  line3: shopName || "ชื่อร้านของคุณ",
+                  line4: todayLabel,
+                }
+              : undefined
+          }
+          onCapture={(file) => {
+            pickFile(activeCamera, file);
+            setActiveCamera(null);
+          }}
+          onClose={() => setActiveCamera(null)}
+        />
+      ) : null}
     </div>
   );
 }
