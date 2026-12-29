@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ProvinceCombobox } from "@/components/ProvinceCombobox";
 import { optimizeProfileMedia } from "@/lib/image-optimize";
+import { ProfileMediaCropModal } from "@/components/ProfileMediaCropModal";
 import type { SellerProfilePayload } from "@/app/api/profile/route";
 import type { PlanLimits } from "@/lib/plans";
 
@@ -53,6 +54,9 @@ export function DashboardProfileForm({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(initialProfile.avatarUrl);
   const [coverUrl, setCoverUrl] = useState<string | null>(initialProfile.coverUrl);
   const [uploadingMedia, setUploadingMedia] = useState<"avatar" | "cover" | null>(null);
+  const [cropDraft, setCropDraft] = useState<{ kind: "avatar" | "cover"; file: File } | null>(
+    null
+  );
   const [mediaNotice, setMediaNotice] = useState<string | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
 
@@ -92,13 +96,25 @@ export function DashboardProfileForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function handleUploadMedia(kind: "avatar" | "cover", file: File | null) {
+  function openCropModal(kind: "avatar" | "cover", file: File | null) {
     if (!file) return;
+    setMediaNotice(null);
+    setMediaError(null);
+    setCropDraft({ kind, file });
+  }
+
+  async function handleUploadMedia(
+    kind: "avatar" | "cover",
+    file: File | null,
+    alreadyCropped = false
+  ) {
+    if (!file) return;
+    setCropDraft(null);
     setUploadingMedia(kind);
     setMediaNotice(null);
     setMediaError(null);
     try {
-      const optimized = await optimizeProfileMedia(file, kind);
+      const optimized = alreadyCropped ? file : await optimizeProfileMedia(file, kind);
       const fd = new FormData();
       fd.append("kind", kind);
       fd.append("file", optimized);
@@ -275,7 +291,7 @@ export function DashboardProfileForm({
                     onChange={(e) => {
                       const f = e.target.files?.[0] ?? null;
                       e.target.value = "";
-                      void handleUploadMedia("cover", f);
+                      openCropModal("cover", f);
                     }}
                   />
                 </label>
@@ -338,7 +354,7 @@ export function DashboardProfileForm({
                   onChange={(e) => {
                     const f = e.target.files?.[0] ?? null;
                     e.target.value = "";
-                    void handleUploadMedia("avatar", f);
+                    openCropModal("avatar", f);
                   }}
                 />
               </label>
@@ -436,15 +452,20 @@ export function DashboardProfileForm({
           </div>
 
           <div>
-            <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
-              คำแนะนำร้านสั้น ๆ (แสดงบนหน้าร้านของคุณ)
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="text-[13px] font-semibold text-[#3B3B37]">
+                แนะนำร้าน / Bio ร้าน (แสดงบนหน้าร้านของคุณ)
+              </label>
+              <span className="text-[11.5px] text-[#787872] tabular-nums">
+                {bio.length}/300
+              </span>
+            </div>
             <textarea
-              rows={2}
+              rows={3}
               maxLength={300}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
-              placeholder="เช่น รับประกันพระแท้ตามมาตรฐานสากล จัดส่งไวแพ็กกันกระแทกอย่างดี หรือนัดรับได้ในพื้นที่"
+              placeholder={"เช่น รับประกันพระแท้ตามมาตรฐานสากล\nจัดส่งไวแพ็กกันกระแทกอย่างดี นัดรับได้ในพื้นที่"}
               className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[14px] text-ink leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
             />
           </div>
@@ -623,6 +644,16 @@ export function DashboardProfileForm({
           </div>
         ) : null}
       </form>
+      {cropDraft ? (
+        <ProfileMediaCropModal
+          kind={cropDraft.kind}
+          file={cropDraft.file}
+          onCancel={() => setCropDraft(null)}
+          onConfirm={(croppedFile) =>
+            handleUploadMedia(cropDraft.kind, croppedFile, true)
+          }
+        />
+      ) : null}
     </div>
   );
 }

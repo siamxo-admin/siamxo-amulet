@@ -126,7 +126,9 @@ export default async function ShopStorefrontPage({
                   )}
                 </div>
                 {seller.bio ? (
-                  <p className="text-sm text-[#555550] max-w-2xl leading-relaxed">{seller.bio}</p>
+                  <p className="whitespace-pre-line text-[14px] text-[#4B4B47] max-w-2xl leading-relaxed">
+                    {seller.bio}
+                  </p>
                 ) : null}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-[13px] text-[#666662]">
                   <span className="inline-flex items-center gap-1">
