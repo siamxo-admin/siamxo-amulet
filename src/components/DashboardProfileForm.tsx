@@ -21,6 +21,7 @@ import {
 import { ProvinceCombobox } from "@/components/ProvinceCombobox";
 import { optimizeProfileMedia } from "@/lib/image-optimize";
 import { ProfileMediaCropModal } from "@/components/ProfileMediaCropModal";
+import { ProfileImageLightbox } from "@/components/ProfileImageLightbox";
 import type { SellerProfilePayload } from "@/app/api/profile/route";
 import type { PlanLimits } from "@/lib/plans";
 
@@ -259,12 +260,15 @@ export function DashboardProfileForm({
       {/* Storefront Appearance: Avatar + Cover Banner */}
       <section className="card-float overflow-hidden">
         {/* Live Cover Preview */}
-        <div className="relative z-0 h-32 sm:h-48 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+        <div className="relative z-0 h-36 sm:h-48 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
           {coverUrl ? (
-            <img
+            <ProfileImageLightbox
               src={coverUrl}
               alt="รูปปกหน้าร้าน"
-              className="h-full w-full object-cover"
+              caption={`รูปปกร้าน · ${displayName}`}
+              kind="cover"
+              imgClassName="h-full w-full object-cover"
+              hintPosition="bottom-right"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center px-4 text-center">
@@ -327,12 +331,14 @@ export function DashboardProfileForm({
         <div className="relative z-10 px-4 pt-3 pb-4 sm:px-7 sm:pt-4 sm:pb-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
             <div className="flex items-end sm:items-start gap-3 sm:gap-4 min-w-0">
-              <div className="relative z-10 -mt-12 sm:-mt-16 h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-brand ring-4 ring-white shadow-md flex items-center justify-center text-2xl font-bold text-white">
+              <div className="relative z-10 -mt-14 sm:-mt-16 h-24 w-24 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-brand ring-4 ring-white shadow-md flex items-center justify-center text-3xl font-bold text-white">
                 {avatarUrl ? (
-                  <img
+                  <ProfileImageLightbox
                     src={avatarUrl}
                     alt={displayName}
-                    className="h-full w-full object-cover"
+                    caption={`รูปโปรไฟล์ · ${displayName}`}
+                    kind="avatar"
+                    imgClassName="h-full w-full object-cover object-top"
                   />
                 ) : (
                   displayName.slice(0, 1)

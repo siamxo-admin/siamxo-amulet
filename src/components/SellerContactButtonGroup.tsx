@@ -17,6 +17,7 @@ import type { Seller } from "@/types/collectible";
 import { DIRECT_SPONSORS } from "@/config/ads";
 import { buildLineUrl } from "@/lib/format";
 import { AdSlot } from "./AdSlot";
+import { ProfileImageLightbox } from "./ProfileImageLightbox";
 
 interface SellerContactButtonGroupProps {
   seller: Seller;
@@ -128,12 +129,14 @@ export function SellerContactButtonGroup({
             {/* Header: Seller Identity */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-brand flex items-center justify-center text-base font-bold text-white">
+                <div className="relative h-16 w-16 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-2xl bg-brand flex items-center justify-center text-lg font-bold text-white shadow-xs">
                   {seller.avatarUrl ? (
-                    <img
+                    <ProfileImageLightbox
                       src={seller.avatarUrl}
                       alt={seller.displayName}
-                      className="h-full w-full object-cover"
+                      caption={`รูปโปรไฟล์ · ${seller.displayName}`}
+                      kind="avatar"
+                      imgClassName="h-full w-full object-cover object-top"
                     />
                   ) : (
                     seller.displayName.slice(0, 1)

@@ -33,6 +33,7 @@ import { ListingViewTracker } from "@/components/ListingViewTracker";
 import { ShareCardGenerator } from "@/components/ShareCardGenerator";
 import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
 import { SteamBundleCard } from "@/components/SteamBundleCard";
+import { ProfileImageLightbox } from "@/components/ProfileImageLightbox";
 import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
@@ -422,27 +423,29 @@ export default async function ListingDetailPage({
           </div>
 
           {/* Seller Trust Card (beats ENNXO missing ratings/history!) */}
-          <div className="rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4">
-            <div className="flex items-start gap-3">
+          <div className="rounded-xl border border-[#E5E5E0] bg-white p-4 sm:p-5 space-y-4">
+            <div className="flex items-start gap-3.5">
               <div
-                className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-xl font-extrabold text-white ring-2 ring-black/[0.04]"
+                className="relative flex h-24 w-24 sm:h-20 sm:w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-2xl font-extrabold text-white ring-2 ring-black/[0.06] shadow-xs"
                 style={{ backgroundColor: seller.avatarColor }}
               >
                 {seller.avatarUrl ? (
-                  <img
+                  <ProfileImageLightbox
                     src={seller.avatarUrl}
                     alt={seller.displayName}
-                    className="h-full w-full object-cover object-top"
+                    caption={`รูปโปรไฟล์ · ${seller.displayName}`}
+                    kind="avatar"
+                    imgClassName="h-full w-full object-cover object-top"
                   />
                 ) : (
                   seller.displayName.slice(0, 1)
                 )}
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
+              <div className="min-w-0 flex-1 space-y-1 pt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Link
                     href={`/shop/${seller.shopSlug}`}
-                    className="truncate text-base font-bold text-[#141413] hover:text-[#D4472C] transition"
+                    className="truncate max-w-full text-base font-bold text-[#141413] hover:text-[#D4472C] transition"
                   >
                     {seller.displayName}
                   </Link>

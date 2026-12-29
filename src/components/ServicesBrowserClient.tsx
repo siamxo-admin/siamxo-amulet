@@ -23,6 +23,7 @@ import {
 } from "@/config/services";
 import { THAILAND_PROVINCES } from "@/data/thailand-provinces";
 import { buildLineUrl, formatThb } from "@/lib/format";
+import { ProfileImageLightbox } from "@/components/ProfileImageLightbox";
 
 export function ServicesBrowserClient({
   initialShops,
@@ -173,12 +174,14 @@ export function ServicesBrowserClient({
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-cerulean flex items-center justify-center text-lg font-bold text-white">
+                    <div className="relative h-16 w-16 sm:h-14 sm:w-14 shrink-0 overflow-hidden rounded-2xl bg-cerulean flex items-center justify-center text-lg font-bold text-white shadow-xs">
                       {shop.avatarUrl ? (
-                        <img
+                        <ProfileImageLightbox
                           src={shop.avatarUrl}
                           alt={shop.displayName}
-                          className="h-full w-full object-cover"
+                          caption={`รูปโปรไฟล์ · ${shop.displayName}`}
+                          kind="avatar"
+                          imgClassName="h-full w-full object-cover object-top"
                         />
                       ) : (
                         shop.displayName.slice(0, 1)

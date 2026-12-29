@@ -16,6 +16,7 @@ import { formatThb } from "@/lib/format";
 import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
 import { BundleShareCardGenerator } from "@/components/BundleShareCardGenerator";
 import { AdSlot } from "@/components/AdSlot";
+import { ProfileImageLightbox } from "@/components/ProfileImageLightbox";
 
 export const dynamic = "force-dynamic";
 
@@ -202,14 +203,16 @@ export default async function BundleDetailPage({
           </div>
 
           {/* Seller Card */}
-          <div className="card-float p-5 space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-brand flex items-center justify-center text-lg font-bold text-white">
+          <div className="card-float p-4 sm:p-5 space-y-3">
+            <div className="flex items-center gap-3.5">
+              <div className="relative h-20 w-20 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-2xl bg-brand flex items-center justify-center text-xl font-bold text-white shadow-xs">
                 {bundle.seller.avatarUrl ? (
-                  <img
+                  <ProfileImageLightbox
                     src={bundle.seller.avatarUrl}
                     alt={bundle.seller.displayName}
-                    className="h-full w-full object-cover"
+                    caption={`รูปโปรไฟล์ · ${bundle.seller.displayName}`}
+                    kind="avatar"
+                    imgClassName="h-full w-full object-cover object-top"
                   />
                 ) : (
                   bundle.seller.displayName.slice(0, 1)

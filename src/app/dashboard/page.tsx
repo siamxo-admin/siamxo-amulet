@@ -28,6 +28,7 @@ import { DashboardListingsManager } from "@/components/DashboardListingsManager"
 import { DashboardAppealBanner } from "@/components/DashboardAppealBanner";
 import { AccountRestoreBanner } from "@/components/AccountRestoreBanner";
 import { BadgeTooltip } from "@/components/BadgeTooltip";
+import { ProfileImageLightbox } from "@/components/ProfileImageLightbox";
 
 export const dynamic = "force-dynamic";
 
@@ -121,16 +122,20 @@ export default async function DashboardPage() {
       {/* Top Profile Header + High-Contrast Metric Band + Organized Seller Tools Row */}
       <div className="card-float">
         {/* Row 1: Identity (left) + View Shop / Admin Console (right) */}
-        <div className="flex flex-col gap-4 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between rounded-t-2xl bg-white">
+        <div className="flex flex-col gap-4 p-4 sm:p-6 sm:flex-row sm:items-center sm:justify-between rounded-t-2xl bg-white">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
             {avatarToDisplay ? (
-              <img
-                src={avatarToDisplay}
-                alt={profile.displayName}
-                className="h-14 w-14 rounded-2xl object-cover ring-1 ring-black/[0.08] shrink-0"
-              />
+              <div className="relative h-20 w-20 sm:h-16 sm:w-16 shrink-0 overflow-hidden rounded-2xl ring-1 ring-black/[0.08] shadow-xs">
+                <ProfileImageLightbox
+                  src={avatarToDisplay}
+                  alt={profile.displayName}
+                  caption={`รูปโปรไฟล์ · ${profile.displayName}`}
+                  kind="avatar"
+                  imgClassName="h-full w-full object-cover object-top"
+                />
+              </div>
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-xl font-bold text-white shrink-0">
+              <div className="flex h-20 w-20 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-brand text-2xl font-bold text-white shrink-0">
                 {profile.displayName.slice(0, 1)}
               </div>
             )}

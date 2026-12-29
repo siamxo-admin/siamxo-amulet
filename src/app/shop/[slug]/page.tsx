@@ -14,6 +14,7 @@ import { isPaidTier } from "@/lib/plans";
 import { buildLineUrl, formatThaiPhone } from "@/lib/format";
 import { ListingCard } from "@/components/ListingCard";
 import { ShopReviewsSection } from "@/components/ShopReviewsSection";
+import { ProfileImageLightbox } from "@/components/ProfileImageLightbox";
 
 export const dynamic = "force-dynamic";
 
@@ -66,28 +67,32 @@ export default async function ShopStorefrontPage({
 
       {/* Storefront Header Card with Cover Banner + Shop Avatar */}
       <section className="card-float overflow-hidden">
-        <div className="relative z-0 h-40 sm:h-52 lg:h-56 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+        <div className="relative z-0 h-44 sm:h-52 lg:h-56 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
           {seller.coverUrl ? (
-            <img
+            <ProfileImageLightbox
               src={seller.coverUrl}
               alt={`หน้าปกร้าน ${seller.displayName}`}
-              className="h-full w-full object-cover"
+              caption={`รูปปกร้าน · ${seller.displayName}`}
+              kind="cover"
+              imgClassName="h-full w-full object-cover"
             />
           ) : null}
         </div>
 
-        <div className="relative z-10 px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
+        <div className="relative z-10 px-4 pt-3 pb-5 sm:px-7 sm:pt-4 sm:pb-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-3.5 sm:gap-5 min-w-0">
               <div
-                className="relative z-10 -mt-20 sm:-mt-24 lg:-mt-28 flex h-28 w-28 sm:h-36 sm:w-36 lg:h-40 lg:w-40 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-4xl sm:text-5xl font-bold text-white ring-4 ring-white shadow-lg"
+                className="relative z-10 -mt-20 sm:-mt-24 lg:-mt-28 flex h-36 w-36 sm:h-36 sm:w-36 lg:h-40 lg:w-40 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-5xl font-bold text-white ring-4 ring-white shadow-lg"
                 style={{ backgroundColor: seller.avatarColor }}
               >
                 {seller.avatarUrl ? (
-                  <img
+                  <ProfileImageLightbox
                     src={seller.avatarUrl}
                     alt={seller.displayName}
-                    className="h-full w-full object-cover object-top"
+                    caption={`รูปโปรไฟล์ · ${seller.displayName}`}
+                    kind="avatar"
+                    imgClassName="h-full w-full object-cover object-top"
                   />
                 ) : (
                   seller.displayName.slice(0, 1)
