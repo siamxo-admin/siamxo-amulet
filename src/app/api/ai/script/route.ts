@@ -1,5 +1,8 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminSession } from "@/lib/auth/admin";
+import { getCurrentSession } from "@/lib/auth/session";
+import { getBangkokDateKey } from "@/lib/ai-scan-rate-limit";
 
 export interface ShortScriptResult {
   mode: "live" | "demo";
@@ -10,7 +13,30 @@ export interface ShortScriptResult {
   hashtags: string[];
 }
 
+const DAILY_SCRIPT_LIMIT = 20;
+const scriptUsageByUserDay = new Map<string, number>();
+
 export async function POST(req: NextRequest) {
+  const session = await getCurrentSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "กรุณาเข้าสู่ระบบก่อนสร้างสคริปต์วิดีโอ" },
+      { status: 401 }
+    );
+  }
+
+  if (!isAdminSession(session)) {
+    const dayKey = `${session.userId}:${getBangkokDateKey()}`;
+    const used = scriptUsageByUserDay.get(dayKey) ?? 0;
+    if (used >= DAILY_SCRIPT_LIMIT) {
+      return NextResponse.json(
+        { error: `ใช้งานสร้างสคริปต์ครบโควตาวันนี้แล้ว (${DAILY_SCRIPT_LIMIT} ครั้ง/วัน)` },
+        { status: 429 }
+      );
+    }
+    scriptUsageByUserDay.set(dayKey, used + 1);
+  }
+
   try {
     const body = await req.json().catch(() => ({}));
     const title = String(body.title ?? "").trim() || "พระเครื่องคัดพิเศษ";

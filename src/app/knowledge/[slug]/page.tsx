@@ -18,10 +18,27 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = await fetchPublishedArticleBySlug(slug);
   if (!article) return {};
+  const title = article.seoTitle || article.title;
+  const description = article.seoDescription || article.excerpt;
+  const ogImage = article.coverUrl || "/images/hero-scan-v2.jpg";
   return {
-    title: article.seoTitle || article.title,
-    description: article.seoDescription || article.excerpt,
+    title,
+    description,
     alternates: { canonical: `/knowledge/${article.slug}` },
+    openGraph: {
+      type: "article",
+      locale: "th_TH",
+      siteName: "SiamXO",
+      title: `${title} | SiamXO`,
+      description,
+      images: [{ url: ogImage, alt: article.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | SiamXO`,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

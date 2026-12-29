@@ -2,8 +2,10 @@ import Link from "next/link";
 import {
   ArrowRight,
   BadgeCheck,
+  BookOpen,
   Camera,
   ChevronRight,
+  Clock,
   Crown,
   Gift,
   ShieldCheck,
@@ -322,14 +324,17 @@ export default async function HomePage() {
       {/* Featured Active Listings */}
       {featuredListings.length > 0 ? (
         <section className="space-y-4">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-[20px] font-bold text-ink">พระเด่นแนะนำ</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[18px] sm:text-[20px] font-bold text-ink flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <Sparkles className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-amber-500 shrink-0" />
+              <span className="truncate">พระเด่นแนะนำ</span>
+            </h2>
             <Link
               href={vertical.routeBase}
-              className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+              className="shrink-0 whitespace-nowrap text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
             >
               ดูทั้งหมด
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           </div>
 
@@ -347,15 +352,18 @@ export default async function HomePage() {
 
       {/* Latest Active Listings */}
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[20px] font-bold text-ink">ลงประกาศล่าสุด</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[18px] sm:text-[20px] font-bold text-ink flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <Clock className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-brand shrink-0" />
+            <span className="truncate">ลงประกาศล่าสุด</span>
+          </h2>
           {latestListings.length > 0 ? (
             <Link
               href={vertical.routeBase}
-              className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+              className="shrink-0 whitespace-nowrap text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
             >
               กรองละเอียด
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           ) : null}
         </div>
@@ -395,17 +403,19 @@ export default async function HomePage() {
 
       {/* 1-Row Services & Craftsmen Strip (77 Provinces) */}
       <section className="space-y-3.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[20px] font-bold text-ink flex items-center gap-2">
-            <Wrench className="h-5 w-5 text-cerulean" />
-            บริการดูแลพระ & ช่างใกล้บ้าน
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[18px] sm:text-[20px] font-bold text-ink flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <Wrench className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-cerulean shrink-0" />
+            <span className="truncate sm:hidden">ช่าง &amp; บริการดูแลพระ</span>
+            <span className="hidden sm:inline">บริการดูแลพระ &amp; ช่างใกล้บ้าน</span>
           </h2>
           <Link
             href="/services"
-            className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+            className="shrink-0 whitespace-nowrap text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
           >
-            ดูช่าง 77 จังหวัด
-            <ArrowRight className="h-3.5 w-3.5" />
+            <span className="sm:hidden">ทั้งหมด</span>
+            <span className="hidden sm:inline">ดูช่าง 77 จังหวัด</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
           </Link>
         </div>
 
@@ -440,20 +450,22 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="card-float p-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[14px] text-[#4B4B47]">
+          <div className="card-float p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-[13.5px] sm:text-[14px] text-[#4B4B47] leading-relaxed">
               รวมช่างเลี่ยมกันน้ำ เลี่ยมทอง ซ่อมพระ ถ่ายรูปพระ และเดินบัตรรับรองแท้ครบ 77 จังหวัด
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto shrink-0">
               <Link
                 href="/services"
-                className="inline-flex h-9 items-center rounded-full bg-cerulean-soft px-4 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+                className="inline-flex h-10 sm:h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-cerulean-soft px-3.5 sm:px-4 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
               >
-                สำรวจไดเรกทอรีช่าง →
+                <span className="sm:hidden">ค้นหาช่าง</span>
+                <span className="hidden sm:inline">สำรวจไดเรกทอรีช่าง</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Link>
               <Link
                 href="/dashboard/settings"
-                className="inline-flex h-9 items-center rounded-full bg-[#F3F3F0] px-4 text-[13px] font-semibold text-ink hover:bg-[#E7E7E2] transition"
+                className="inline-flex h-10 sm:h-9 items-center justify-center whitespace-nowrap rounded-full bg-[#F3F3F0] px-3.5 sm:px-4 text-[13px] font-semibold text-ink hover:bg-[#E7E7E2] transition"
               >
                 ลงร้านช่างฟรี
               </Link>
@@ -464,14 +476,17 @@ export default async function HomePage() {
 
       {/* Knowledge Hub */}
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-[20px] font-bold text-ink">บทความและคู่มือ</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[18px] sm:text-[20px] font-bold text-ink flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <BookOpen className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-sage-dark shrink-0" />
+            <span className="truncate">บทความและคู่มือ</span>
+          </h2>
           <Link
             href="/knowledge"
-            className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+            className="shrink-0 whitespace-nowrap text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
           >
             ทั้งหมด
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
           </Link>
         </div>
 

@@ -27,11 +27,32 @@ export async function generateMetadata({
   const data = await fetchShopBySlugWithFallback(slug);
   if (!data) return {};
   const { seller } = data;
+  const shopLabel = seller.displayName.startsWith("ร้าน")
+    ? seller.displayName
+    : `ร้าน${seller.displayName}`;
+  const title = `${shopLabel} (${seller.province})`;
+  const description =
+    seller.bio || `รวมประกาศพระเครื่องจาก${shopLabel} บน SiamXO`;
+  const ogImage = seller.coverUrl || seller.avatarUrl || "/images/hero-scan-v2.jpg";
 
   return {
-    title: `ร้าน${seller.displayName} (${seller.province})`,
-    description: seller.bio || `รวมประกาศพระเครื่องจากร้าน ${seller.displayName} บน SiamXO`,
+    title,
+    description,
     alternates: { canonical: `/shop/${seller.shopSlug}` },
+    openGraph: {
+      type: "website",
+      locale: "th_TH",
+      siteName: "SiamXO",
+      title: `${title} | SiamXO`,
+      description,
+      images: [{ url: ogImage, alt: shopLabel }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | SiamXO`,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

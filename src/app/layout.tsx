@@ -33,6 +33,20 @@ export const metadata: Metadata = {
     siteName: "SiamXO",
     title: vertical.seo.homeTitle,
     description: vertical.seo.homeDescription,
+    images: [
+      {
+        url: "/images/hero-scan-v2.jpg",
+        width: 1200,
+        height: 630,
+        alt: "SiamXO — แพลตฟอร์มส่อง เช่า พระเครื่องและวัตถุมงคลออนไลน์",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: vertical.seo.homeTitle,
+    description: vertical.seo.homeDescription,
+    images: ["/images/hero-scan-v2.jpg"],
   },
 };
 

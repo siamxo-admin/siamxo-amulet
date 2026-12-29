@@ -150,7 +150,7 @@ export function BoostCheckoutClient({
 
           <div className="space-y-2.5">
             <div className="text-[14.5px] font-bold text-ink">
-              2. เลือกแพ็กดันประกาศ
+              2. เลือกแพ็กโปรโมต / ปักหมุดแนะนำ
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {BOOST_PACKS.map((p) => {

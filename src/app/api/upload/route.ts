@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import { isAdminSession } from "@/lib/auth/admin";
+import { getCurrentSession } from "@/lib/auth/session";
 import {
   createSupabaseAdminClient,
   getStorageBucketName,
@@ -8,6 +10,8 @@ import { ensureMediaBucket } from "@/lib/supabase/data";
 import { isR2UploadEnabled, uploadBufferToR2 } from "@/lib/storage/r2";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ALLOWED_FOLDERS = new Set(["listings", "certificates", "services"]);
+const ADMIN_ONLY_FOLDERS = new Set(["ads", "articles"]);
 const EXT_MAP: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -40,6 +44,14 @@ async function uploadOne(
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getCurrentSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "กรุณาเข้าสู่ระบบก่อนอัปโหลดรูปภาพ" },
+      { status: 401 }
+    );
+  }
+
   const useR2 = isR2UploadEnabled();
   const supabase = createSupabaseAdminClient();
   if (!useR2 && !supabase) {
@@ -53,7 +65,14 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const fullFile = formData.get("full") ?? formData.get("file");
     const thumbFile = formData.get("thumb");
-    const folder = String(formData.get("folder") ?? "listings").replace(/[^a-z0-9_-]/gi, "");
+    const rawFolder = String(formData.get("folder") ?? "listings").replace(/[^a-z0-9_-]/gi, "");
+    const folder = ADMIN_ONLY_FOLDERS.has(rawFolder)
+      ? isAdminSession(session)
+        ? rawFolder
+        : "listings"
+      : ALLOWED_FOLDERS.has(rawFolder)
+      ? rawFolder
+      : "listings";
 
     if (!(fullFile instanceof File) || fullFile.size === 0) {
       return NextResponse.json({ error: "ไม่พบไฟล์รูปภาพ" }, { status: 400 });
@@ -83,7 +102,12 @@ export async function POST(req: NextRequest) {
     const fullUrl = await uploadOne(supabase, bucket, fullPath, fullFile);
     let thumbUrl = fullUrl;
 
-    if (thumbFile instanceof File && thumbFile.size > 0 && ALLOWED_TYPES.has(thumbFile.type)) {
+    if (
+      thumbFile instanceof File &&
+      thumbFile.size > 0 &&
+      thumbFile.size <= 4 * 1024 * 1024 &&
+      ALLOWED_TYPES.has(thumbFile.type)
+    ) {
       const thumbExt = EXT_MAP[thumbFile.type] ?? "webp";
       const thumbPath = `${folder}/${dateDir}/${id}_thumb.${thumbExt}`;
       thumbUrl = await uploadOne(supabase, bucket, thumbPath, thumbFile);

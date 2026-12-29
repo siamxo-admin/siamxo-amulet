@@ -27,10 +27,32 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const bundle = await fetchBundleById(id);
-  if (!bundle) return { title: "ไม่พบชุดสินค้า | SiamXO" };
+  if (!bundle) return { title: "ไม่พบชุดสินค้า" };
+  const title = `${bundle.title} (ประหยัด ${bundle.discountPct}%) — จัดชุดสุดคุ้ม`;
+  const description = `เช่ายกชุด ${bundle.items.length} องค์ ราคาพิเศษ ${formatThb(bundle.bundlePriceThb)} จากปกติ ${formatThb(bundle.originalTotalThb)} โดย ${bundle.seller.displayName}`;
+  const ogImage =
+    bundle.items.find((it) => it.thumbUrl)?.thumbUrl ||
+    bundle.seller.coverUrl ||
+    bundle.seller.avatarUrl ||
+    "/images/hero-scan-v2.jpg";
   return {
-    title: `${bundle.title} (ประหยัด ${bundle.discountPct}%) — จัดชุดสุดคุ้ม | SiamXO`,
-    description: `เช่ายกชุด ${bundle.items.length} องค์ ราคาพิเศษ ${formatThb(bundle.bundlePriceThb)} จากปกติ ${formatThb(bundle.originalTotalThb)} โดย ${bundle.seller.displayName}`,
+    title,
+    description,
+    alternates: { canonical: `/bundles/${bundle.id}` },
+    openGraph: {
+      type: "website",
+      locale: "th_TH",
+      siteName: "SiamXO",
+      title: `${title} | SiamXO`,
+      description,
+      images: [{ url: ogImage, alt: bundle.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | SiamXO`,
+      description,
+      images: [ogImage],
+    },
   };
 }
 

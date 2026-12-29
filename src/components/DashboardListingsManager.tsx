@@ -17,6 +17,7 @@ import {
   PhoneCall,
   Printer,
   RotateCcw,
+  Share2,
   Sparkles,
   Trash2,
   X,
@@ -24,10 +25,15 @@ import {
 import type { Listing } from "@/types/collectible";
 import type { UserBumpStatus } from "@/lib/bump-quota";
 import { formatRelativeThai, formatThb } from "@/lib/format";
+import {
+  ListingShareModal,
+  type ShareSellerInfo,
+} from "@/components/ListingShareModal";
 
 interface DashboardListingsManagerProps {
   initialListings: Listing[];
   initialBumpStatus: UserBumpStatus;
+  seller: ShareSellerInfo;
 }
 
 function getExpiryMeta(item: Listing): { isExpired: boolean; label: string } {
@@ -86,6 +92,7 @@ function formatItemPrice(item: Listing): string {
 export function DashboardListingsManager({
   initialListings,
   initialBumpStatus,
+  seller,
 }: DashboardListingsManagerProps) {
   const [items, setItems] = useState<Listing[]>(initialListings);
   const [bumpStatus, setBumpStatus] = useState<UserBumpStatus>(initialBumpStatus);
@@ -93,9 +100,10 @@ export function DashboardListingsManager({
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Confirmation dialogs
+  // Confirmation & Share dialogs
   const [bumpModalItem, setBumpModalItem] = useState<Listing | null>(null);
   const [deleteModalItem, setDeleteModalItem] = useState<Listing | null>(null);
+  const [shareModalItem, setShareModalItem] = useState<Listing | null>(null);
   const [dialogNowMs, setDialogNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -283,8 +291,8 @@ export function DashboardListingsManager({
             <span className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-cerulean">
               <ArrowUpCircle className="h-3.5 w-3.5" />
               {bumpStatus.dailyLimit === null
-                ? "สิทธิ์ดันประกาศ: ไม่จำกัด"
-                : `สิทธิ์ดันวันนี้: เหลือ ${bumpStatus.remainingToday}/${bumpStatus.dailyLimit} ครั้ง`}
+                ? "สิทธิ์ดันฟรี: ไม่จำกัด"
+                : `โควต้าดันฟรีวันนี้: เหลือ ${bumpStatus.remainingToday}/${bumpStatus.dailyLimit} ครั้ง`}
             </span>
           </div>
           <p className="text-[12.5px] text-[#666662]">
@@ -480,7 +488,7 @@ export function DashboardListingsManager({
                           <ArrowUpCircle className="h-4 w-4" />
                         )}
                         <span>
-                          {itemCooldown.inCooldown ? "ดันแล้ว (รอคูลดาวน์)" : "ดันประกาศ"}
+                          {itemCooldown.inCooldown ? "รอคูลดาวน์" : "ดันขึ้นบน (ฟรี)"}
                         </span>
                       </button>
                     ) : isSold ? (
@@ -524,21 +532,29 @@ export function DashboardListingsManager({
 
                   {/* Secondary Utilities */}
                   <div className="flex items-center justify-between sm:justify-end gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <Link
                         href={`/dashboard/edit/${item.id}`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-[12.5px] font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-50 transition"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-2.5 sm:px-3 text-[12.5px] font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-50 transition"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>แก้ไข</span>
                       </Link>
                       <Link
                         href={`/item/${item.id}`}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3 text-[12.5px] font-medium text-ink ring-1 ring-black/[0.08] hover:bg-[#F3F3F0] transition"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-2.5 sm:px-3 text-[12.5px] font-medium text-ink ring-1 ring-black/[0.08] hover:bg-[#F3F3F0] transition"
                       >
                         <ExternalLink className="h-3.5 w-3.5 text-[#666662]" />
                         <span>ดูหน้าจริง</span>
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => setShareModalItem(item)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-cerulean-soft/70 px-2.5 sm:px-3 text-[12.5px] font-semibold text-cerulean ring-1 ring-cerulean/20 hover:bg-cerulean hover:text-white transition cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        <span>แชร์</span>
+                      </button>
                     </div>
 
                     <button
@@ -546,7 +562,7 @@ export function DashboardListingsManager({
                       disabled={busy}
                       onClick={() => setDeleteModalItem(item)}
                       aria-label="ลบประกาศ"
-                      className="inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[12.5px] font-medium text-[#787872] hover:bg-red-50 hover:text-red-600 transition cursor-pointer disabled:opacity-50"
+                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-[12.5px] font-medium text-[#787872] hover:bg-red-50 hover:text-red-600 transition cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span className="sm:hidden">ลบ</span>
@@ -686,7 +702,7 @@ export function DashboardListingsManager({
                     className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-3 text-[12px] font-semibold text-amber-950 ring-1 ring-amber-300 hover:bg-amber-100/60"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    ซื้อแพ็กดันประกาศเด่น
+                    ซื้อแพ็กปักหมุดแนะนำ
                   </Link>
                 </div>
               </div>
@@ -883,6 +899,16 @@ export function DashboardListingsManager({
             </div>
           </div>
         </div>
+      ) : null}
+      {/* ================================================================ */}
+      {/* Dialog 3: Share Card Preview + Download + Direct Share           */}
+      {/* ================================================================ */}
+      {shareModalItem ? (
+        <ListingShareModal
+          listing={shareModalItem}
+          seller={seller}
+          onClose={() => setShareModalItem(null)}
+        />
       ) : null}
     </section>
   );

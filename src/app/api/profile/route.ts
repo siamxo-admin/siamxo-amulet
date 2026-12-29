@@ -7,6 +7,7 @@ import {
   resolveEffectivePlanTier,
   type PlanTier,
 } from "@/lib/plans";
+import { isAllowedGoogleMapsUrl } from "@/lib/google-maps";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export interface SellerProfilePayload {
@@ -27,21 +28,7 @@ export interface SellerProfilePayload {
 
 function isValidGoogleMapsUrl(raw: string): boolean {
   if (!raw) return true;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
-    const host = u.hostname.toLowerCase();
-    return (
-      host === "maps.app.goo.gl" ||
-      host === "goo.gl" ||
-      host === "maps.google.com" ||
-      host === "maps.google.co.th" ||
-      ((host === "www.google.com" || host === "google.com" || host === "www.google.co.th") &&
-        u.pathname.startsWith("/maps"))
-    );
-  } catch {
-    return false;
-  }
+  return isAllowedGoogleMapsUrl(raw);
 }
 
 export async function GET() {

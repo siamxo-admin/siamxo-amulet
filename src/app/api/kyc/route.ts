@@ -128,18 +128,49 @@ export async function POST(req: NextRequest) {
     const idCardHash = hashThaiIdCard(digits);
     const idLast4 = digits.slice(-4);
 
-    // Prevent one national ID from verifying multiple accounts
+    // Prevent one national ID from verifying multiple accounts or bypassing a suspended account
     const { data: existingHash } = await admin
       .from("profiles")
-      .select("id")
+      .select("id, visibility_status")
       .eq("id_card_hash", idCardHash)
       .maybeSingle();
 
     if (existingHash && existingHash.id !== session.userId) {
+      if (existingHash.visibility_status === "suspended") {
+        return NextResponse.json(
+          { error: "ไม่สามารถยืนยันตัวตนด้วยเลขบัตรประชาชนนี้ได้ กรุณาติดต่อผู้ดูแลระบบ" },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         { error: "เลขบัตรประชาชนนี้ได้ยืนยันตัวตนกับบัญชีร้านอื่นไปแล้ว" },
         { status: 409 }
       );
+    }
+
+    // Also block if this ID card hash was previously submitted by any suspended account
+    const { data: priorSubs } = await admin
+      .from("kyc_submissions")
+      .select("user_id")
+      .eq("id_card_hash", idCardHash)
+      .neq("user_id", session.userId)
+      .limit(10);
+
+    const priorUserIds = Array.from(
+      new Set((priorSubs ?? []).map((r) => String(r.user_id)).filter(Boolean))
+    );
+    if (priorUserIds.length > 0) {
+      const { count: suspendedMatches } = await admin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .in("id", priorUserIds)
+        .eq("visibility_status", "suspended");
+      if ((suspendedMatches ?? 0) > 0) {
+        return NextResponse.json(
+          { error: "ไม่สามารถยืนยันตัวตนด้วยเลขบัตรประชาชนนี้ได้ กรุณาติดต่อผู้ดูแลระบบ" },
+          { status: 403 }
+        );
+      }
     }
 
     const submissionId = randomUUID();

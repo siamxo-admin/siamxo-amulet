@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import QRCode from "qrcode";
+import { renderListingShareCard } from "@/lib/share-card-renderer";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -213,6 +213,8 @@ function SellWizardInner() {
   const [generatingCard, setGeneratingCard] = useState(false);
   const [openSection3, setOpenSection3] = useState(true);
   const [openSection4, setOpenSection4] = useState(false);
+  const sellerNameRef = useRef<string>("ร้านค้าสมาชิก");
+  const sellerKycRef = useRef<boolean>(false);
 
   // Check login state & restore IndexedDB draft if returning from LINE/Email login
   useEffect(() => {
@@ -220,6 +222,10 @@ function SellWizardInner() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         setIsLoggedIn(Boolean(data?.user));
+        if (typeof data?.user?.displayName === "string" && data.user.displayName.trim()) {
+          sellerNameRef.current = data.user.displayName.trim();
+        }
+        sellerKycRef.current = data?.user?.kycStatus === "verified";
         if (typeof data?.planTier === "string") {
           setPlanTier(data.planTier);
         }
@@ -326,6 +332,9 @@ function SellWizardInner() {
         const savedPhone = String(p.phonePublic ?? "").trim();
         const savedLine = String(p.lineIdPublic ?? "").trim();
         const savedProvince = String(p.province ?? "").trim();
+        if (typeof p.displayName === "string" && p.displayName.trim()) {
+          sellerNameRef.current = p.displayName.trim();
+        }
         setHasSavedContact(Boolean(savedPhone));
         if (savedPhone) setPhone(savedPhone);
         if (savedLine) setLineId(savedLine);
@@ -1004,151 +1013,35 @@ function SellWizardInner() {
   async function handleDownloadPairedShareCard() {
     setGeneratingCard(true);
     try {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1350;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      ctx.fillStyle = "#F5F5F3";
-      ctx.fillRect(0, 0, 1080, 1350);
-
-      // Top Brand Header
-      ctx.fillStyle = "#171715";
-      ctx.fillRect(0, 0, 1080, 112);
-      ctx.fillStyle = "#D4472C";
-      ctx.beginPath();
-      ctx.roundRect(52, 24, 64, 64, 14);
-      ctx.fill();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = "800 28px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("XO", 84, 66);
-
-      ctx.textAlign = "left";
-      ctx.font = "800 40px sans-serif";
-      ctx.fillText("Siam", 134, 70);
-      ctx.fillStyle = "#D4472C";
-      ctx.fillText("XO", 232, 70);
-
-      if (stockCode.trim()) {
-        ctx.textAlign = "right";
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "700 26px sans-serif";
-        ctx.fillText(`รหัส: ${stockCode.trim()}`, 1028, 66);
-      } else {
-        ctx.textAlign = "right";
-        ctx.fillStyle = "#D6D3D1";
-        ctx.font = "500 22px sans-serif";
-        ctx.fillText("siamxo.com", 1028, 66);
-      }
-
-      // Paired Front & Back photo area
-      const drawPhotoBox = async (photo: SellPhoto | undefined, x: number, w: number, label: string) => {
-        ctx.fillStyle = "#FFFFFF";
-        ctx.beginPath();
-        ctx.roundRect(x, 148, w, 660, 24);
-        ctx.fill();
-        if (photo) {
-          const img = new Image();
-          await new Promise<void>((res) => {
-            img.onload = () => res();
-            img.onerror = () => res();
-            img.src = photo.previewUrl;
-          });
-          ctx.save();
-          ctx.beginPath();
-          ctx.roundRect(x + 12, 160, w - 24, 636, 16);
-          ctx.clip();
-          const scale = Math.min((w - 24) / img.naturalWidth, 636 / img.naturalHeight);
-          const dw = img.naturalWidth * scale;
-          const dh = img.naturalHeight * scale;
-          ctx.fillStyle = "#F5F5F3";
-          ctx.fillRect(x + 12, 160, w - 24, 636);
-          ctx.drawImage(img, x + 12 + (w - 24 - dw) / 2, 160 + (636 - dh) / 2, dw, dh);
-          ctx.restore();
-        }
-        ctx.fillStyle = "rgba(23,23,21,0.72)";
-        ctx.beginPath();
-        ctx.roundRect(x + 24, 740, 120, 38, 10);
-        ctx.fill();
-        ctx.fillStyle = "#FFFFFF";
-        ctx.textAlign = "center";
-        ctx.font = "600 18px sans-serif";
-        ctx.fillText(label, x + 84, 766);
-      };
-
-      if (photos.length >= 2) {
-        await drawPhotoBox(photos[0], 52, 476, "ด้านหน้า");
-        await drawPhotoBox(photos[1], 552, 476, "ด้านหลัง");
-      } else {
-        await drawPhotoBox(photos[0], 52, 976, "รูปพระจริง");
-      }
-
-      // Details card
-      ctx.fillStyle = "#FFFFFF";
-      ctx.beginPath();
-      ctx.roundRect(52, 840, 976, 456, 28);
-      ctx.fill();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#171715";
-      ctx.font = "700 38px sans-serif";
-      const displayTitle = title.length > 32 ? `${title.slice(0, 32)}…` : title || "พระเครื่อง SiamXO";
-      ctx.fillText(displayTitle, 90, 916);
-
-      ctx.fillStyle = "#555550";
-      ctx.font = "500 26px sans-serif";
-      const line2 = [
-        resolvedMaterial,
-        yearBe ? `ปี ${yearBe}` : "",
-        hasBox ? "กล่องเดิม" : "",
-      ]
-        .filter(Boolean)
-        .join("  •  ");
-      ctx.fillText(line2 || province, 90, 968);
-
-      ctx.fillStyle = "#D4472C";
-      ctx.font = "800 66px sans-serif";
-      const priceText =
-        priceMode === "call"
-          ? "โทรสอบถาม"
-          : priceMode === "show"
-          ? "พระโชว์"
-          : `฿${Number(price || 0).toLocaleString("th-TH")}`;
-      ctx.fillText(priceText, 90, 1068);
-
-      ctx.fillStyle = "#3B3B37";
-      ctx.font = "600 26px sans-serif";
-      ctx.fillText(`ติดต่อ: ${phone || "-"}  |  LINE: ${lineId || "-"}`, 90, 1146);
-      ctx.fillStyle = "#077187";
-      ctx.font = "500 23px sans-serif";
-      ctx.fillText(`${province}  •  สแกน QR ดูรูปชัดบน siamxo.com`, 90, 1196);
-
-      if (tags.length > 0) {
-        ctx.fillStyle = "#666662";
-        ctx.font = "500 21px sans-serif";
-        ctx.fillText(tags.map((t) => `#${t}`).join("  ").slice(0, 48), 90, 1244);
-      }
-
       const qrTarget = publishedId
         ? `${window.location.origin}/item/${publishedId}`
         : `${window.location.origin}/amulet`;
-      const qrDataUrl = await QRCode.toDataURL(qrTarget, {
-        width: 220,
-        margin: 1,
-        color: { dark: "#171715", light: "#FFFFFF" },
+
+      const canvas = await renderListingShareCard({
+        id: publishedId || "new",
+        title: title.trim() || "พระเครื่อง SiamXO",
+        priceThb: Number(price || 0),
+        priceType: priceMode,
+        status: "active",
+        province,
+        stockCode: stockCode.trim() || undefined,
+        material: resolvedMaterial || undefined,
+        yearBe: yearBe || undefined,
+        hasBox,
+        casing: casing || undefined,
+        certificateIssuer: certIssuer !== "none" ? certIssuer : undefined,
+        tags,
+        photoUrls: photos.map((p) => p.previewUrl).filter(Boolean),
+        sellerName: sellerNameRef.current,
+        sellerKycVerified: sellerKycRef.current,
+        sellerPhone: phone || undefined,
+        sellerLineId: lineId || undefined,
+        targetUrl: qrTarget,
       });
-      const qrImg = new Image();
-      await new Promise<void>((res) => {
-        qrImg.onload = () => res();
-        qrImg.onerror = () => res();
-        qrImg.src = qrDataUrl;
-      });
-      ctx.drawImage(qrImg, 780, 1040, 200, 200);
+      if (!canvas) return;
 
       const link = document.createElement("a");
-      link.download = `siamxo-${stockCode.trim() || "share"}-card.png`;
+      link.download = `siamxo-${publishedId || stockCode.trim() || "share"}-card.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     } finally {

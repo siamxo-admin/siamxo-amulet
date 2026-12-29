@@ -14,6 +14,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { getPlanDisplayLabel } from "@/lib/plans";
+
 interface AdminUserRow {
   id: string;
   displayName: string;
@@ -286,7 +288,7 @@ export function AdminUsersClient() {
                         }`}
                       >
                         {user.planTier !== "free" ? <Crown className="h-2.5 w-2.5" /> : null}
-                        {user.planTier}
+                        {getPlanDisplayLabel(user.planTier)}
                       </span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -350,7 +352,7 @@ export function AdminUsersClient() {
                         ปลดแบน / ปกติ
                       </button>
                     ) : null}
-                    {user.visibilityStatus !== "restricted" ? (
+                    {user.planTier !== "admin" && user.visibilityStatus !== "restricted" ? (
                       <button
                         type="button"
                         disabled={busy}
@@ -361,7 +363,7 @@ export function AdminUsersClient() {
                         ลดการมองเห็น
                       </button>
                     ) : null}
-                    {user.visibilityStatus !== "suspended" ? (
+                    {user.planTier !== "admin" && user.visibilityStatus !== "suspended" ? (
                       <button
                         type="button"
                         disabled={busy}

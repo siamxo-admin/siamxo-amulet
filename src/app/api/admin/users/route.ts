@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminSession } from "@/lib/auth/admin";
+import { isAdminProfileRecord, isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
 import { logAuditEvent } from "@/lib/audit";
 import { isUuidString } from "@/lib/listing-utils";
@@ -67,6 +67,10 @@ export async function GET(req: NextRequest) {
 
   const users = (profiles ?? []).map((p) => {
     const c = countsMap.get(String(p.id)) ?? { total: 0, active: 0 };
+    const isAdminAccount = isAdminProfileRecord({
+      googleEmail: p.google_email ? String(p.google_email) : null,
+      lineUserId: p.line_user_id ? String(p.line_user_id) : null,
+    });
     return {
       id: String(p.id),
       displayName: String(p.display_name ?? ""),
@@ -77,7 +81,8 @@ export async function GET(req: NextRequest) {
       hasLineLogin: Boolean(p.line_user_id),
       province: p.province ? String(p.province) : "",
       kycStatus: String(p.kyc_status ?? "unverified"),
-      planTier: String(p.plan_tier ?? "free"),
+      planTier: isAdminAccount ? "admin" : String(p.plan_tier ?? "free"),
+      isAdminAccount,
       planExpiresAt: p.plan_expires_at ? String(p.plan_expires_at) : null,
       visibilityStatus: String(p.visibility_status ?? "normal"),
       restrictionNote: p.restriction_note ? String(p.restriction_note) : null,
@@ -117,11 +122,26 @@ export async function PATCH(req: NextRequest) {
 
   const { data: existing } = await admin
     .from("profiles")
-    .select("id, display_name, visibility_status, plan_tier, plan_expires_at")
+    .select("id, display_name, google_email, line_user_id, visibility_status, plan_tier, plan_expires_at")
     .eq("id", userId)
     .maybeSingle();
   if (!existing) {
     return NextResponse.json({ error: "ไม่พบสมาชิกนี้" }, { status: 404 });
+  }
+
+  const targetIsAdmin = isAdminProfileRecord({
+    googleEmail: existing.google_email ? String(existing.google_email) : null,
+    lineUserId: existing.line_user_id ? String(existing.line_user_id) : null,
+  });
+  if (
+    targetIsAdmin &&
+    body.visibilityStatus &&
+    body.visibilityStatus !== "normal"
+  ) {
+    return NextResponse.json(
+      { error: "ไม่สามารถระงับหรือลดการมองเห็นบัญชีผู้ดูแลระบบได้" },
+      { status: 400 }
+    );
   }
 
   const patch: Record<string, unknown> = {};

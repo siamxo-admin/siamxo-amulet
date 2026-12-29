@@ -224,6 +224,12 @@ function mapRowToListingAndSeller(
           },
         ];
 
+  const featuredUntilStr = r.featured_until ? String(r.featured_until) : undefined;
+  const featuredUntilMs = featuredUntilStr ? Date.parse(featuredUntilStr) : NaN;
+  const isFeaturedLive =
+    Boolean(r.is_featured) &&
+    (!Number.isFinite(featuredUntilMs) || featuredUntilMs > Date.now());
+
   const entityRaw = (r.entity ?? {}) as { slug?: string };
   const listing: Listing = {
     id: String(r.public_code ?? r.id),
@@ -239,8 +245,8 @@ function mapRowToListingAndSeller(
     region: String(r.region ?? "ภาคกลาง"),
     attributes: attrs as Listing["attributes"],
     media,
-    isFeatured: Boolean(r.is_featured),
-    featuredUntil: r.featured_until ? String(r.featured_until) : undefined,
+    isFeatured: isFeaturedLive,
+    featuredUntil: featuredUntilStr,
     expiresAt: r.expires_at ? String(r.expires_at) : undefined,
     lastBumpedAt: String(r.last_bumped_at ?? r.created_at ?? new Date().toISOString()),
     createdAt: String(r.created_at ?? new Date().toISOString()),

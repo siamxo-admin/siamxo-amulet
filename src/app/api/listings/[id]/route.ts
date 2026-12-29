@@ -26,7 +26,7 @@ async function findOwnedListing(
   const query = admin
     .from("listings")
     .select(
-      "id, public_code, vertical_id, seller_id, status, title, description, price_thb, price_type, province, region, attributes, tags, entity:catalog_entities(slug), media:listing_media(id, r2_key, webp_urls, sort_order, phash)"
+      "id, public_code, vertical_id, seller_id, status, expires_at, title, description, price_thb, price_type, province, region, attributes, tags, entity:catalog_entities(slug), media:listing_media(id, r2_key, webp_urls, sort_order, phash)"
     )
     .eq("seller_id", sellerId);
 
@@ -133,7 +133,7 @@ export async function PATCH(
 
   const { data: prof } = await admin
     .from("profiles")
-    .select("plan_tier, plan_expires_at")
+    .select("visibility_status, plan_tier, plan_expires_at")
     .eq("id", session.userId)
     .maybeSingle();
   const adminFlag = isAdminSession(session);
@@ -152,6 +152,16 @@ export async function PATCH(
 
   if (body.status && ["active", "paused", "sold", "hidden"].includes(body.status)) {
     if (body.status === "active") {
+      if (prof?.visibility_status === "suspended" && !adminFlag) {
+        return NextResponse.json(
+          {
+            error:
+              "บัญชีของคุณอยู่ระหว่างระงับสิทธิ์ชั่วคราว ไม่สามารถเปิดขายประกาศได้ กรุณาส่งคำชี้แจงในหน้าบัญชีของฉัน",
+          },
+          { status: 403 }
+        );
+      }
+
       if (limits.maxActiveListings !== null) {
         const { count: otherActive } = await admin
           .from("listings")
@@ -170,9 +180,20 @@ export async function PATCH(
         }
       }
 
-      nextExpiresAt = computeListingExpiresAt(effectiveTier, adminFlag);
-      patch.expires_at = nextExpiresAt;
-      patch.last_bumped_at = nowIso;
+      const existingExpiresMs = existing.expires_at
+        ? Date.parse(String(existing.expires_at))
+        : NaN;
+      const wasExpired =
+        Number.isFinite(existingExpiresMs) && existingExpiresMs < Date.now();
+
+      if (existing.status !== "active" || wasExpired) {
+        nextExpiresAt = computeListingExpiresAt(effectiveTier, adminFlag);
+        patch.expires_at = nextExpiresAt;
+      }
+      // Only bump timestamp on genuine expiry renewal — prevents paused->active spam bypassing bump cooldown
+      if (wasExpired) {
+        patch.last_bumped_at = nowIso;
+      }
     }
     patch.status = body.status;
     patch.sold_at = body.status === "sold" ? nowIso : null;

@@ -19,6 +19,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Star,
   Store,
   User,
   Wrench,
@@ -512,6 +513,19 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             </Link>
           </div>
           <div className="flex items-center gap-2">
+            {sessionUser ? (
+              <Link
+                href="/dashboard/boost"
+                className={`inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12.5px] font-semibold transition whitespace-nowrap ${
+                  pathname.startsWith("/dashboard/boost")
+                    ? "bg-sage-dark text-white ring-1 ring-sage-dark"
+                    : "bg-sage-soft text-sage-dark ring-1 ring-sage-line hover:bg-sage-dark hover:text-white"
+                }`}
+              >
+                <Star className="h-3 w-3 fill-current shrink-0" />
+                <span>ปักหมุดแนะนำ</span>
+              </Link>
+            ) : null}
             <Link
               href="/pricing"
               className="inline-flex h-7 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FFF8E6] via-[#FFF3D1] to-[#FDEBB8] px-3 text-[13px] font-bold text-[#8A5A00] ring-1 ring-amber-300/70 shadow-[0_1px_4px_rgba(217,155,38,0.18)] hover:brightness-[0.98] hover:ring-amber-400/80 transition whitespace-nowrap"
@@ -794,6 +808,19 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                       iconCls: "bg-amber-50 text-amber-600",
                       active: pathname === "/pricing",
                     },
+                    ...(sessionUser
+                      ? [
+                          {
+                            href: "/dashboard/boost",
+                            label: "ปักหมุดแนะนำ & โปรโมต",
+                            badge: "฿29+",
+                            badgeCls: "bg-sage-soft text-sage-dark",
+                            icon: Star,
+                            iconCls: "bg-sage-soft text-sage-dark",
+                            active: pathname.startsWith("/dashboard/boost"),
+                          },
+                        ]
+                      : []),
                     {
                       href: "/report",
                       label: "แจ้งปัญหา / รายงานประกาศ",

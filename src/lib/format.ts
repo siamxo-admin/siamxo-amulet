@@ -17,8 +17,9 @@ export function normalizeThaiQuery(raw: string): string {
 }
 
 export function formatRelativeThai(isoDate: string): string {
-  const now = new Date("2026-12-27T02:30:00+07:00").getTime();
   const then = new Date(isoDate).getTime();
+  if (!Number.isFinite(then)) return "";
+  const now = Date.now();
   const diffHours = Math.max(1, Math.floor((now - then) / (1000 * 60 * 60)));
   if (diffHours < 24) return `${diffHours} ชม.ที่แล้ว`;
   const diffDays = Math.floor(diffHours / 24);

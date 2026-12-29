@@ -8,7 +8,7 @@ import { AdSlot } from "@/components/AdSlot";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "จัดชุดสุดคุ้ม (Bundle) · เช่าพระเครื่องยกชุดราคาพิเศษ — SiamXO",
+  title: "จัดชุดสุดคุ้ม (Bundle) · เช่าพระเครื่องยกชุดราคาพิเศษ",
   description:
     "รวมโปรโมชันจัดชุดพระเครื่องและวัตถุมงคลราคาพิเศษจากร้านค้าบน SiamXO เปรียบเทียบราคาแยกซื้อกับราคาเหมาชุดได้ทันที",
 };

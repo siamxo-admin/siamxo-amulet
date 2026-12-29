@@ -184,11 +184,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (auto.verified && auto.transRef) {
-      const { count: dupCount } = await admin
-        .from("subscription_payments")
-        .select("id", { count: "exact", head: true })
-        .eq("trans_ref", auto.transRef);
-      if ((dupCount ?? 0) > 0) {
+      const [{ count: dupSub }, { count: dupBoost }] = await Promise.all([
+        admin
+          .from("subscription_payments")
+          .select("id", { count: "exact", head: true })
+          .eq("trans_ref", auto.transRef),
+        admin
+          .from("boost_orders")
+          .select("id", { count: "exact", head: true })
+          .eq("trans_ref", auto.transRef),
+      ]);
+      if ((dupSub ?? 0) + (dupBoost ?? 0) > 0) {
         return NextResponse.json(
           { error: "สลิปนี้ถูกใช้งานไปแล้ว กรุณาใช้สลิปการโอนใหม่" },
           { status: 409 }

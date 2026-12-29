@@ -46,6 +46,17 @@ async function runNightlyMaintenance(req: NextRequest) {
 
   const pausedCount = pauseErr ? 0 : expiredPaused?.length ?? 0;
 
+  // 1b. Clear expired paid Featured pins whose featured_until has passed
+  const { data: expiredFeatured, error: featErr } = await admin
+    .from("listings")
+    .update({ is_featured: false, featured_until: null, updated_at: nowIso })
+    .eq("is_featured", true)
+    .not("featured_until", "is", null)
+    .lt("featured_until", nowIso)
+    .select("id");
+
+  const clearedFeaturedCount = featErr ? 0 : expiredFeatured?.length ?? 0;
+
   // 2. Downgrade expired paid accounts back to 'free' (no data deleted)
   const { data: downgradedProfiles, error: downErr } = await admin
     .from("profiles")
@@ -257,6 +268,7 @@ async function runNightlyMaintenance(req: NextRequest) {
   const summary = {
     ranAt: nowIso,
     pausedExpiredListings: pausedCount,
+    clearedExpiredFeaturedListings: clearedFeaturedCount,
     downgradedProfiles: downgradedCount,
     cleanedStaleFreeListings: cleanedListingsCount,
     cleanedStorageFiles: cleanedFilesCount,

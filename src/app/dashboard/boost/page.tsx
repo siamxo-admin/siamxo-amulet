@@ -35,15 +35,15 @@ export default async function DashboardBoostPage({
             บัญชีและร้านของฉัน
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-[#A8A8A0]" />
-          <span className="font-medium text-ink">ดันประกาศเด่น (Featured / Bump)</span>
+          <span className="font-medium text-ink">ปักหมุดแนะนำ &amp; โปรโมตพระ</span>
         </nav>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <h1 className="text-xl sm:text-2xl font-bold text-ink inline-flex items-center gap-2">
             <Star className="h-5 w-5 text-sage-dark fill-sage-dark shrink-0" />
-            <span>ดันประกาศเด่น &amp; ปักหมุดแนะนำ</span>
+            <span>ปักหมุดแนะนำ &amp; โปรโมตพระ</span>
           </h1>
           <p className="text-[13.5px] text-[#666662]">
-            เพิ่มการมองเห็นขึ้นแถบ &quot;แนะนำ&quot; บนหน้าแรกและด้านบนสุดของหมวดหมู่
+            บริการเสริม (ชำระ PromptPay) เพื่อขึ้นแถบ &quot;พระเด่นแนะนำ&quot; หน้าแรกและด้านบนสุดของหมวดหมู่
           </p>
         </div>
       </div>

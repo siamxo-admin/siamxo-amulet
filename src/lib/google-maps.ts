@@ -11,7 +11,7 @@ export function isAllowedGoogleMapsUrl(raw: string): boolean {
     const host = u.hostname.toLowerCase();
     return (
       host === "maps.app.goo.gl" ||
-      host === "goo.gl" ||
+      (host === "goo.gl" && u.pathname.startsWith("/maps")) ||
       host === "maps.google.com" ||
       host === "maps.google.co.th" ||
       ((host === "www.google.com" ||

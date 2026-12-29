@@ -299,13 +299,25 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div className="px-4 py-3.5 sm:px-6 sm:py-4.5">
-            <div className="flex items-center justify-between gap-1 text-[11.5px] sm:text-[12px] font-medium text-[#A9C2CE]">
-              <span>แพ็กเกจร้านค้า</span>
+            <div className="flex items-center justify-between gap-2 text-[11.5px] sm:text-[12px] font-medium text-[#A9C2CE]">
+              <span className="truncate">แพ็กเกจร้านค้า</span>
               <Link
                 href="/pricing"
-                className="text-[11px] sm:text-[11.5px] font-semibold text-[#FFD27D] hover:underline whitespace-nowrap"
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full h-7 -my-1 px-2.5 sm:px-3 text-[11px] sm:text-[11.5px] font-bold whitespace-nowrap active:scale-95 transition ${
+                  planLimits.tier === "free"
+                    ? "bg-gradient-to-r from-[#FFE08A] via-[#FFD27D] to-[#F5B942] text-[#1A1A18] shadow-[0_2px_10px_rgba(255,210,125,0.28)] hover:brightness-105"
+                    : "bg-white/10 text-[#FFD27D] ring-1 ring-amber-300/40 hover:bg-white/20"
+                }`}
               >
-                {planLimits.tier === "free" ? "อัปเกรด →" : "จัดการ →"}
+                <Crown className="h-3 w-3 shrink-0" />
+                {planLimits.tier === "free" ? (
+                  <span>อัปเกรด</span>
+                ) : (
+                  <>
+                    <span className="sm:hidden">จัดการ</span>
+                    <span className="hidden sm:inline">จัดการแพ็กเกจ</span>
+                  </>
+                )}
               </Link>
             </div>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -327,13 +339,6 @@ export default async function DashboardPage() {
             >
               <Layers className="h-4 w-4 text-amber-600" />
               <span>จัดชุดโปร (Bundle)</span>
-            </Link>
-            <Link
-              href="/dashboard/boost"
-              className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-sage hover:bg-sage-soft/60 transition whitespace-nowrap"
-            >
-              <Star className="h-4 w-4 text-sage-dark" />
-              <span>ดันประกาศเด่น</span>
             </Link>
             <Link
               href="/dashboard/shipping-label"
@@ -361,6 +366,18 @@ export default async function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Mobile full-width Featured Pin CTA (between profile card & seller info) */}
+      <Link
+        href="/dashboard/boost"
+        className="sm:hidden flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#16262F] via-[#1C313C] to-[#15242C] px-4 text-[14.5px] font-bold text-[#FFD27D] shadow-sm ring-1 ring-amber-300/35 active:scale-[0.99] transition"
+      >
+        <Star className="h-4.5 w-4.5 fill-[#FFD27D] shrink-0" />
+        <span>ปักหมุดแนะนำสินค้า</span>
+        <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+          เริ่มต้น ฿29
+        </span>
+      </Link>
 
       {/* 1. Seller Info Card (before My Listings) */}
       <section className="card-float p-4 sm:p-6 space-y-4 sm:space-y-5">
@@ -461,6 +478,13 @@ export default async function DashboardPage() {
       <DashboardListingsManager
         initialListings={myListings}
         initialBumpStatus={bumpStatus}
+        seller={{
+          displayName: profile.displayName,
+          phone: profile.phonePublic,
+          lineId: profile.lineIdPublic,
+          province: profile.province,
+          kycVerified: session.kycStatus === "verified",
+        }}
       />
     </div>
   );
