@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { computeImageDHash, findDuplicateHashes } from "@/lib/image-hash";
-import { processImageVersions } from "@/lib/image-optimize";
+import { compressImageForAiScan, processImageVersions } from "@/lib/image-optimize";
 import type { AiScanResult } from "@/types/collectible";
 import type { ShortScriptResult } from "@/app/api/ai/script/route";
 
@@ -234,14 +234,20 @@ export function BulkImporterClient({
     updateRow(row.uid, { status: "analyzing", errorMsg: undefined });
     try {
       const formData = new FormData();
-      if (row.file) formData.append("image", row.file);
+      if (row.file) {
+        const compressed = await compressImageForAiScan(row.file);
+        formData.append("image", compressed);
+      }
       formData.append("hint", row.title);
       const res = await fetch("/api/ai/scan", { method: "POST", body: formData });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         updateRow(row.uid, {
           status: "error",
-          errorMsg: data.error || "วิเคราะห์ไม่สำเร็จ",
+          errorMsg:
+            res.status === 413
+              ? "ขนาดรูปใหญ่เกินไป กรุณาใช้รูปขนาดเล็กลง"
+              : data.error || `วิเคราะห์ไม่สำเร็จ (${res.status})`,
         });
         if (res.status === 429) {
           setBannerError(data.error || "ครบโควตาสแกน AI วันนี้แล้ว");

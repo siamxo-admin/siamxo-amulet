@@ -8,6 +8,11 @@ import {
   resolveEffectivePlanTier,
 } from "@/lib/plans";
 import { logAuditEvent } from "@/lib/audit";
+import {
+  formatDurationRemainingThai,
+  getUserBumpStatus,
+  type UserBumpStatus,
+} from "@/lib/bump-quota";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 async function findOwnedListing(
@@ -255,7 +260,48 @@ export async function PATCH(
     patch.attributes = nextAttrs;
   }
 
+  let preBumpStatus: UserBumpStatus | null = null;
   if (body.bump) {
+    preBumpStatus = await getUserBumpStatus(session.userId, effectiveTier, adminFlag);
+    const listingKey = String(existing.public_code ?? existing.id);
+
+    // 1. Per-listing cooldown check
+    if (preBumpStatus.cooldownHours > 0) {
+      const lastManualBump = preBumpStatus.itemLastBumpedAt[listingKey];
+      if (lastManualBump) {
+        const nextAllowedMs =
+          Date.parse(lastManualBump) + preBumpStatus.cooldownHours * 60 * 60 * 1000;
+        const remainingMs = nextAllowedMs - Date.now();
+        if (remainingMs > 0) {
+          return NextResponse.json(
+            {
+              error: `องค์นี้เพิ่งถูกดันประกาศไปแล้ว กรุณารออีก ${formatDurationRemainingThai(remainingMs)} จึงจะดันซ้ำได้`,
+              code: "BUMP_COOLDOWN",
+              nextAvailableAt: new Date(nextAllowedMs).toISOString(),
+              bumpStatus: preBumpStatus,
+            },
+            { status: 429 }
+          );
+        }
+      }
+    }
+
+    // 2. Daily shop bump quota check
+    if (
+      preBumpStatus.dailyLimit !== null &&
+      preBumpStatus.usedToday >= preBumpStatus.dailyLimit
+    ) {
+      return NextResponse.json(
+        {
+          error: `คุณใช้สิทธิ์ดันประกาศครบโควต้าวันนี้แล้ว (${preBumpStatus.usedToday}/${preBumpStatus.dailyLimit} ครั้ง) — รอรีเซ็ตเวลา 00:00 น. หรืออัปเกรดแพ็กเกจ`,
+          code: "BUMP_DAILY_LIMIT",
+          nextAvailableAt: preBumpStatus.nextResetAt,
+          bumpStatus: preBumpStatus,
+        },
+        { status: 429 }
+      );
+    }
+
     patch.last_bumped_at = nowIso;
   }
 
@@ -315,7 +361,7 @@ export async function PATCH(
     }
   }
 
-  void logAuditEvent(req, {
+  const auditPromise = logAuditEvent(req, {
     actorId: session.userId,
     eventType: body.bump ? "listing_bump" : "listing_update",
     targetType: "listing",
@@ -326,11 +372,35 @@ export async function PATCH(
     },
   });
 
+  let updatedBumpStatus: UserBumpStatus | undefined;
+  if (body.bump) {
+    await auditPromise;
+    const listingKey = String(existing.public_code ?? existing.id);
+    if (preBumpStatus) {
+      const nextUsed = preBumpStatus.usedToday + 1;
+      updatedBumpStatus = {
+        ...preBumpStatus,
+        usedToday: nextUsed,
+        remainingToday:
+          preBumpStatus.dailyLimit === null
+            ? null
+            : Math.max(0, preBumpStatus.dailyLimit - nextUsed),
+        itemLastBumpedAt:
+          preBumpStatus.cooldownHours > 0
+            ? { ...preBumpStatus.itemLastBumpedAt, [listingKey]: nowIso }
+            : preBumpStatus.itemLastBumpedAt,
+      };
+    }
+  } else {
+    void auditPromise;
+  }
+
   return NextResponse.json({
     ok: true,
     id: String(existing.public_code ?? existing.id),
     status: body.status ?? existing.status,
     expiresAt: nextExpiresAt,
+    ...(updatedBumpStatus ? { bumpStatus: updatedBumpStatus } : {}),
   });
 }
 

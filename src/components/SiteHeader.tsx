@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  BookOpen,
   Camera,
   ChevronDown,
+  ChevronRight,
   Crown,
   Heart,
+  Layers,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -16,7 +19,9 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Store,
   User,
+  Wrench,
   X,
 } from "lucide-react";
 import type { VerticalConfig } from "@/types/collectible";
@@ -45,6 +50,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   useEffect(() => {
     setCatOpen(false);
     setProfileOpen(false);
+    setMobileMenuOpen(false);
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((data) =>
@@ -59,6 +65,20 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
       )
       .catch(() => {});
   }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    }
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -89,10 +109,27 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
     setMobileMenuOpen(false);
   }
 
+  const planBadge = sessionUser
+    ? sessionUser.planTier === "admin"
+      ? { label: "Admin", cls: "bg-ink text-white", crown: false }
+      : sessionUser.planTier === "premium_plus"
+      ? { label: "Premium+", cls: "bg-amber-600 text-white", crown: true }
+      : sessionUser.planTier === "premium"
+      ? { label: "Premium", cls: "bg-amber-500 text-white", crown: true }
+      : sessionUser.planTier === "pro"
+      ? { label: "Pro", cls: "bg-cerulean-soft text-cerulean", crown: true }
+      : { label: "Free", cls: "bg-[#EFEFEA] text-[#555550]", crown: false }
+    : null;
+
+  const mobileCategoryPreview = vertical.entities
+    .filter((e) => e.entityType !== "monk")
+    .slice(0, 6);
+
   return (
+    <>
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md shadow-[0_2px_12px_rgba(23,23,21,0.08)]">
       {/* Row 1: Brand + Spacious Search Bar + Account & Primary CTA */}
-      <div className="mx-auto flex h-[60px] max-w-[1320px] items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 md:h-[60px] max-w-[1320px] items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6">
         {/* Brand */}
         <Link href="/" className="shrink-0 flex items-center" aria-label="SiamXO หน้าแรก">
           <BrandLogo size="sm" />
@@ -377,29 +414,44 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </Link>
         </div>
 
-        {/* Mobile compact controls */}
-        <div className="flex md:hidden items-center gap-1.5 shrink-0">
-          <Link
-            href="/scan"
-            aria-label="ค้นหาด้วยรูป"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F3F0] text-cerulean"
-          >
-            <Camera className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/sell"
-            className="inline-flex h-9 items-center gap-1 rounded-full bg-brand px-3 text-xs font-semibold text-white"
-          >
-            <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            ลงขาย
-          </Link>
+        {/* Mobile compact controls — clear Login / Profile access + Menu */}
+        <div className="flex md:hidden items-center gap-2 shrink-0">
+          {sessionUser ? (
+            <Link
+              href="/dashboard"
+              aria-label="บัญชีและร้านของฉัน"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F3F3F0] pl-1 pr-2.5 text-[12.5px] font-semibold text-ink max-w-[136px]"
+            >
+              {sessionUser.avatarUrl ? (
+                <img
+                  src={sessionUser.avatarUrl}
+                  alt={sessionUser.displayName}
+                  className="h-7 w-7 rounded-full object-cover ring-1 ring-black/10 shrink-0"
+                />
+              ) : (
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white shrink-0">
+                  {sessionUser.displayName.slice(0, 1)}
+                </span>
+              )}
+              <span className="truncate">{sessionUser.displayName}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-brand px-3.5 text-[13px] font-semibold text-white shadow-xs active:scale-95 transition"
+            >
+              <User className="h-3.5 w-3.5 shrink-0" />
+              <span>เข้าสู่ระบบ</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label="เมนู"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F3F0] text-ink"
+            aria-label="เมนูทั้งหมด"
+            aria-expanded={mobileMenuOpen}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F3F0] text-ink active:scale-95 transition"
           >
-            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
           </button>
         </div>
       </div>
@@ -471,11 +523,11 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
         </div>
       </nav>
 
-      {/* Mobile search bar */}
+      {/* Mobile search bar with inline AI Camera icon */}
       <div className="md:hidden px-4 pb-2.5 bg-white">
         <form
           onSubmit={handleSearch}
-          className="flex h-10 items-center gap-2 rounded-full bg-[#F3F3F0] px-3.5"
+          className="flex h-10 items-center gap-2 rounded-full bg-[#F3F3F0] pl-3.5 pr-1.5 focus-within:bg-white focus-within:ring-2 focus-within:ring-cerulean/25 transition"
         >
           <Search className="h-4 w-4 text-[#787872] shrink-0" />
           <input
@@ -483,80 +535,337 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อพระ, เกจิ, ปี พ.ศ..."
-            className="w-full bg-transparent text-[15px] text-ink placeholder:text-[#888882] focus:outline-none"
+            className="w-full bg-transparent text-[16px] md:text-[15px] text-ink placeholder:text-[#888882] focus:outline-none"
           />
+          <Link
+            href="/scan"
+            aria-label="สแกนค้นหาด้วยรูป"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-cerulean shadow-2xs"
+          >
+            <Camera className="h-4 w-4" />
+          </Link>
         </form>
       </div>
 
-      {/* Mobile menu drawer */}
+    </header>
+
+      {/* Mobile Full-Height Slide-Over Drawer (outside <header> so backdrop-blur never traps fixed positioning) */}
       {mobileMenuOpen ? (
-        <div className="md:hidden border-t border-black/[0.06] bg-white px-4 py-3 flex flex-col gap-1 text-[14.5px]">
-          <Link href={vertical.routeBase} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            ตลาดพระเครื่องทั้งหมด
-          </Link>
-          <Link href="/bundles" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-amber-800 hover:bg-amber-50">
-            จัดชุดสุดคุ้ม (Bundle)
-          </Link>
-          <Link href="/services" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            งานช่าง & บริการ 77 จังหวัด
-          </Link>
-          <Link href="/scan" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-cerulean hover:bg-cerulean-soft">
-            สแกนรูปเช็กรุ่น (ฟรี)
-          </Link>
-          <Link href="/knowledge" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            บทความ & คู่มือ
-          </Link>
-          <Link href="/favorites" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            รายการที่ถูกใจ / บันทึกไว้
-          </Link>
-          <Link href="/report" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            แจ้งปัญหา / รายงานประกาศ
-          </Link>
-          <Link href="/sell" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-brand hover:bg-brand-soft">
-            ลงประกาศขายฟรี
-          </Link>
-          {sessionUser ? (
-            <div className="border-t border-black/[0.06] mt-1 pt-2 flex flex-col gap-0.5">
-              <Link
-                href="/dashboard"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]"
-              >
-                {sessionUser.avatarUrl ? (
-                  <img
-                    src={sessionUser.avatarUrl}
-                    alt={sessionUser.displayName}
-                    className="h-6 w-6 rounded-full object-cover"
-                  />
-                ) : null}
-                <span>บัญชีและร้านของฉัน ({sessionUser.displayName})</span>
-              </Link>
-              <Link
-                href="/dashboard/settings"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]"
-              >
-                ตั้งค่าข้อมูลผู้ขาย
-              </Link>
+        <div
+          className="fixed inset-0 z-50 md:hidden flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="เมนูทั้งหมด"
+        >
+          {/* Dimmed backdrop */}
+          <button
+            type="button"
+            aria-label="ปิดเมนู"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+          />
+
+          {/* Drawer sheet */}
+          <aside className="relative z-10 flex h-full w-[min(86vw,340px)] flex-col bg-[#FAF9F6] shadow-[-12px_0_36px_rgba(23,23,21,0.18)]">
+            {/* Drawer Header */}
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white px-4">
+              <BrandLogo size="sm" />
               <button
                 type="button"
-                onClick={handleLogout}
-                className="rounded-xl px-3 py-2 text-left font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="ปิดเมนู"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F3F0] text-ink active:scale-95 transition"
               >
-                ออกจากระบบ
+                <X className="h-4.5 w-4.5" />
               </button>
             </div>
-          ) : (
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3] border-t border-black/[0.06] mt-1 pt-3"
-            >
-              เข้าสู่ระบบ / สมัครด้วย LINE
-            </Link>
-          )}
+
+            {/* Scrollable Body */}
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+              {/* Account Card */}
+              {sessionUser ? (
+                <div className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_10px_rgba(23,23,21,0.05)] ring-1 ring-black/[0.05]">
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 p-3.5 active:bg-[#F7F7F4] transition"
+                  >
+                    {sessionUser.avatarUrl ? (
+                      <img
+                        src={sessionUser.avatarUrl}
+                        alt={sessionUser.displayName}
+                        className="h-11 w-11 rounded-full object-cover ring-1 ring-black/10 shrink-0"
+                      />
+                    ) : (
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand text-[15px] font-bold text-white shrink-0">
+                        {sessionUser.displayName.slice(0, 1)}
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="truncate text-[15px] font-bold text-ink">
+                          {sessionUser.displayName}
+                        </span>
+                        {planBadge ? (
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${planBadge.cls}`}
+                          >
+                            {planBadge.crown ? <Crown className="h-2.5 w-2.5" /> : null}
+                            {planBadge.label}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-[12px] text-[#666662]">
+                        จัดการหน้าร้านและประกาศของคุณ
+                      </p>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-[#A8A8A2] shrink-0" />
+                  </Link>
+                  <div className="grid grid-cols-2 divide-x divide-black/[0.06] border-t border-black/[0.06] bg-[#FCFCFA]">
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex h-10 items-center justify-center gap-1.5 text-[13px] font-medium text-ink active:bg-[#F2F2EE]"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5 text-cerulean" />
+                      หน้าร้านของฉัน
+                    </Link>
+                    <Link
+                      href="/dashboard/settings"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex h-10 items-center justify-center gap-1.5 text-[13px] font-medium text-ink active:bg-[#F2F2EE]"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[#666662]" />
+                      ตั้งค่าร้านค้า
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(23,23,21,0.05)] ring-1 ring-black/[0.05] space-y-3">
+                  <div>
+                    <p className="text-[15px] font-bold text-ink">เข้าสู่ระบบ SiamXO</p>
+                    <p className="mt-0.5 text-[12.5px] text-[#666662]">
+                      ลงขายพระฟรี จัดการหน้าร้าน และบันทึกรายการที่ถูกใจ
+                    </p>
+                  </div>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex h-10.5 w-full items-center justify-center gap-2 rounded-full bg-brand px-4 text-[14px] font-semibold text-white shadow-xs active:scale-[0.98] transition"
+                  >
+                    <User className="h-4 w-4" />
+                    เข้าสู่ระบบ / สมัครสมาชิก
+                  </Link>
+                </div>
+              )}
+
+              {/* Section 1: Explore */}
+              <div className="space-y-1.5">
+                <p className="px-1.5 text-[11.5px] font-semibold tracking-wide text-[#787872]">
+                  สำรวจตลาด
+                </p>
+                <div className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(23,23,21,0.04)] ring-1 ring-black/[0.05] divide-y divide-black/[0.05]">
+                  {[
+                    {
+                      href: vertical.routeBase,
+                      label: "ตลาดพระเครื่องทั้งหมด",
+                      icon: Store,
+                      iconCls: "bg-[#F3F3F0] text-ink",
+                      active: pathname === vertical.routeBase,
+                    },
+                    {
+                      href: "/bundles",
+                      label: "จัดชุดสุดคุ้ม (Bundle)",
+                      icon: Layers,
+                      iconCls: "bg-amber-50 text-amber-700",
+                      active: pathname.startsWith("/bundles"),
+                    },
+                    {
+                      href: "/services",
+                      label: "งานช่าง & เลี่ยมกรอบ",
+                      icon: Wrench,
+                      iconCls: "bg-cerulean-soft text-cerulean",
+                      active: pathname.startsWith("/services"),
+                    },
+                    {
+                      href: "/knowledge",
+                      label: "บทความ & คู่มือ",
+                      icon: BookOpen,
+                      iconCls: "bg-[#F3F3F0] text-[#4B4B47]",
+                      active: pathname.startsWith("/knowledge"),
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center gap-3 px-3.5 py-2.5 transition active:bg-[#F5F5F2] ${
+                          item.active ? "bg-cerulean-soft/60" : ""
+                        }`}
+                      >
+                        <span
+                          className={`inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl ${item.iconCls}`}
+                        >
+                          <Icon className="h-4.5 w-4.5" />
+                        </span>
+                        <span
+                          className={`flex-1 truncate text-[14.5px] ${
+                            item.active
+                              ? "font-semibold text-cerulean"
+                              : "font-medium text-ink"
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-[#B4B4AE] shrink-0" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Section 2: Quick Categories */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-1.5">
+                  <p className="text-[11.5px] font-semibold tracking-wide text-[#787872]">
+                    หมวดพระยอดนิยม
+                  </p>
+                  <Link
+                    href={vertical.routeBase}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-[12px] font-semibold text-cerulean"
+                  >
+                    ดูทั้งหมด
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {mobileCategoryPreview.map((entity) => {
+                    const href = `${vertical.routeBase}/${entity.slug}`;
+                    const active = pathname === href;
+                    return (
+                      <Link
+                        key={entity.slug}
+                        href={href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition ${
+                          active
+                            ? "bg-cerulean text-white"
+                            : "bg-white text-[#3B3B37] ring-1 ring-black/[0.07] active:bg-[#F2F2EE]"
+                        }`}
+                      >
+                        {entity.nameTh}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Section 3: Tools & Support */}
+              <div className="space-y-1.5">
+                <p className="px-1.5 text-[11.5px] font-semibold tracking-wide text-[#787872]">
+                  เครื่องมือและช่วยเหลือ
+                </p>
+                <div className="overflow-hidden rounded-2xl bg-white shadow-[0_2px_8px_rgba(23,23,21,0.04)] ring-1 ring-black/[0.05] divide-y divide-black/[0.05]">
+                  {[
+                    {
+                      href: "/scan",
+                      label: "สแกนรูปเช็กรุ่น AI",
+                      badge: "ฟรี",
+                      badgeCls: "bg-cerulean-soft text-cerulean",
+                      icon: Camera,
+                      iconCls: "bg-cerulean-soft text-cerulean",
+                      active: pathname === "/scan",
+                    },
+                    {
+                      href: "/favorites",
+                      label: "รายการที่ถูกใจ",
+                      icon: Heart,
+                      iconCls: "bg-brand-soft text-brand",
+                      active: pathname === "/favorites",
+                    },
+                    {
+                      href: "/pricing",
+                      label: "แพ็กเกจร้านค้า",
+                      badge: "Pro",
+                      badgeCls: "bg-amber-100 text-amber-800",
+                      icon: Crown,
+                      iconCls: "bg-amber-50 text-amber-600",
+                      active: pathname === "/pricing",
+                    },
+                    {
+                      href: "/report",
+                      label: "แจ้งปัญหา / รายงานประกาศ",
+                      icon: ShieldCheck,
+                      iconCls: "bg-[#F3F3F0] text-[#4B4B47]",
+                      active: pathname === "/report",
+                    },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center gap-3 px-3.5 py-2.5 transition active:bg-[#F5F5F2] ${
+                          item.active ? "bg-cerulean-soft/60" : ""
+                        }`}
+                      >
+                        <span
+                          className={`inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl ${item.iconCls}`}
+                        >
+                          <Icon className="h-4.5 w-4.5" />
+                        </span>
+                        <span
+                          className={`flex-1 truncate text-[14.5px] ${
+                            item.active
+                              ? "font-semibold text-cerulean"
+                              : "font-medium text-ink"
+                          }`}
+                        >
+                          {item.label}
+                        </span>
+                        {item.badge ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold leading-none ${item.badgeCls}`}
+                          >
+                            {item.badge}
+                          </span>
+                        ) : null}
+                        <ChevronRight className="h-4 w-4 text-[#B4B4AE] shrink-0" />
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Sticky Footer */}
+            <div className="shrink-0 border-t border-black/[0.06] bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              {sessionUser ? (
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex h-10.5 w-full items-center justify-center gap-2 rounded-full bg-red-50 text-[14px] font-semibold text-red-600 ring-1 ring-red-100 active:bg-red-100 transition cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4" />
+                  ออกจากระบบ
+                </button>
+              ) : (
+                <Link
+                  href="/sell"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex h-10.5 w-full items-center justify-center gap-1.5 rounded-full bg-[#F3F3F0] text-[14px] font-semibold text-ink active:bg-[#E8E8E3] transition"
+                >
+                  <Plus className="h-4 w-4" />
+                  ลงขายพระเครื่องฟรี
+                </Link>
+              )}
+            </div>
+          </aside>
         </div>
       ) : null}
-    </header>
+    </>
   );
 }

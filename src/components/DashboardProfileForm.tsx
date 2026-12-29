@@ -35,11 +35,13 @@ const CONTACT_STORAGE_KEY = "siamxo-seller-contact-v1";
 interface DashboardProfileFormProps {
   initialProfile: SellerProfilePayload;
   planLimits: PlanLimits;
+  returnTo?: string | null;
 }
 
 export function DashboardProfileForm({
   initialProfile,
   planLimits,
+  returnTo = null,
 }: DashboardProfileFormProps) {
   const router = useRouter();
   const [displayName, setDisplayName] = useState(initialProfile.displayName);
@@ -234,6 +236,12 @@ export function DashboardProfileForm({
       }
 
       setJustSaved(true);
+      if (returnTo && phonePublic.trim()) {
+        setSavedMsg("บันทึกช่องทางติดต่อแล้ว กำลังพาคุณกลับไปลงประกาศ...");
+        router.refresh();
+        setTimeout(() => router.push(returnTo), 600);
+        return;
+      }
       setSavedMsg(
         "บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว — ระบบจะช่วยกรอกให้อัตโนมัติทุกครั้งที่ลงประกาศ"
       );
@@ -247,11 +255,11 @@ export function DashboardProfileForm({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3.5 sm:space-y-5">
       {/* Storefront Appearance: Avatar + Cover Banner */}
       <section className="card-float overflow-hidden">
         {/* Live Cover Preview */}
-        <div className="relative z-0 h-36 sm:h-48 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+        <div className="relative z-0 h-32 sm:h-48 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
           {coverUrl ? (
             <img
               src={coverUrl}
@@ -260,14 +268,14 @@ export function DashboardProfileForm({
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center px-4 text-center">
-              <span className="text-[13px] font-medium text-[#666662]">
+              <span className="text-[12.5px] sm:text-[13px] font-medium text-[#666662]">
                 รูปปกหน้าร้าน (แนะนำแนวนอน 3:1 · เช่น 1440×480)
               </span>
             </div>
           )}
 
           {/* Cover Actions */}
-          <div className="absolute right-3 top-3 flex items-center gap-2">
+          <div className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3 flex items-center gap-1.5 sm:gap-2">
             {planLimits.coverIsEarlyAccess ? (
               <span className="hidden sm:inline-block rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
                 สิทธิ์เปิดให้ลองใช้ช่วงเปิดตัว
@@ -276,7 +284,7 @@ export function DashboardProfileForm({
 
             {planLimits.canUploadCover ? (
               <>
-                <label className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/95 px-3.5 text-[12.5px] font-semibold text-ink shadow-sm hover:bg-white transition cursor-pointer">
+                <label className="inline-flex h-8 sm:h-9 items-center gap-1.5 rounded-full bg-white/95 px-3 sm:px-3.5 text-[12px] sm:text-[12.5px] font-semibold text-ink shadow-md hover:bg-white active:scale-95 transition cursor-pointer">
                   {uploadingMedia === "cover" ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-cerulean" />
                   ) : (
@@ -301,7 +309,7 @@ export function DashboardProfileForm({
                     disabled={uploadingMedia !== null}
                     onClick={() => void handleRemoveMedia("cover")}
                     aria-label="ลบรูปปก"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#555550] shadow-sm hover:bg-red-50 hover:text-red-600 transition cursor-pointer disabled:opacity-60"
+                    className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white/95 text-[#555550] shadow-md hover:bg-red-50 hover:text-red-600 active:scale-95 transition cursor-pointer disabled:opacity-60"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -316,10 +324,10 @@ export function DashboardProfileForm({
         </div>
 
         {/* Avatar Overlay Bar */}
-        <div className="relative z-10 px-6 pt-4 pb-5 sm:px-7">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="relative z-10 -mt-14 sm:-mt-16 h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-brand ring-4 ring-white shadow-md flex items-center justify-center text-2xl font-bold text-white">
+        <div className="relative z-10 px-4 pt-3 pb-4 sm:px-7 sm:pt-4 sm:pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <div className="flex items-end sm:items-start gap-3 sm:gap-4 min-w-0">
+              <div className="relative z-10 -mt-12 sm:-mt-16 h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl bg-brand ring-4 ring-white shadow-md flex items-center justify-center text-2xl font-bold text-white">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -330,16 +338,21 @@ export function DashboardProfileForm({
                   displayName.slice(0, 1)
                 )}
               </div>
-              <div>
-                <div className="text-[16px] font-bold text-ink">{displayName}</div>
-                <p className="text-[12.5px] text-[#666662]">
+              <div className="min-w-0 pb-0.5 sm:pb-0">
+                <div className="text-[16px] sm:text-[17px] font-bold text-ink truncate">
+                  {displayName}
+                </div>
+                <p className="hidden sm:block text-[12.5px] text-[#666662]">
                   รูปโปรไฟล์ที่อัปโหลดเองจะถูกยึดเป็นหลักทุกช่องทาง (LINE และ Google)
+                </p>
+                <p className="sm:hidden text-[11.5px] text-[#666662] leading-snug">
+                  รูปหลักใช้ร่วมกับ LINE &amp; Google
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <label className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F5F5F3] px-4 text-[13px] font-semibold text-ink hover:bg-cerulean-soft hover:text-cerulean transition cursor-pointer">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <label className="inline-flex h-10 sm:h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-[#F5F5F3] px-4 text-[13px] font-semibold text-ink hover:bg-cerulean-soft hover:text-cerulean active:scale-[0.99] transition cursor-pointer">
                 {uploadingMedia === "avatar" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
@@ -363,7 +376,7 @@ export function DashboardProfileForm({
                   type="button"
                   disabled={uploadingMedia !== null}
                   onClick={() => void handleRemoveMedia("avatar")}
-                  className="inline-flex h-9 items-center gap-1 rounded-full bg-white px-3 text-[12.5px] font-medium text-[#666662] ring-1 ring-black/[0.08] hover:bg-red-50 hover:text-red-600 transition cursor-pointer disabled:opacity-60"
+                  className="inline-flex h-10 sm:h-9 shrink-0 items-center justify-center gap-1 rounded-full bg-white px-4 sm:px-3 text-[13px] sm:text-[12.5px] font-medium text-[#666662] ring-1 ring-black/[0.08] hover:bg-red-50 hover:text-red-600 active:scale-[0.99] transition cursor-pointer disabled:opacity-60"
                 >
                   ลบรูป
                 </button>
@@ -372,13 +385,13 @@ export function DashboardProfileForm({
           </div>
 
           {mediaNotice ? (
-            <div className="mt-4 flex items-center gap-2 rounded-xl bg-sage-soft px-4 py-2.5 text-[13px] font-medium text-sage-dark">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <div className="mt-3.5 sm:mt-4 flex items-start sm:items-center gap-2 rounded-xl bg-sage-soft px-3.5 py-2.5 text-[12.5px] sm:text-[13px] font-medium text-sage-dark leading-snug">
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0" />
               <span>{mediaNotice}</span>
             </div>
           ) : null}
           {mediaError ? (
-            <div className="mt-4 rounded-xl bg-red-50 px-4 py-2.5 text-[13px] font-medium text-red-700">
+            <div className="mt-3.5 sm:mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-[12.5px] sm:text-[13px] font-medium text-red-700 leading-snug">
               {mediaError}
             </div>
           ) : null}
@@ -386,11 +399,13 @@ export function DashboardProfileForm({
       </section>
 
       {/* Main Profile & Seller Defaults Form */}
-      <form onSubmit={handleSave} className="card-float p-6 sm:p-7 space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-black/[0.06] pb-4">
+      <form onSubmit={handleSave} className="card-float p-4 sm:p-7 space-y-5 sm:space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-black/[0.06] pb-3.5 sm:pb-4">
           <div>
-            <h2 className="text-[18px] font-bold text-ink">ข้อมูลผู้ขายและการตั้งค่าเริ่มต้น</h2>
-            <p className="mt-0.5 text-[13.5px] text-[#555550]">
+            <h2 className="text-[16.5px] sm:text-[18px] font-bold text-ink">
+              ข้อมูลผู้ขายและการตั้งค่าเริ่มต้น
+            </h2>
+            <p className="mt-0.5 text-[12.5px] sm:text-[13.5px] text-[#555550] leading-snug">
               กรอกครั้งเดียว ระบบจะดึงไปเติมให้อัตโนมัติเวลาลงประกาศและใช้สร้างใบจ่าหน้าซองพัสดุ
             </p>
           </div>
@@ -398,11 +413,16 @@ export function DashboardProfileForm({
 
         {/* Section 1: Public Contact & Storefront Bio */}
         <div className="space-y-3.5">
-          <div className="flex items-center gap-2 text-[14px] font-bold text-ink">
-            <Phone className="h-4 w-4 text-cerulean" />
-            1. ข้อมูลร้านค้าและช่องทางติดต่อ (แสดงให้ผู้สนใจซื้อติดต่อคุณโดยตรง)
+          <div className="flex items-start gap-2 text-[14px] font-bold text-ink leading-snug">
+            <Phone className="h-4 w-4 text-cerulean shrink-0 mt-0.5" />
+            <span>
+              1. ข้อมูลร้านค้าและช่องทางติดต่อ{" "}
+              <span className="block sm:inline text-[12px] sm:text-[14px] font-normal sm:font-bold text-[#666662] sm:text-ink">
+                (แสดงให้ผู้สนใจซื้อติดต่อคุณโดยตรง)
+              </span>
+            </span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
                 ชื่อร้าน / ชื่อที่แสดง *
@@ -414,7 +434,7 @@ export function DashboardProfileForm({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="เช่น ร้านพระสวย"
-                className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] sm:text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               />
               <p className="mt-1 text-[11.5px] text-[#787872]">ต้องไม่ซ้ำกับร้านอื่น</p>
             </div>
@@ -424,10 +444,12 @@ export function DashboardProfileForm({
               </label>
               <input
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 value={phonePublic}
                 onChange={(e) => setPhonePublic(e.target.value)}
                 placeholder="08xxxxxxxx"
-                className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14px] text-ink tabular-nums focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] sm:text-[14px] text-ink tabular-nums focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               />
             </div>
             <div>
@@ -436,10 +458,12 @@ export function DashboardProfileForm({
               </label>
               <input
                 type="text"
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={lineIdPublic}
                 onChange={(e) => setLineIdPublic(e.target.value)}
                 placeholder="เช่น @shopname"
-                className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] sm:text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               />
             </div>
             <div>
@@ -456,7 +480,7 @@ export function DashboardProfileForm({
               <label className="text-[13px] font-semibold text-[#3B3B37]">
                 แนะนำร้าน / Bio ร้าน (แสดงบนหน้าร้านของคุณ)
               </label>
-              <span className="text-[11.5px] text-[#787872] tabular-nums">
+              <span className="text-[11.5px] text-[#787872] tabular-nums shrink-0">
                 {bio.length}/300
               </span>
             </div>
@@ -466,27 +490,27 @@ export function DashboardProfileForm({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder={"เช่น รับประกันพระแท้ตามมาตรฐานสากล\nจัดส่งไวแพ็กกันกระแทกอย่างดี นัดรับได้ในพื้นที่"}
-              className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[14px] text-ink leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+              className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[16px] sm:text-[14px] text-ink leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
             />
           </div>
 
           {/* Google Maps Storefront Pin (Pro / Premium / Admin) */}
           <div className="space-y-1.5 pt-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="flex items-center gap-1.5 text-[13px] font-semibold text-[#3B3B37]">
-                <MapPin className="h-3.5 w-3.5 text-brand" />
-                ลิงก์ตำแหน่งร้านบน Google Maps (แสดงแผนที่บนหน้าร้าน)
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+              <label className="flex items-start sm:items-center gap-1.5 text-[13px] font-semibold text-[#3B3B37] leading-snug">
+                <MapPin className="h-3.5 w-3.5 text-brand shrink-0 mt-0.5 sm:mt-0" />
+                <span>ลิงก์ตำแหน่งร้านบน Google Maps (แสดงแผนที่บนหน้าร้าน)</span>
               </label>
               {!planLimits.canUseGoogleMaps ? (
                 <Link
                   href="/pricing"
-                  className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200 transition"
+                  className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900 hover:bg-amber-200 transition"
                 >
                   <Lock className="h-3 w-3" />
                   สำหรับ Pro / Premium →
                 </Link>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-semibold text-cerulean">
+                <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-semibold text-cerulean">
                   <Crown className="h-3 w-3" />
                   เปิดใช้งานแล้ว
                 </span>
@@ -494,18 +518,21 @@ export function DashboardProfileForm({
             </div>
             <input
               type="url"
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
               disabled={!planLimits.canUseGoogleMaps}
               value={googleMapsUrl}
               onChange={(e) => setGoogleMapsUrl(e.target.value)}
               placeholder={
                 planLimits.canUseGoogleMaps
-                  ? "วางลิงก์จาก Google Maps เช่น https://maps.app.goo.gl/... หรือ https://www.google.com/maps/place/..."
-                  : "อัปเกรดเป็น Pro หรือ Premium เพื่อแสดงแผนที่หน้าร้านและปุ่มนำทาง Google Maps"
+                  ? "วางลิงก์จาก Google Maps เช่น https://maps.app.goo.gl/..."
+                  : "อัปเกรดเป็น Pro หรือ Premium เพื่อแสดงแผนที่หน้าร้าน"
               }
-              className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
+              className="h-11 sm:h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] sm:text-[13.5px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed"
             />
             {planLimits.canUseGoogleMaps ? (
-              <p className="text-[11.5px] text-[#787872]">
+              <p className="text-[11.5px] text-[#787872] leading-snug">
                 เปิด Google Maps → กด &ldquo;แชร์&rdquo; → คัดลอกลิงก์มาวาง ระบบจะแสดงกรอบแผนที่และปุ่มเปิดนำทางให้ลูกค้าคลิกได้ทันทีครับ
               </p>
             ) : null}
@@ -514,16 +541,21 @@ export function DashboardProfileForm({
 
         {/* Section 2: Shipping Sender Info (Private — for Thermal / Packing Label) */}
         <div className="space-y-3.5 border-t border-black/[0.06] pt-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[14px] font-bold text-ink">
-              <Truck className="h-4 w-4 text-sage-dark" />
-              2. ชื่อ–ที่อยู่ผู้ส่ง (สำหรับสร้างใบจ่าหน้าซองพัสดุ)
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-start gap-2 text-[14px] font-bold text-ink leading-snug">
+              <Truck className="h-4 w-4 text-sage-dark shrink-0 mt-0.5" />
+              <span>
+                2. ชื่อ–ที่อยู่ผู้ส่ง{" "}
+                <span className="block sm:inline text-[12px] sm:text-[14px] font-normal sm:font-bold text-[#666662] sm:text-ink">
+                  (สำหรับสร้างใบจ่าหน้าซองพัสดุ)
+                </span>
+              </span>
             </div>
-            <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11.5px] font-medium text-[#555550]">
+            <span className="w-fit shrink-0 rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-medium text-[#555550]">
               เก็บเป็นความลับ ไม่แสดงหน้าเว็บ
             </span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-[280px_minmax(0,1fr)]">
+          <div className="grid gap-3.5 sm:gap-4 sm:grid-cols-[280px_minmax(0,1fr)]">
             <div>
               <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
                 ชื่อผู้ส่ง (หน้าซอง)
@@ -533,7 +565,7 @@ export function DashboardProfileForm({
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="ชื่อ–นามสกุล หรือชื่อร้าน"
-                className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-xl bg-[#F5F5F3] px-3.5 text-[16px] sm:text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               />
             </div>
             <div>
@@ -545,7 +577,7 @@ export function DashboardProfileForm({
                 value={senderAddress}
                 onChange={(e) => setSenderAddress(e.target.value)}
                 placeholder="บ้านเลขที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์"
-                className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[14px] text-ink leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                className="w-full rounded-xl bg-[#F5F5F3] px-3.5 py-2.5 text-[16px] sm:text-[14px] text-ink leading-relaxed focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               />
             </div>
           </div>
@@ -553,11 +585,16 @@ export function DashboardProfileForm({
 
         {/* Section 3: Default Guarantee Rule */}
         <div className="space-y-3.5 border-t border-black/[0.06] pt-5">
-          <div className="flex items-center gap-2 text-[14px] font-bold text-ink">
-            <ShieldCheck className="h-4 w-4 text-brand" />
-            3. กฎการรับประกันเริ่มต้น (ช่วยกรอกให้อัตโนมัติตอนลงขาย)
+          <div className="flex items-start gap-2 text-[14px] font-bold text-ink leading-snug">
+            <ShieldCheck className="h-4 w-4 text-brand shrink-0 mt-0.5" />
+            <span>
+              3. กฎการรับประกันเริ่มต้น{" "}
+              <span className="block sm:inline text-[12px] sm:text-[14px] font-normal sm:font-bold text-[#666662] sm:text-ink">
+                (ช่วยกรอกให้อัตโนมัติตอนลงขาย)
+              </span>
+            </span>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3.5 sm:gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[13px] font-semibold text-[#3B3B37]">
                 รูปแบบการรับประกันประจำร้าน
@@ -565,7 +602,7 @@ export function DashboardProfileForm({
               <select
                 value={guaranteeSelect}
                 onChange={(e) => setGuaranteeSelect(e.target.value)}
-                className="h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                className="h-11 sm:h-10 w-full rounded-xl bg-[#F5F5F3] px-3 text-[16px] sm:text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
               >
                 {PRESET_GUARANTEES.map((g) => (
                   <option key={g} value={g}>
@@ -586,7 +623,7 @@ export function DashboardProfileForm({
                   value={guaranteeCustom}
                   onChange={(e) => setGuaranteeCustom(e.target.value)}
                   placeholder="เช่น รับประกันแท้ 15 วัน คืนเงินเต็มจำนวน (พระต้องสภาพเดิม)"
-                  className="h-10 w-full rounded-xl bg-cerulean-soft/60 px-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+                  className="h-11 sm:h-10 w-full rounded-xl bg-cerulean-soft/60 px-3.5 text-[16px] sm:text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
                 />
               </div>
             ) : null}
@@ -594,14 +631,14 @@ export function DashboardProfileForm({
         </div>
 
         {savedMsg ? (
-          <div className="flex items-center gap-2 rounded-xl bg-sage-soft px-4 py-3 text-[13.5px] font-medium text-sage-dark">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <div className="flex items-start sm:items-center gap-2 rounded-xl bg-sage-soft px-3.5 py-2.5 sm:px-4 sm:py-3 text-[13px] sm:text-[13.5px] font-medium text-sage-dark leading-snug">
+            <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0" />
             <span>{savedMsg}</span>
           </div>
         ) : null}
 
         {errorMsg ? (
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-700">
+          <div className="rounded-xl bg-red-50 px-3.5 py-2.5 sm:px-4 sm:py-3 text-[13px] sm:text-[13.5px] font-medium text-red-700 leading-snug">
             {errorMsg}
           </div>
         ) : null}
@@ -610,7 +647,7 @@ export function DashboardProfileForm({
           <button
             type="submit"
             disabled={saving}
-            className={`inline-flex h-11 min-w-[190px] items-center justify-center gap-2 rounded-full px-6 text-[14.5px] font-semibold text-white shadow-sm transition cursor-pointer disabled:opacity-75 ${
+            className={`inline-flex h-12 sm:h-11 w-full sm:w-auto sm:min-w-[190px] items-center justify-center gap-2 rounded-full px-6 text-[14.5px] font-semibold text-white shadow-sm active:scale-[0.99] transition cursor-pointer disabled:opacity-75 ${
               justSaved ? "bg-sage-dark" : "bg-cerulean hover:bg-cerulean-dark"
             }`}
           >
@@ -633,11 +670,11 @@ export function DashboardProfileForm({
           </button>
         </div>
 
-        {/* Unmistakable floating Toast feedback */}
+        {/* Unmistakable floating Toast feedback — stays above MobileBottomNav */}
         {justSaved ? (
           <div
             role="status"
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-2xl bg-ink px-5 py-3.5 text-[14px] font-semibold text-white shadow-xl"
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] inset-x-4 sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 flex items-center justify-center sm:justify-start gap-2.5 rounded-2xl bg-ink px-5 py-3.5 text-[14px] font-semibold text-white shadow-xl"
           >
             <CheckCircle2 className="h-5 w-5 text-sage shrink-0" />
             <span>บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว</span>

@@ -8,6 +8,9 @@ import {
 const MAX_FILES = 4;
 const MAX_BYTES_PER_FILE = 6 * 1024 * 1024;
 
+// Allow Gemini multimodal analysis (up to 4 images) plenty of time on Vercel Serverless
+export const maxDuration = 60;
+
 export async function GET(req: NextRequest) {
   const quota = await getAiScanQuotaStatus(req);
   return NextResponse.json({ quota });

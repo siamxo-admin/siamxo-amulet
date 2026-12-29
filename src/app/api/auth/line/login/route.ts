@@ -35,11 +35,11 @@ export async function GET(req: NextRequest) {
   const nextPath = sanitizeNextPath(
     req.nextUrl.searchParams.get("next") ?? (intent === "link" ? "/dashboard/settings" : "/dashboard")
   );
-  const botPrompt = process.env.LINE_BOT_PROMPT || "normal"; // "normal" or "aggressive"
+  const botPrompt = (process.env.LINE_BOT_PROMPT || "normal").trim(); // "normal" or "aggressive"
 
   const authUrl = new URL("https://access.line.me/oauth2/v2.1/authorize");
   authUrl.searchParams.set("response_type", "code");
-  authUrl.searchParams.set("client_id", process.env.LINE_CHANNEL_ID!);
+  authUrl.searchParams.set("client_id", process.env.LINE_CHANNEL_ID!.trim());
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("state", state);
   authUrl.searchParams.set("scope", "openid profile");

@@ -22,6 +22,7 @@ import type { AiScanQuotaInfo } from "@/lib/ai-scan-rate-limit";
 import { ListingCard } from "@/components/ListingCard";
 import { AdSlot } from "@/components/AdSlot";
 import { saveScanHandoff } from "@/lib/scan-handoff";
+import { compressImageForAiScan } from "@/lib/image-optimize";
 
 const MAX_PHOTOS = 4;
 const PHOTO_LABELS = ["ด้านหน้า", "ด้านหลัง", "ขอบ/ใต้ฐาน", "กล่อง/บัตร"];
@@ -128,8 +129,11 @@ export default function AiScanPage() {
     setAlertSaved(false);
     try {
       const formData = new FormData();
-      for (const p of photos) {
-        formData.append("images", p.file);
+      const compressedFiles = await Promise.all(
+        photos.slice(0, MAX_PHOTOS).map((p) => compressImageForAiScan(p.file))
+      );
+      for (const file of compressedFiles) {
+        formData.append("images", file);
       }
       formData.append("hint", hint);
 
@@ -137,11 +141,15 @@ export default function AiScanPage() {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (data?.quota) setQuota(data.quota);
       if (!res.ok) {
         setRateLimitReached(res.status === 429);
-        setError(data.error || "วิเคราะห์ไม่สำเร็จ");
+        if (res.status === 413) {
+          setError("ขนาดรูปภาพรวมกันใหญ่เกินไป กรุณาลองส่งทีละ 1–2 รูปครับ");
+        } else {
+          setError(data?.error || `วิเคราะห์ไม่สำเร็จ (รหัส ${res.status})`);
+        }
         return;
       }
       setRateLimitReached(false);

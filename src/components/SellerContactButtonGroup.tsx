@@ -174,7 +174,7 @@ export function SellerContactButtonGroup({
             {/* Item Reference + 1-Tap Copy Inquiry Message */}
             <div className="rounded-xl bg-[#F7F7F5] px-3.5 py-2.5 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-ink">{itemTitle}</p>
+                <p className="text-[13px] font-semibold leading-snug text-ink break-words">{itemTitle}</p>
                 <p className="text-[12px] font-bold text-brand tabular-nums">{priceDisplay}</p>
               </div>
               <button

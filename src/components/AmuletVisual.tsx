@@ -17,6 +17,7 @@ interface AmuletVisualProps {
   aspectClass?: string;
   compact?: boolean;
   hideText?: boolean;
+  fit?: "cover" | "contain";
 }
 
 export function AmuletVisual({
@@ -24,20 +25,23 @@ export function AmuletVisual({
   aspectClass = "aspect-square",
   compact = false,
   hideText = false,
+  fit = "cover",
 }: AmuletVisualProps) {
   const tone = MATTE_TONES[media.tone] ?? MATTE_TONES.clay;
 
   if (media.url) {
     return (
-      <div className={`relative w-full overflow-hidden bg-[#F7F7F5] ${aspectClass}`}>
+      <div className={`relative w-full overflow-hidden bg-[#F7F6F2] ${aspectClass}`}>
         <img
           src={media.url}
           alt={media.stampText || media.label}
           loading={compact ? "lazy" : "eager"}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+          className={`h-full w-full ${
+            fit === "contain" ? "object-contain" : "object-cover"
+          } transition duration-300 group-hover:scale-[1.02]`}
         />
         {!compact ? (
-          <span className="absolute bottom-3 left-3 rounded bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white">
+          <span className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs">
             {media.label}
           </span>
         ) : null}

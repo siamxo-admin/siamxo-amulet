@@ -96,52 +96,57 @@ export function LinkedAccountsCard({
   }
 
   return (
-    <section className="card-float p-6 sm:p-7 space-y-5">
-      <div className="border-b border-black/[0.06] pb-4">
-        <h2 className="flex items-center gap-2 text-[18px] font-bold text-ink">
-          <Link2 className="h-5 w-5 text-cerulean" />
-          บัญชีที่เชื่อมสำหรับเข้าสู่ระบบ
+    <section className="card-float p-4 sm:p-7 space-y-4 sm:space-y-5">
+      <div className="border-b border-black/[0.06] pb-3.5 sm:pb-4">
+        <h2 className="flex items-start gap-2 text-[16.5px] sm:text-[18px] font-bold text-ink leading-snug">
+          <Link2 className="h-5 w-5 text-cerulean shrink-0 mt-0.5" />
+          <span>บัญชีที่เชื่อมสำหรับเข้าสู่ระบบ</span>
         </h2>
-        <p className="mt-0.5 text-[13.5px] text-[#555550]">
+        <p className="mt-1 text-[12.5px] sm:text-[13.5px] text-[#555550] leading-snug">
           เชื่อมทั้ง LINE และ Google ไว้กับร้านเดียวกัน เพื่อเข้าสู่ระบบด้วยช่องทางไหนก็ได้
         </p>
       </div>
 
       {success ? (
-        <div className="flex items-center gap-2 rounded-xl bg-sage-soft px-4 py-3 text-[13.5px] font-medium text-sage-dark">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div className="flex items-start sm:items-center gap-2 rounded-xl bg-sage-soft px-3.5 py-2.5 sm:px-4 sm:py-3 text-[13px] sm:text-[13.5px] font-medium text-sage-dark leading-snug">
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0" />
           <span>{success}</span>
         </div>
       ) : null}
 
       {error ? (
-        <div className="flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-[13.5px] font-medium text-red-700">
-          <AlertCircle className="h-4 w-4 shrink-0" />
+        <div className="flex items-start sm:items-center gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 sm:px-4 sm:py-3 text-[13px] sm:text-[13.5px] font-medium text-red-700 leading-snug">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 sm:mt-0" />
           <span>{error}</span>
         </div>
       ) : null}
 
-      <div className="divide-y divide-black/[0.06] rounded-2xl bg-[#F7F7F4] px-4 sm:px-5">
+      <div className="divide-y divide-black/[0.06] rounded-2xl bg-[#F7F7F4] px-3.5 sm:px-5">
         {/* LINE Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 sm:py-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#06C755] text-white">
               <MessageCircle className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[14.5px] font-bold text-ink">LINE</span>
                 {lineConnected ? (
-                  <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-sage-dark">
+                  <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-semibold text-sage-dark">
                     เชื่อมต่อแล้ว
                   </span>
                 ) : (
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#787872]">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-medium text-[#787872]">
                     ยังไม่เชื่อมต่อ
                   </span>
                 )}
+                {lineConnected && !canUnlink ? (
+                  <span className="sm:hidden rounded-full bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#787872]">
+                    ช่องทางหลัก
+                  </span>
+                ) : null}
               </div>
-              <p className="text-[12.5px] text-[#666662] truncate">
+              <p className="text-[12px] sm:text-[12.5px] text-[#666662] leading-snug mt-0.5">
                 {lineConnected ? "ใช้บัญชี LINE เข้าร้านนี้ได้ทันที" : "เชื่อมเพื่อเข้าสู่ระบบด้วย LINE"}
               </p>
             </div>
@@ -153,7 +158,7 @@ export function LinkedAccountsCard({
                 type="button"
                 disabled={unlinking !== null}
                 onClick={() => handleUnlink("line")}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#555550] ring-1 ring-black/[0.08] hover:bg-red-50 hover:text-red-700 hover:ring-red-200 transition cursor-pointer disabled:opacity-60"
+                className="inline-flex h-10 sm:h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#555550] ring-1 ring-black/[0.08] hover:bg-red-50 hover:text-red-700 hover:ring-red-200 transition cursor-pointer disabled:opacity-60"
               >
                 {unlinking === "line" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -163,12 +168,12 @@ export function LinkedAccountsCard({
                 ยกเลิก
               </button>
             ) : (
-              <span className="text-[12px] text-[#888882]">ช่องทางหลัก</span>
+              <span className="hidden sm:inline text-[12px] text-[#888882] shrink-0">ช่องทางหลัก</span>
             )
           ) : (
             <a
               href="/api/auth/line/login?intent=link&next=/dashboard/settings"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-white transition ${
+              className={`inline-flex h-10 sm:h-9 w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold text-white transition ${
                 lineConfigured
                   ? "bg-[#06C755] hover:brightness-95"
                   : "bg-[#B5B5AE] pointer-events-none"
@@ -180,25 +185,30 @@ export function LinkedAccountsCard({
         </div>
 
         {/* Google Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 sm:py-4">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-black/[0.08]">
               <GoogleIcon className="h-5 w-5" />
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="text-[14.5px] font-bold text-ink">Google (Gmail)</span>
                 {googleConnected ? (
-                  <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11.5px] font-semibold text-sage-dark">
+                  <span className="rounded-full bg-sage-soft px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-semibold text-sage-dark">
                     เชื่อมต่อแล้ว
                   </span>
                 ) : (
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#787872]">
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] sm:text-[11.5px] font-medium text-[#787872]">
                     ยังไม่เชื่อมต่อ
                   </span>
                 )}
+                {googleConnected && !canUnlink ? (
+                  <span className="sm:hidden rounded-full bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#787872]">
+                    ช่องทางหลัก
+                  </span>
+                ) : null}
               </div>
-              <p className="text-[12.5px] text-[#666662] truncate">
+              <p className="text-[12px] sm:text-[12.5px] text-[#666662] leading-snug mt-0.5 break-all sm:break-normal sm:truncate">
                 {googleConnected
                   ? googleEmail || "ใช้บัญชี Google เข้าร้านนี้ได้ทันที"
                   : googleConfigured
@@ -214,7 +224,7 @@ export function LinkedAccountsCard({
                 type="button"
                 disabled={unlinking !== null}
                 onClick={() => handleUnlink("google")}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#555550] ring-1 ring-black/[0.08] hover:bg-red-50 hover:text-red-700 hover:ring-red-200 transition cursor-pointer disabled:opacity-60"
+                className="inline-flex h-10 sm:h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-semibold text-[#555550] ring-1 ring-black/[0.08] hover:bg-red-50 hover:text-red-700 hover:ring-red-200 transition cursor-pointer disabled:opacity-60"
               >
                 {unlinking === "google" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -224,12 +234,12 @@ export function LinkedAccountsCard({
                 ยกเลิก
               </button>
             ) : (
-              <span className="text-[12px] text-[#888882]">ช่องทางหลัก</span>
+              <span className="hidden sm:inline text-[12px] text-[#888882] shrink-0">ช่องทางหลัก</span>
             )
           ) : (
             <a
               href="/api/auth/google/login?intent=link&next=/dashboard/settings"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition ${
+              className={`inline-flex h-10 sm:h-9 w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition ${
                 googleConfigured
                   ? "bg-white text-ink ring-1 ring-black/[0.12] hover:bg-black/[0.03]"
                   : "bg-[#E5E5E0] text-[#888882] pointer-events-none"

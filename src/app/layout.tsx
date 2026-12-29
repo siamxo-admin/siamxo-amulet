@@ -5,6 +5,7 @@ import "./globals.css";
 import { getActiveVertical } from "@/config/verticals";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { MobileBottomNav } from "@/components/MobileBottomNav";
 import { getSiteSettings } from "@/lib/supabase/site-settings";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -82,6 +83,7 @@ export default async function RootLayout({
         <SiteHeader vertical={vertical} />
         <main className="flex-1 w-full min-w-0">{children}</main>
         <SiteFooter vertical={vertical} />
+        <MobileBottomNav />
       </body>
     </html>
   );

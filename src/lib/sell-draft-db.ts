@@ -11,6 +11,7 @@ const DRAFT_KEY = "pending-sell";
 export interface PendingSellDraft {
   fields: Record<string, unknown>;
   files: File[];
+  certFiles?: File[];
   savedAt: number;
 }
 

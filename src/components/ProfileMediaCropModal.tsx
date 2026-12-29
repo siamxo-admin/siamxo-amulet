@@ -185,20 +185,21 @@ export function ProfileMediaCropModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label={isAvatar ? "ปรับแต่งรูปโปรไฟล์" : "ปรับแต่งรูปปกหน้าร้าน"}
     >
-      <div className="w-full max-w-2xl rounded-2xl bg-white p-5 sm:p-6 shadow-2xl space-y-4 max-h-[94vh] overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-2xl bg-white p-4 sm:p-6 shadow-2xl space-y-3.5 sm:space-y-4 max-h-[94vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
-            <h2 className="text-[17px] font-bold text-ink">
+            <h2 className="text-[16px] sm:text-[17px] font-bold text-ink">
               {isAvatar ? "จัดตำแหน่งรูปโปรไฟล์ร้าน (1:1)" : "จัดตำแหน่งรูปปกหน้าร้าน (3:1)"}
             </h2>
-            <p className="text-[12.5px] text-[#666662] inline-flex items-center gap-1">
-              <Move className="h-3.5 w-3.5 text-cerulean" />
-              ลากรูปเพื่อจัดตำแหน่ง · หมุนลูกกลิ้งเมาส์หรือเลื่อนแถบซูมได้
+            <p className="text-[12px] sm:text-[12.5px] text-[#666662] inline-flex items-start sm:items-center gap-1 leading-snug">
+              <Move className="h-3.5 w-3.5 text-cerulean shrink-0 mt-0.5 sm:mt-0" />
+              <span className="sm:hidden">ลากรูปเพื่อจัดตำแหน่ง · เลื่อนแถบด้านล่างเพื่อซูม</span>
+              <span className="hidden sm:inline">ลากรูปเพื่อจัดตำแหน่ง · หมุนลูกกลิ้งเมาส์หรือเลื่อนแถบซูมได้</span>
             </p>
           </div>
           <button
@@ -206,7 +207,7 @@ export function ProfileMediaCropModal({
             disabled={exporting}
             onClick={onCancel}
             aria-label="ปิด"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F3F3F0] text-[#555550] hover:bg-[#E7E7E2] cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-[#555550] hover:bg-[#E7E7E2] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -265,12 +266,12 @@ export function ProfileMediaCropModal({
         </div>
 
         {/* Zoom Slider */}
-        <div className="flex items-center gap-3 px-1">
+        <div className="flex items-center gap-2.5 sm:gap-3 px-0.5 sm:px-1">
           <button
             type="button"
             onClick={() => handleZoomChange(zoom - 0.15)}
             aria-label="ซูมออก"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink hover:bg-[#E7E7E2] cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink hover:bg-[#E7E7E2] cursor-pointer"
           >
             <ZoomOut className="h-4 w-4" />
           </button>
@@ -287,16 +288,16 @@ export function ProfileMediaCropModal({
             type="button"
             onClick={() => handleZoomChange(zoom + 0.15)}
             aria-label="ซูมเข้า"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink hover:bg-[#E7E7E2] cursor-pointer"
+            className="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink hover:bg-[#E7E7E2] cursor-pointer"
           >
             <ZoomIn className="h-4 w-4" />
           </button>
-          <span className="w-11 text-right text-[12.5px] font-semibold text-[#555550] tabular-nums">
+          <span className="w-10 text-right text-[12.5px] font-semibold text-[#555550] tabular-nums">
             {zoom.toFixed(1)}×
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-black/[0.06] pt-3.5">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 border-t border-black/[0.06] pt-3.5">
           <button
             type="button"
             disabled={exporting}
@@ -304,18 +305,18 @@ export function ProfileMediaCropModal({
               setZoom(1);
               setOffset({ x: 0, y: 0 });
             }}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13px] font-medium text-ink hover:bg-[#E7E7E2] cursor-pointer disabled:opacity-60"
+            className="inline-flex h-10 sm:h-9 w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13px] font-medium text-ink hover:bg-[#E7E7E2] cursor-pointer disabled:opacity-60"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             รีเซ็ตตำแหน่ง
           </button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               disabled={exporting}
               onClick={onCancel}
-              className="inline-flex h-10 items-center rounded-full bg-[#F3F3F0] px-4 text-[13.5px] font-semibold text-ink hover:bg-[#E7E7E2] cursor-pointer disabled:opacity-60"
+              className="inline-flex h-11 sm:h-10 items-center justify-center rounded-full bg-[#F3F3F0] px-4 text-[13.5px] font-semibold text-ink hover:bg-[#E7E7E2] cursor-pointer disabled:opacity-60"
             >
               ยกเลิก
             </button>
@@ -323,7 +324,7 @@ export function ProfileMediaCropModal({
               type="button"
               disabled={exporting || !natSize}
               onClick={() => void handleExport()}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-5 text-[13.5px] font-semibold text-white hover:bg-brand-dark transition cursor-pointer disabled:opacity-60"
+              className="inline-flex h-11 sm:h-10 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-full bg-brand px-5 text-[13.5px] font-semibold text-white hover:bg-brand-dark transition cursor-pointer disabled:opacity-60"
             >
               {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               ใช้รูปนี้ &amp; บันทึก

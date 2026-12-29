@@ -304,7 +304,6 @@ export function EditListingForm({
         };
       })
     );
-    setEditingPhotoId(null);
     void enrichPhoto(uid, target.originalFile);
   }
 

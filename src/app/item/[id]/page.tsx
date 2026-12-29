@@ -47,14 +47,32 @@ export async function generateMetadata({
   if (!data) return {};
   const { listing } = data;
 
+  const coverUrl = listing.media.find((m) => Boolean(m.url))?.url;
+  const priceText =
+    listing.status === "sold"
+      ? "ปิดการขายแล้ว"
+      : listing.priceType === "call"
+      ? "โทรสอบถาม"
+      : listing.priceType === "show"
+      ? "พระโชว์"
+      : formatThb(listing.priceThb);
+  const ogDesc = `${priceText} · ${listing.description.slice(0, 130)}`;
+
   return {
     title: listing.title,
-    description: listing.description.slice(0, 155),
+    description: ogDesc,
     alternates: { canonical: `/item/${listing.id}` },
     openGraph: {
       title: `${listing.title} | SiamXO`,
-      description: listing.description.slice(0, 155),
+      description: ogDesc,
       type: "website",
+      ...(coverUrl ? { images: [{ url: coverUrl, alt: listing.title }] } : {}),
+    },
+    twitter: {
+      card: coverUrl ? "summary_large_image" : "summary",
+      title: `${listing.title} | SiamXO`,
+      description: ogDesc,
+      ...(coverUrl ? { images: [coverUrl] } : {}),
     },
   };
 }
@@ -160,20 +178,20 @@ export default async function ListingDetailPage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
       {/* Breadcrumbs */}
-      <nav className="mb-3 sm:mb-4 flex flex-wrap items-center gap-1.5 text-sm text-[#666662]">
-        <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
-        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <Link href={vertical.routeBase} className="hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
+      <nav className="mb-3 sm:mb-4 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap no-scrollbar rounded-xl bg-white/95 px-3 py-2 text-[13px] text-[#666662] shadow-xs ring-1 ring-black/[0.04]">
+        <Link href="/" className="shrink-0 hover:text-[#D4472C]">หน้าแรก</Link>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#A8A8A0]" />
+        <Link href={vertical.routeBase} className="shrink-0 hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
         {entity ? (
           <>
-            <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-            <Link href={`${vertical.routeBase}/${entity.slug}`} className="hover:text-[#D4472C]">
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#A8A8A0]" />
+            <Link href={`${vertical.routeBase}/${entity.slug}`} className="shrink-0 hover:text-[#D4472C]">
               {entity.nameTh}
             </Link>
           </>
         ) : null}
-        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <span className="truncate max-w-[340px] text-[#141413] font-medium">{listing.title}</span>
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#A8A8A0]" />
+        <span className="truncate max-w-[200px] sm:max-w-[360px] text-[#141413] font-medium">{listing.title}</span>
       </nav>
 
       {/* Sold Archive Banner (keeps SEO value while protecting buyer UX) */}
@@ -207,8 +225,8 @@ export default async function ListingDetailPage({
         </div>
       ) : null}
 
-      {/* Main 2-column Detail Layout */}
-      <div className="grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+      {/* Main 2-column Detail Layout (left column capped at 580px so 1:1 amulet stage fits comfortably above the fold on Desktop) */}
+      <div className="grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,580px)_1fr]">
         {/* Left: Gallery, Steam-Style Bundle Recommendations & Description */}
         <div className="space-y-6">
           <ListingGallery
@@ -349,11 +367,56 @@ export default async function ListingDetailPage({
             {/* Cert highlight */}
             {listing.attributes.certificateIssuer &&
             listing.attributes.certificateIssuer !== "none" ? (
-              <div className="flex items-center gap-2 rounded-xl bg-sage-soft border border-sage-line px-3.5 py-2.5 text-xs text-ink">
-                <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0" />
-                <span>
-                  ระบุว่ามี <strong>บัตรรับรองพระแท้ ({String(listing.attributes.certificateIssuer)})</strong> — ขอดูรูปใบรับรองตัวจริงและเลขบัตรจากผู้ขายก่อนโอน
-                </span>
+              <div className="rounded-xl bg-sage-soft border border-sage-line px-3.5 py-3 text-xs text-ink space-y-2.5">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="h-4 w-4 text-sage-dark shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p>
+                      ผู้ขายแนบ{" "}
+                      <strong>
+                        บัตรรับรองพระแท้ ({String(listing.attributes.certificateIssuer)})
+                      </strong>
+                      {listing.attributes.certificateNo ? (
+                        <span className="ml-1 tabular-nums">
+                          · เลขบัตร <strong>{String(listing.attributes.certificateNo)}</strong>
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="text-[11.5px] text-[#4B4B47]">
+                      กรุณาตรวจสอบเลขบัตรกับสถาบันโดยตรงก่อนโอนเงิน (SiamXO ไม่ได้ตรวจสอบบัตรแทนผู้ซื้อ)
+                    </p>
+                  </div>
+                </div>
+                {Array.isArray(listing.attributes.certificateMedia) &&
+                listing.attributes.certificateMedia.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      listing.attributes.certificateMedia as {
+                        fullUrl?: string;
+                        thumbUrl?: string;
+                      }[]
+                    )
+                      .filter((m) => m?.fullUrl)
+                      .map((m, idx) => (
+                        <a
+                          key={`${m.fullUrl}-${idx}`}
+                          href={m.fullUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group relative overflow-hidden rounded-lg bg-white ring-1 ring-black/[0.08] h-28 block"
+                        >
+                          <img
+                            src={m.thumbUrl || m.fullUrl}
+                            alt={`บัตรรับรอง หน้า ${idx + 1}`}
+                            className="h-full w-full object-contain p-1 group-hover:scale-[1.03] transition"
+                          />
+                          <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
+                            ดูรูปเต็ม {idx + 1}
+                          </span>
+                        </a>
+                      ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>

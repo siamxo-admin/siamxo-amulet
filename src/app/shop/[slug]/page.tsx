@@ -149,24 +149,24 @@ export default async function ShopStorefrontPage({
 
             {/* 1-Click Direct Contact + Storefront Map Button */}
             {seller.lineId || seller.phone || (canShowMap && seller.googleMapsUrl) ? (
-              <div className="flex flex-wrap gap-2 shrink-0">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full lg:w-auto shrink-0">
                 {seller.lineId ? (
                   <a
                     href={buildLineUrl(seller.lineId)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#06C755] px-5 text-[13.5px] font-semibold text-white hover:brightness-95 transition"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#06C755] px-4 sm:px-5 text-[13.5px] font-semibold text-white hover:brightness-95 transition"
                   >
-                    <MessageCircle className="h-4 w-4" />
+                    <MessageCircle className="h-4 w-4 shrink-0" />
                     ทัก LINE
                   </a>
                 ) : null}
                 {seller.phone ? (
                   <a
                     href={`tel:${seller.phone}`}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition tabular-nums"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 sm:gap-2 rounded-full bg-ink px-4 sm:px-5 text-[13px] sm:text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition tabular-nums"
                   >
-                    <Phone className="h-4 w-4" />
+                    <Phone className="h-4 w-4 shrink-0" />
                     {formatThaiPhone(seller.phone)}
                   </a>
                 ) : null}
@@ -175,11 +175,11 @@ export default async function ShopStorefrontPage({
                     href={seller.googleMapsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+                    className="col-span-2 sm:col-span-1 inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
                   >
-                    <MapPin className="h-4 w-4" />
+                    <MapPin className="h-4 w-4 shrink-0" />
                     แผนที่ร้าน
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   </a>
                 ) : null}
               </div>

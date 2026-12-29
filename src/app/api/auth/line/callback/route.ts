@@ -46,8 +46,8 @@ export async function GET(req: NextRequest) {
     return failRedirect("การยืนยันตัวตนกับ LINE ไม่ถูกต้องหรือหมดอายุ กรุณาลองใหม่");
   }
 
-  const channelId = process.env.LINE_CHANNEL_ID;
-  const channelSecret = process.env.LINE_CHANNEL_SECRET;
+  const channelId = process.env.LINE_CHANNEL_ID?.trim();
+  const channelSecret = process.env.LINE_CHANNEL_SECRET?.trim();
   if (!channelId || !channelSecret) {
     return failRedirect("ยังไม่ได้ตั้งค่า LINE Login Channel");
   }
@@ -67,7 +67,16 @@ export async function GET(req: NextRequest) {
     });
 
     if (!tokenRes.ok) {
-      throw new Error(`LINE token exchange failed (${tokenRes.status})`);
+      const errBody = await tokenRes.text().catch(() => "");
+      console.error("LINE token exchange failed:", {
+        status: tokenRes.status,
+        redirectUri: `${origin}/api/auth/line/callback`,
+        body: errBody.slice(0, 500),
+      });
+      if (errBody.includes("invalid_grant")) {
+        return failRedirect("ลิงก์ยืนยันตัวตน LINE หมดอายุหรือถูกใช้ไปแล้ว กรุณากดเข้าสู่ระบบใหม่อีกครั้ง");
+      }
+      throw new Error(`LINE token exchange failed (${tokenRes.status}): ${errBody.slice(0, 200)}`);
     }
     const tokenData = (await tokenRes.json()) as { access_token: string };
 

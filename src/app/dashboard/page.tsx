@@ -20,7 +20,9 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
 import { getUserAiScanUsedToday } from "@/lib/ai-scan-rate-limit";
+import { getUserBumpStatus } from "@/lib/bump-quota";
 import { getPlanLimits } from "@/lib/plans";
+import { formatThaiPhone } from "@/lib/format";
 import { fetchSellerListings } from "@/lib/supabase/data";
 import { DashboardListingsManager } from "@/components/DashboardListingsManager";
 import { DashboardAppealBanner } from "@/components/DashboardAppealBanner";
@@ -59,6 +61,11 @@ export default async function DashboardPage() {
   );
   const isAdmin = isAdminSession(session);
   const planLimits = getPlanLimits(profile.planTier, isAdmin);
+  const bumpStatus = await getUserBumpStatus(
+    session.userId,
+    planLimits.tier,
+    isAdmin
+  );
   const scanRemaining =
     planLimits.dailyAiScanLimit === null
       ? null
@@ -249,66 +256,66 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* Row 2: Rich Slate-Teal Metrics Band (clear contrast vs white card & canvas) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-gradient-to-r from-[#16262F] via-[#1C313C] to-[#15242C] text-white">
-          <div className="px-6 py-4.5">
-            <div className="text-[12px] font-medium text-[#A9C2CE]">ประกาศทั้งหมดของคุณ</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tabular-nums text-white">{listingCount} องค์</span>
-              <span className="text-[12.5px] text-[#9BB4C0]">(เปิดเช่า {activeCount})</span>
+        {/* Row 2: Rich Slate-Teal Metrics Band (compact 2x2 grid on mobile, 4-col on desktop) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 bg-gradient-to-r from-[#16262F] via-[#1C313C] to-[#15242C] text-white">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4.5 border-b border-r border-white/10 lg:border-b-0">
+            <div className="text-[11.5px] sm:text-[12px] font-medium text-[#A9C2CE]">ประกาศทั้งหมดของคุณ</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <span className="text-xl sm:text-2xl font-bold tabular-nums text-white">{listingCount} องค์</span>
+              <span className="text-[11.5px] sm:text-[12.5px] text-[#9BB4C0]">(เปิดเช่า {activeCount})</span>
             </div>
           </div>
-          <div className="px-6 py-4.5">
-            <div className="text-[12px] font-medium text-[#A9C2CE]">สถิติร้านค้าจริง</div>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-3.5 gap-y-0.5">
-              <span className="text-2xl font-bold tabular-nums text-white">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4.5 border-b border-white/10 lg:border-b-0 lg:border-r">
+            <div className="text-[11.5px] sm:text-[12px] font-medium text-[#A9C2CE]">สถิติร้านค้าจริง</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <span className="text-xl sm:text-2xl font-bold tabular-nums text-white">
                 {totalViews.toLocaleString("th-TH")}{" "}
-                <span className="text-[12px] font-medium text-[#9BB4C0]">วิว</span>
+                <span className="text-[11.5px] sm:text-[12px] font-medium text-[#9BB4C0]">วิว</span>
               </span>
-              <span className="text-2xl font-bold tabular-nums text-[#7BE0F5]">
+              <span className="text-xl sm:text-2xl font-bold tabular-nums text-[#7BE0F5]">
                 {totalContactClicks.toLocaleString("th-TH")}{" "}
-                <span className="text-[12px] font-medium text-[#9BB4C0]">กดติดต่อ</span>
+                <span className="text-[11.5px] sm:text-[12px] font-medium text-[#9BB4C0]">กดติดต่อ</span>
               </span>
             </div>
           </div>
-          <div className="px-6 py-4.5">
-            <div className="text-[12px] font-medium text-[#A9C2CE]">สิทธิ์สแกนรู้จักพระวันนี้</div>
-            <div className="mt-1 flex items-baseline gap-2">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4.5 border-r border-white/10">
+            <div className="text-[11.5px] sm:text-[12px] font-medium text-[#A9C2CE]">สิทธิ์สแกนรู้จักพระวันนี้</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
               {planLimits.dailyAiScanLimit === null ? (
-                <span className="text-2xl font-bold text-[#9BF0B1]">ไม่จำกัด</span>
+                <span className="text-xl sm:text-2xl font-bold text-[#9BF0B1]">ไม่จำกัด</span>
               ) : (
                 <>
-                  <span className="text-2xl font-bold tabular-nums text-white">
+                  <span className="text-xl sm:text-2xl font-bold tabular-nums text-white">
                     {scanRemaining}/{planLimits.dailyAiScanLimit}
                   </span>
-                  <span className="text-[12.5px] text-[#9BB4C0]">ครั้งที่เหลือ</span>
+                  <span className="text-[11.5px] sm:text-[12.5px] text-[#9BB4C0]">ครั้งที่เหลือ</span>
                 </>
               )}
             </div>
           </div>
-          <div className="px-6 py-4.5">
-            <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#A9C2CE]">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4.5">
+            <div className="flex items-center justify-between gap-1 text-[11.5px] sm:text-[12px] font-medium text-[#A9C2CE]">
               <span>แพ็กเกจร้านค้า</span>
               <Link
                 href="/pricing"
-                className="text-[11.5px] font-semibold text-[#FFD27D] hover:underline whitespace-nowrap"
+                className="text-[11px] sm:text-[11.5px] font-semibold text-[#FFD27D] hover:underline whitespace-nowrap"
               >
-                {planLimits.tier === "free" ? "อัปเกรด →" : "จัดการแพ็กเกจ →"}
+                {planLimits.tier === "free" ? "อัปเกรด →" : "จัดการ →"}
               </Link>
             </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl font-bold text-white">{planLimits.labelTh}</span>
-              <span className="text-[12px] text-[#9BB4C0]">
-                {planLimits.maxPhotosPerListing} รูป/องค์ · {planLimits.listingDurationDays} วัน
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <span className="text-lg sm:text-xl font-bold text-white">{planLimits.labelTh}</span>
+              <span className="text-[11px] sm:text-[12px] text-[#9BB4C0]">
+                {planLimits.maxPhotosPerListing} รูป · {planLimits.listingDurationDays} วัน
               </span>
             </div>
           </div>
         </div>
 
-        {/* Row 3: Organized Seller Tools Grid (zero overlap on any viewport) */}
-        <div className="rounded-b-2xl bg-[#FAF9F7] px-5 py-3.5 sm:px-6 border-t border-black/[0.05]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] font-semibold text-[#787872] mr-1">เครื่องมือร้านค้า:</span>
+        {/* Row 3: Organized Seller Tools Strip (scrollable single row on mobile, wrapping cleanly on desktop) */}
+        <div className="rounded-b-2xl bg-[#FAF9F7] px-4 py-3 sm:px-6 sm:py-3.5 border-t border-black/[0.05]">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
+            <span className="hidden sm:inline text-[12px] font-semibold text-[#787872] mr-1">เครื่องมือร้านค้า:</span>
             <Link
               href="/dashboard/bundles"
               className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-amber-400 hover:bg-amber-50/60 transition whitespace-nowrap"
@@ -351,11 +358,11 @@ export default async function DashboardPage() {
       </div>
 
       {/* 1. Seller Info Card (before My Listings) */}
-      <section className="card-float p-6 space-y-5">
-        <div className="flex items-center justify-between gap-3 border-b border-black/[0.06] pb-3.5">
+      <section className="card-float p-4 sm:p-6 space-y-4 sm:space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] pb-3.5">
           <div>
             <h2 className="text-[16px] font-bold text-ink">ข้อมูลผู้ขายและการตั้งค่าเริ่มต้น</h2>
-            <p className="text-[12.5px] text-[#666662] mt-0.5">
+            <p className="text-[12.5px] text-[#666662] mt-0.5 leading-relaxed">
               ใช้แสดงช่องทางติดต่อผู้ขาย ช่วยกรอกค่าเริ่มต้นตอนลงขาย และจ่าหน้าซองพัสดุ
             </p>
           </div>
@@ -368,52 +375,65 @@ export default async function DashboardPage() {
           </Link>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-3 text-[14px]">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-cerulean">
-              <Phone className="h-3.5 w-3.5" />
-              ช่องทางติดต่อ
+        <div className="grid gap-3 sm:grid-cols-3 sm:gap-4 text-[14px]">
+          {/* Card 1: Contact */}
+          <div className="rounded-xl bg-[#FAF9F6] p-3.5 sm:p-4 ring-1 ring-black/[0.06] space-y-2.5">
+            <div className="flex items-center gap-2 border-b border-black/[0.06] pb-2 text-[13px] font-bold text-cerulean">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-cerulean-soft">
+                <Phone className="h-3.5 w-3.5" />
+              </span>
+              <span>ช่องทางติดต่อ</span>
             </div>
-            <dl className="space-y-1 text-[#3B3B37]">
-              <div>
-                <span className="text-[#787872]">โทร: </span>
-                <span className="font-medium tabular-nums">
-                  {profile.phonePublic || "ยังไม่ได้ระบุ"}
-                </span>
+            <dl className="space-y-1.5 text-[13.5px] text-[#3B3B37]">
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-[#787872] shrink-0">เบอร์โทร</dt>
+                <dd className="font-semibold text-ink tabular-nums text-right">
+                  {profile.phonePublic ? formatThaiPhone(profile.phonePublic) : "ยังไม่ได้ระบุ"}
+                </dd>
               </div>
-              <div>
-                <span className="text-[#787872]">LINE ID: </span>
-                <span className="font-medium">{profile.lineIdPublic || "ยังไม่ได้ระบุ"}</span>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-[#787872] shrink-0">LINE ID</dt>
+                <dd className="font-semibold text-ink text-right break-all">
+                  {profile.lineIdPublic || "ยังไม่ได้ระบุ"}
+                </dd>
               </div>
-              <div>
-                <span className="text-[#787872]">จังหวัด: </span>
-                <span className="font-medium">{profile.province || "-"}</span>
+              <div className="flex items-baseline justify-between gap-2">
+                <dt className="text-[#787872] shrink-0">จังหวัด</dt>
+                <dd className="font-semibold text-ink text-right">{profile.province || "-"}</dd>
               </div>
             </dl>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-sage-dark">
-              <Truck className="h-3.5 w-3.5" />
-              ผู้ส่ง (สำหรับจ่าหน้าซอง)
+          {/* Card 2: Sender */}
+          <div className="rounded-xl bg-[#FAF9F6] p-3.5 sm:p-4 ring-1 ring-black/[0.06] space-y-2.5">
+            <div className="flex items-center gap-2 border-b border-black/[0.06] pb-2 text-[13px] font-bold text-sage-dark">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sage-soft">
+                <Truck className="h-3.5 w-3.5" />
+              </span>
+              <span>ผู้ส่ง (สำหรับจ่าหน้าซอง)</span>
             </div>
-            <div className="space-y-1 text-[#3B3B37]">
-              <div className="font-medium">{profile.senderName || "ยังไม่ได้ระบุ"}</div>
-              <p className="text-[13px] text-[#666662] leading-relaxed">
+            <div className="space-y-1 text-[13.5px]">
+              <div className="font-semibold text-ink">{profile.senderName || "ยังไม่ได้ระบุ"}</div>
+              <p className="text-[13px] text-[#555550] leading-relaxed whitespace-pre-line">
                 {profile.senderAddress || "ยังไม่ได้กรอกที่อยู่ผู้ส่ง (เก็บเป็นความลับ)"}
               </p>
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-brand">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              กฎการรับประกันเริ่มต้น
+          {/* Card 3: Default Guarantee */}
+          <div className="rounded-xl bg-[#FAF9F6] p-3.5 sm:p-4 ring-1 ring-black/[0.06] space-y-2.5">
+            <div className="flex items-center gap-2 border-b border-black/[0.06] pb-2 text-[13px] font-bold text-brand">
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-soft">
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+              <span>กฎการรับประกันเริ่มต้น</span>
             </div>
-            <p className="font-medium text-ink">{profile.defaultGuarantee}</p>
-            <p className="text-[12.5px] text-[#787872]">
-              ดึงไปเติมให้อัตโนมัติทุกครั้งที่กดลงประกาศ
-            </p>
+            <div className="space-y-1 text-[13.5px]">
+              <p className="font-semibold text-ink leading-snug">{profile.defaultGuarantee}</p>
+              <p className="text-[12px] text-[#787872]">
+                ดึงไปเติมให้อัตโนมัติทุกครั้งที่กดลงประกาศ
+              </p>
+            </div>
           </div>
         </div>
 
@@ -433,7 +453,10 @@ export default async function DashboardPage() {
       </section>
 
       {/* 2. Real Seller Listings Manager */}
-      <DashboardListingsManager initialListings={myListings} />
+      <DashboardListingsManager
+        initialListings={myListings}
+        initialBumpStatus={bumpStatus}
+      />
     </div>
   );
 }

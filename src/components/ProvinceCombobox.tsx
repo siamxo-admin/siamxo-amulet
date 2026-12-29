@@ -84,9 +84,9 @@ export function ProvinceCombobox({
               }
             }
           }}
-          className="h-10 w-full rounded-xl bg-[#F5F5F3] pl-3.5 pr-12 text-[14px] text-ink placeholder:text-[#888882] focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+          className="h-11 md:h-10 w-full rounded-xl bg-[#F5F5F3] pl-3.5 pr-16 text-[16px] md:text-[14px] text-ink placeholder:text-[#888882] focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
         />
-        <div className="absolute right-2 flex items-center gap-0.5">
+        <div className="absolute right-1.5 flex items-center">
           {inputText ? (
             <button
               type="button"
@@ -97,9 +97,9 @@ export function ProvinceCombobox({
                 if (allowEmpty) onChange("");
                 setOpen(true);
               }}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#888882] hover:bg-black/[0.06] hover:text-ink cursor-pointer"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#888882] hover:bg-black/[0.06] hover:text-ink cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           ) : null}
           <button
@@ -107,7 +107,7 @@ export function ProvinceCombobox({
             tabIndex={-1}
             aria-label="เปิดรายการจังหวัด"
             onClick={() => setOpen((v) => !v)}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[#666662] hover:bg-black/[0.06] cursor-pointer"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#666662] hover:bg-black/[0.06] cursor-pointer"
           >
             <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
           </button>

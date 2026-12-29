@@ -18,6 +18,7 @@ import {
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import { MOCK_LISTINGS } from "@/data/mock-listings";
 import { computeImageDHash, findDuplicateHashes } from "@/lib/image-hash";
+import { compressImageForAiScan } from "@/lib/image-optimize";
 import type { AiScanResult } from "@/types/collectible";
 import type { ShortScriptResult } from "@/app/api/ai/script/route";
 
@@ -138,10 +139,13 @@ export default function AdminSeedPage() {
     updateRow(row.uid, { status: "analyzing" });
     try {
       const formData = new FormData();
-      if (row.file) formData.append("image", row.file);
+      if (row.file) {
+        const compressed = await compressImageForAiScan(row.file);
+        formData.append("image", compressed);
+      }
       formData.append("hint", row.title);
       const res = await fetch("/api/ai/scan", { method: "POST", body: formData });
-      if (!res.ok) throw new Error("Scan failed");
+      if (!res.ok) throw new Error(`Scan failed (${res.status})`);
       const data: AiScanResult = await res.json();
       updateRow(row.uid, {
         status: "ready",

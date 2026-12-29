@@ -199,7 +199,7 @@ export function AdminListingsClient() {
                   item.status === "hidden" ? "opacity-75 bg-[#FAFAFA]" : ""
                 }`}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-start gap-3.5 min-w-0">
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#F3F3F0] ring-1 ring-black/[0.06]">
                     {item.thumbUrl ? (
                       <img
@@ -253,7 +253,7 @@ export function AdminListingsClient() {
                     <Link
                       href={`/item/${item.id}`}
                       target="_blank"
-                      className="block truncate text-[14.5px] font-bold text-ink hover:text-brand"
+                      className="block text-[14.5px] font-bold leading-snug text-ink hover:text-brand break-words"
                     >
                       {item.title}
                     </Link>

@@ -27,6 +27,10 @@ export interface PlanLimits {
   canBulkImport: boolean;
   /** Daily AI scan limit (null = unlimited for admin; Premium/Premium+ use generous Fair Use cap) */
   dailyAiScanLimit: number | null;
+  /** Daily manual bump quota per shop (null = unlimited for admin) */
+  dailyBumpLimit: number | null;
+  /** Per-listing cooldown in hours before the same item can be bumped again (0 = no cooldown) */
+  bumpCooldownHours: number;
   hideAds: boolean;
   hideCompetitorRelated: boolean;
   /** Eligible to be featured in the Birth-Date / Auspicious Matching recommendation engine */
@@ -176,6 +180,8 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canUseGoogleMaps: true,
       canBulkImport: true,
       dailyAiScanLimit: null,
+      dailyBumpLimit: null,
+      bumpCooldownHours: 0,
       hideAds: true,
       hideCompetitorRelated: true,
       featuredInBirthMatch: true,
@@ -201,6 +207,8 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canUseGoogleMaps: true,
       canBulkImport: true,
       dailyAiScanLimit: 100,
+      dailyBumpLimit: 25,
+      bumpCooldownHours: 4,
       hideAds: true,
       hideCompetitorRelated: true,
       featuredInBirthMatch: true,
@@ -226,6 +234,8 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canUseGoogleMaps: true,
       canBulkImport: true,
       dailyAiScanLimit: 100,
+      dailyBumpLimit: 10,
+      bumpCooldownHours: 6,
       hideAds: true,
       hideCompetitorRelated: true,
       featuredInBirthMatch: true,
@@ -251,6 +261,8 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       canUseGoogleMaps: true,
       canBulkImport: false,
       dailyAiScanLimit: 30,
+      dailyBumpLimit: 3,
+      bumpCooldownHours: 12,
       hideAds: true,
       hideCompetitorRelated: false,
       featuredInBirthMatch: false,
@@ -276,6 +288,8 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
     canUseGoogleMaps: false,
     canBulkImport: false,
     dailyAiScanLimit: 5,
+    dailyBumpLimit: 1,
+    bumpCooldownHours: 24,
     hideAds: false,
     hideCompetitorRelated: false,
     featuredInBirthMatch: false,

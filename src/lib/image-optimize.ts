@@ -113,6 +113,34 @@ export async function processImageVersions(
   };
 }
 
+/**
+ * Compresses a camera/gallery photo before sending to `/api/ai/scan` so up to 4 mobile
+ * photos stay well below Vercel's 4.5 MB serverless request body limit (~150-250 KB each)
+ * while preserving crisp engraving/code detail at 1280px.
+ */
+export async function compressImageForAiScan(
+  file: File,
+  maxEdge = 1280,
+  quality = 0.82
+): Promise<File> {
+  try {
+    if (file.size <= 350 * 1024 && (file.type === "image/jpeg" || file.type === "image/webp")) {
+      return file;
+    }
+    const img = await decodeImage(file);
+    const { canvas } = drawResized(img, maxEdge);
+    const out = await canvasToBlobWithFallback(canvas, quality);
+    const ext = out.mimeType === "image/webp" ? "webp" : "jpg";
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "amulet";
+    return new File([out.blob], `${baseName}-ai.${ext}`, {
+      type: out.mimeType,
+      lastModified: Date.now(),
+    });
+  } catch {
+    return file;
+  }
+}
+
 export type FrameMode = "original" | "contain" | "cover";
 
 /** Safe-zone inner ratio (82% of 1:1 square = 9% clean breathing margin per side) */

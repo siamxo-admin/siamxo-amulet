@@ -109,21 +109,21 @@ export function ServiceProfileCard() {
   const isServiceEnabled = shopType === "service_shop" || shopType === "both";
 
   return (
-    <section className="card-float p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-black/[0.06] pb-3.5">
-        <div>
-          <h2 className="text-[16px] font-bold text-ink flex items-center gap-2">
-            <Wrench className="h-4.5 w-4.5 text-cerulean" />
-            ประเภทร้านค้า & ไดเรกทอรีงานช่าง (/services)
+    <section className="card-float p-4 sm:p-6 space-y-4 sm:space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 border-b border-black/[0.06] pb-3.5">
+        <div className="min-w-0">
+          <h2 className="text-[15.5px] sm:text-[16px] font-bold text-ink flex items-start gap-2 leading-snug">
+            <Wrench className="h-4.5 w-4.5 text-cerulean shrink-0 mt-0.5" />
+            <span>ประเภทร้านค้า &amp; ไดเรกทอรีงานช่าง (/services)</span>
           </h2>
-          <p className="text-[12.5px] text-[#666662] mt-0.5">
+          <p className="text-[12px] sm:text-[12.5px] text-[#666662] mt-1 leading-snug">
             แยกชัดเจนระหว่างร้านขายพระกับร้านบริการ/ช่างเลี่ยมกรอบ–ซ่อมพระ–ถ่ายรูป ไม่ปนกันในตลาด /amulet
           </p>
         </div>
         {isServiceEnabled ? (
           <Link
             href="/services"
-            className="text-[12.5px] font-semibold text-cerulean hover:underline"
+            className="text-[12.5px] font-semibold text-cerulean hover:underline shrink-0"
           >
             ดูหน้าไดเรกทอรี /services →
           </Link>
@@ -157,7 +157,7 @@ export function ServiceProfileCard() {
               key={opt.id}
               type="button"
               onClick={() => setShopType(opt.id)}
-              className={`rounded-full px-4 py-2 text-[13.5px] font-semibold transition cursor-pointer ${
+              className={`min-h-[40px] flex-1 sm:flex-none rounded-full px-3.5 sm:px-4 py-2 text-[13px] sm:text-[13.5px] font-semibold whitespace-nowrap transition cursor-pointer ${
                 shopType === opt.id
                   ? "bg-ink text-white"
                   : "bg-[#F3F3F0] text-[#4B4B47] hover:bg-[#E7E7E2]"
@@ -187,7 +187,7 @@ export function ServiceProfileCard() {
                           : [...prev, cat.id]
                       )
                     }
-                    className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
+                    className={`min-h-[36px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
                       active
                         ? "bg-cerulean text-white"
                         : "bg-[#F3F3F0] text-[#4B4B47] hover:bg-cerulean-soft hover:text-cerulean"
@@ -207,11 +207,12 @@ export function ServiceProfileCard() {
               </label>
               <input
                 type="number"
+                inputMode="numeric"
                 min={0}
                 value={startingPrice}
                 onChange={(e) => setStartingPrice(e.target.value)}
                 placeholder="เช่น 150"
-                className="h-10 w-full rounded-xl border border-[#DCDCD6] bg-[#F8F8F6] px-3 text-[14px]"
+                className="h-11 sm:h-10 w-full rounded-xl border border-[#DCDCD6] bg-[#F8F8F6] px-3 text-[16px] sm:text-[14px]"
               />
             </div>
             <div className="space-y-1.5">
@@ -230,7 +231,7 @@ export function ServiceProfileCard() {
                             : [...prev, t.id]
                         )
                       }
-                      className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
+                      className={`min-h-[36px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition cursor-pointer ${
                         active
                           ? "bg-sage-dark text-white"
                           : "bg-[#F3F3F0] text-[#4B4B47]"
@@ -259,7 +260,7 @@ export function ServiceProfileCard() {
                 ) : null}
               </div>
               {portfolio.length < maxPortfolio ? (
-                <label className="inline-flex h-8 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[12px] font-semibold text-cerulean cursor-pointer">
+                <label className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[12.5px] sm:text-[12px] font-semibold text-cerulean cursor-pointer">
                   {uploading ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
@@ -294,7 +295,7 @@ export function ServiceProfileCard() {
                         setPortfolio((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label="ลบรูปผลงาน"
-                      className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-[#555550] hover:text-red-600 cursor-pointer"
+                      className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-white/95 text-[#555550] shadow-sm hover:text-red-600 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -311,7 +312,7 @@ export function ServiceProfileCard() {
           type="button"
           disabled={saving}
           onClick={() => void handleSave()}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-cerulean px-5 text-[13.5px] font-semibold text-white hover:bg-cerulean-dark cursor-pointer disabled:opacity-60"
+          className="inline-flex h-11 sm:h-10 w-full sm:w-auto items-center justify-center gap-1.5 rounded-full bg-cerulean px-5 text-[14px] sm:text-[13.5px] font-semibold text-white hover:bg-cerulean-dark active:scale-[0.99] transition cursor-pointer disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
           บันทึกข้อมูลงานช่าง
