@@ -50,7 +50,7 @@ export default async function RootLayout({
       ? "bg-amber-400 text-amber-950"
       : "bg-cerulean text-white";
   return (
-    <html lang="th" className={jakarta.variable}>
+    <html lang="th" className={`${jakarta.variable} overflow-x-clip`}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

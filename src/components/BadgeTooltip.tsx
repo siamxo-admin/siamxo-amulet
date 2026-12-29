@@ -35,7 +35,7 @@ export function BadgeTooltip({
       {children}
       <span
         role="tooltip"
-        className={`pointer-events-none invisible opacity-0 group-hover/tip:visible group-hover/tip:opacity-100 group-focus-within/tip:visible group-focus-within/tip:opacity-100 transition-opacity duration-150 absolute top-full ${posClass} z-40 mt-2 w-64 max-w-[80vw] rounded-xl bg-[#171715] px-3.5 py-2.5 text-left text-[12px] font-normal leading-relaxed text-white shadow-xl ring-1 ring-white/10 whitespace-normal`}
+        className={`pointer-events-none hidden group-hover/tip:block group-focus-within/tip:block absolute top-full ${posClass} z-40 mt-2 w-56 sm:w-64 max-w-[calc(100vw-2rem)] rounded-xl bg-[#171715] px-3.5 py-2.5 text-left text-[12px] font-normal leading-relaxed text-white shadow-xl ring-1 ring-white/10 whitespace-normal`}
       >
         <span
           className={`absolute -top-1.5 ${arrowClass} h-3 w-3 rotate-45 bg-[#171715] ring-l ring-t ring-white/10`}
