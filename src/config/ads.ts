@@ -30,55 +30,87 @@ export interface DirectSponsorBanner {
 }
 
 export interface AdPlacementConfig {
+  labelTh: string;
   adsenseSlotEnv?: string;
   adsenseEnabled: boolean;
   /** Desktop/mobile min-height reserved only when live AdSense renders (prevents layout shift / misclicks). */
   minHeightPx: number;
   variant: "horizontal" | "card";
+  recommendedDesktopSize: string;
+  recommendedMobileSize: string;
+  maxFileNote: string;
 }
 
 export const AD_PLACEMENTS: Record<AdPlacementKey, AdPlacementConfig> = {
   home_mid: {
+    labelTh: "กลางหน้าแรก",
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_HOME_SLOT,
     adsenseEnabled: true,
     minHeightPx: 96,
     variant: "horizontal",
+    recommendedDesktopSize: "1200 × 90 px (2x: 2400 × 180)",
+    recommendedMobileSize: "640 × 100 px (2x: 1280 × 200)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 300 KB",
   },
   catalog_bottom: {
+    labelTh: "ท้ายตลาดพระ / จัดชุด",
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_CATALOG_SLOT,
     adsenseEnabled: true,
     minHeightPx: 96,
     variant: "horizontal",
+    recommendedDesktopSize: "1200 × 90 px (2x: 2400 × 180)",
+    recommendedMobileSize: "640 × 100 px (2x: 1280 × 200)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 300 KB",
   },
   item_bottom: {
+    labelTh: "ใต้หน้าประกาศพระ",
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_ITEM_SLOT,
     adsenseEnabled: true,
     minHeightPx: 96,
     variant: "horizontal",
+    recommendedDesktopSize: "1200 × 90 px (2x: 2400 × 180)",
+    recommendedMobileSize: "640 × 100 px (2x: 1280 × 200)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 300 KB",
   },
   knowledge_bottom: {
+    labelTh: "ท้ายบทความ",
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_KNOWLEDGE_SLOT,
     adsenseEnabled: true,
     minHeightPx: 100,
     variant: "horizontal",
+    recommendedDesktopSize: "1200 × 100 px (2x: 2400 × 200)",
+    recommendedMobileSize: "640 × 100 px (2x: 1280 × 200)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 300 KB",
   },
   scan_wait: {
+    labelTh: "ระหว่างรอ AI สแกนพระ",
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_SCAN_SLOT,
     adsenseEnabled: true,
     minHeightPx: 120,
     variant: "card",
+    recommendedDesktopSize: "800 × 200 px (4:1)",
+    recommendedMobileSize: "640 × 160 px (4:1)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 250 KB",
   },
   sell_wait: {
+    labelTh: "ระหว่างรอลงประกาศ",
     adsenseSlotEnv: process.env.NEXT_PUBLIC_ADSENSE_SELL_SLOT || process.env.NEXT_PUBLIC_ADSENSE_SCAN_SLOT,
     adsenseEnabled: true,
     minHeightPx: 120,
     variant: "card",
+    recommendedDesktopSize: "800 × 200 px (4:1)",
+    recommendedMobileSize: "640 × 160 px (4:1)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 250 KB",
   },
   contact_modal: {
+    labelTh: "ป๊อปอัปติดต่อร้าน (สปอนเซอร์ตรงเท่านั้น)",
     // STRICT: Never place Google AdSense inside contact popups (policy-safe: direct sponsors only)
     adsenseEnabled: false,
     minHeightPx: 72,
     variant: "card",
+    recommendedDesktopSize: "720 × 144 px (5:1)",
+    recommendedMobileSize: "640 × 128 px (5:1)",
+    maxFileNote: "WebP / JPG / PNG · แนะนำไม่เกิน 200 KB",
   },
 };
 

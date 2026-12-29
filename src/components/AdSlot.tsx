@@ -1,23 +1,59 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import {
   AD_PLACEMENTS,
   DIRECT_SPONSORS,
   isAdSenseGloballyEnabled,
   type AdPlacementKey,
+  type DirectSponsorBanner,
 } from "@/config/ads";
+
+interface ActiveAdsCache {
+  banners: Partial<Record<AdPlacementKey, DirectSponsorBanner>>;
+  adsenseSlots: Partial<Record<AdPlacementKey, boolean>>;
+}
+
+let adsCache: ActiveAdsCache | null = null;
+let adsPromise: Promise<ActiveAdsCache | null> | null = null;
+
+async function fetchActiveAdsOnce(): Promise<ActiveAdsCache | null> {
+  if (adsCache) return adsCache;
+  if (adsPromise) return adsPromise;
+  adsPromise = fetch("/api/ads/active")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data && typeof data === "object") {
+        adsCache = {
+          banners: data.banners ?? {},
+          adsenseSlots: data.adsenseSlots ?? {},
+        };
+      }
+      return adsCache;
+    })
+    .catch(() => null)
+    .finally(() => {
+      adsPromise = null;
+    });
+  return adsPromise;
+}
+
+function trackBanner(bannerId: string | undefined, metric: "impression" | "click") {
+  if (!bannerId || !/^[0-9a-f-]{36}$/i.test(bannerId)) return;
+  fetch("/api/ads/track", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bannerId, metric }),
+    keepalive: true,
+  }).catch(() => {});
+}
 
 interface AdSlotProps {
   placement?: AdPlacementKey;
   slotId?: string;
   label?: string;
   className?: string;
-  /**
-   * Show subtle placeholder before AdSense/Sponsor is configured.
-   * Defaults to `false` for content placements (zero clutter!) and `true` for legacy wait-screen usage.
-   */
   showPreview?: boolean;
 }
 
@@ -36,14 +72,46 @@ export function AdSlot({
 }: AdSlotProps) {
   const effectiveKey: AdPlacementKey = placement ?? "scan_wait";
   const cfg = AD_PLACEMENTS[effectiveKey];
-  const sponsor = DIRECT_SPONSORS[effectiveKey];
+
+  const [dynamicBanner, setDynamicBanner] = useState<DirectSponsorBanner | undefined>(
+    () => adsCache?.banners[effectiveKey]
+  );
+  const [adsenseOverride, setAdsenseOverride] = useState<boolean | undefined>(
+    () => adsCache?.adsenseSlots[effectiveKey]
+  );
+
+  useEffect(() => {
+    let active = true;
+    void fetchActiveAdsOnce().then((data) => {
+      if (!active || !data) return;
+      if (data.banners[effectiveKey]) setDynamicBanner(data.banners[effectiveKey]);
+      if (typeof data.adsenseSlots[effectiveKey] === "boolean") {
+        setAdsenseOverride(data.adsenseSlots[effectiveKey]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [effectiveKey]);
+
+  const sponsor = dynamicBanner ?? DIRECT_SPONSORS[effectiveKey];
+  const impressedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!sponsor?.id || impressedRef.current === sponsor.id) return;
+    impressedRef.current = sponsor.id;
+    trackBanner(sponsor.id, "impression");
+  }, [sponsor?.id]);
 
   const clientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
-  const resolvedSlotId = slotId ?? cfg.adsenseSlotEnv ?? process.env.NEXT_PUBLIC_ADSENSE_SCAN_SLOT;
+  const resolvedSlotId =
+    slotId ?? cfg.adsenseSlotEnv ?? process.env.NEXT_PUBLIC_ADSENSE_SCAN_SLOT;
+  const slotEnabled = adsenseOverride ?? cfg.adsenseEnabled;
   const canRenderAdSense =
     !sponsor &&
     isAdSenseGloballyEnabled() &&
     cfg.adsenseEnabled &&
+    slotEnabled &&
     Boolean(clientId && resolvedSlotId);
 
   const shouldPreview = showPreview ?? !placement;
@@ -55,11 +123,11 @@ export function AdSlot({
       (window.adsbygoogle = window.adsbygoogle || []).push({});
       pushedRef.current = true;
     } catch {
-      // Ignore duplicate push or adblocker errors gracefully
+      // Ignore duplicate push or adblocker errors
     }
   }, [canRenderAdSense]);
 
-  // Layer 1: Direct Sponsor Banner (always takes priority over AdSense)
+  // Layer 1: Direct Sponsor Banner (DB or static config)
   if (sponsor) {
     return (
       <aside
@@ -70,6 +138,7 @@ export function AdSlot({
           href={sponsor.href}
           target="_blank"
           rel="noopener noreferrer sponsored"
+          onClick={() => trackBanner(sponsor.id, "click")}
           className="group flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-4 hover:bg-[#FAF9F6] transition"
         >
           {sponsor.imageUrlDesktop ? (
@@ -114,7 +183,7 @@ export function AdSlot({
     );
   }
 
-  // Layer 2: Live Google AdSense Backfill (clean fixed min-height prevents layout jump / misclicks)
+  // Layer 2: Live Google AdSense Backfill
   if (canRenderAdSense && clientId && resolvedSlotId) {
     return (
       <aside
@@ -138,12 +207,8 @@ export function AdSlot({
     );
   }
 
-  // Layer 3: Silent on content pages until AdSense or Direct Sponsor is active (zero visual clutter!)
-  if (!shouldPreview) {
-    return null;
-  }
+  if (!shouldPreview) return null;
 
-  // Subtle wait-screen preview placeholder (only inside /scan and /sell processing states)
   return (
     <div
       className={`rounded-xl border border-dashed border-[#D8D8D2] bg-[#FAFAFA] px-5 py-4 text-center ${className}`}
@@ -155,11 +220,8 @@ export function AdSlot({
         สำหรับร้านเลี่ยมกรอบทอง · บัตรรับรองพระแท้ · งานประกวดพระเครื่อง
       </p>
       <p className="mt-0.5 text-[12px] text-[#787872]">
-        <a
-          href="mailto:siamxo.admin@gmail.com?subject=สนใจลงโฆษณาบน%20SiamXO"
-          className="underline hover:text-ink"
-        >
-          ติดต่อลงโฆษณาตรง
+        <a href="/advertise" className="underline hover:text-ink">
+          ดูเรทราคาและส่งคำขอลงโฆษณาตรง
         </a>
       </p>
     </div>

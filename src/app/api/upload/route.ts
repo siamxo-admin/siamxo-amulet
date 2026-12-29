@@ -5,6 +5,7 @@ import {
   getStorageBucketName,
 } from "@/lib/supabase/server";
 import { ensureMediaBucket } from "@/lib/supabase/data";
+import { isR2UploadEnabled, uploadBufferToR2 } from "@/lib/storage/r2";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const EXT_MAP: Record<string, string> = {
@@ -14,12 +15,20 @@ const EXT_MAP: Record<string, string> = {
 };
 
 async function uploadOne(
-  supabase: NonNullable<ReturnType<typeof createSupabaseAdminClient>>,
+  supabase: NonNullable<ReturnType<typeof createSupabaseAdminClient>> | null,
   bucket: string,
   path: string,
   file: File
 ) {
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (isR2UploadEnabled()) {
+    return uploadBufferToR2({
+      key: path,
+      body: bytes,
+      contentType: file.type,
+    });
+  }
+  if (!supabase) throw new Error("Storage backend not configured");
   const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
     contentType: file.type,
     cacheControl: "31536000",
@@ -31,8 +40,9 @@ async function uploadOne(
 }
 
 export async function POST(req: NextRequest) {
+  const useR2 = isR2UploadEnabled();
   const supabase = createSupabaseAdminClient();
-  if (!supabase) {
+  if (!useR2 && !supabase) {
     return NextResponse.json(
       { error: "Supabase ยังไม่ได้ตั้งค่าใน Environment Variables" },
       { status: 503 }
@@ -58,8 +68,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const bucket = getStorageBucketName();
-    await ensureMediaBucket(bucket);
+    const bucket = useR2
+      ? process.env.R2_BUCKET_NAME || "siamxo-media"
+      : getStorageBucketName();
+    if (!useR2) {
+      await ensureMediaBucket(bucket);
+    }
 
     const dateDir = new Date().toISOString().slice(0, 10);
     const id = randomUUID();

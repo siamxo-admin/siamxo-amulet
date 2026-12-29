@@ -1109,19 +1109,19 @@ function SellWizardInner() {
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-ink">
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-14 sm:px-6 space-y-4">
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
             ลงประกาศขายพระเครื่อง
           </h1>
-          <p className="text-[14.5px] text-[#555550]">
+          <p className="text-[13.5px] sm:text-[14px] text-[#555550]">
             ลงฟรีไม่มีค่าธรรมเนียม · อัปโหลดได้สูงสุด {maxPhotos} รูป/องค์
           </p>
         </div>
         <Link
           href="/scan"
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
         >
           <Sparkles className="h-3.5 w-3.5" />
           ไปสแกนรู้รุ่นก่อน
@@ -1158,7 +1158,7 @@ function SellWizardInner() {
         className="grid gap-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start"
       >
         {/* LEFT COLUMN: Photo Manager + Studio + dHash + WebP Stats */}
-        <div className="lg:sticky lg:top-20 lg:self-start card-float p-5 space-y-3.5">
+        <div className="lg:sticky lg:top-28 lg:self-start card-float p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <label className="text-[15px] font-bold text-ink">
               1. รูปถ่ายพระจริง ({photos.length}/{maxPhotos}) *

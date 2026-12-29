@@ -43,6 +43,8 @@ interface PricingCheckoutClientProps {
   currentTier: PlanTier;
   planExpiresAt: string | null;
   initialSubmissions: PaymentSubmission[];
+  headerTitle?: string;
+  headerSubtitle?: string;
 }
 
 const COMPARISON_ROWS: {
@@ -146,6 +148,8 @@ export function PricingCheckoutClient({
   currentTier,
   planExpiresAt,
   initialSubmissions,
+  headerTitle,
+  headerSubtitle,
 }: PricingCheckoutClientProps) {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [checkoutPlan, setCheckoutPlan] = useState<PaidPlanTier | null>(null);
@@ -252,47 +256,66 @@ export function PricingCheckoutClient({
   const checkoutAmount = checkoutPlan ? getSubscriptionAmountThb(checkoutPlan, cycle) : 0;
 
   return (
-    <div className="space-y-8">
-      {/* Billing Cycle Toggle: Monthly vs Yearly (2 Months Free) */}
-      <div className="flex flex-col items-center gap-2.5">
-        <div className="inline-flex items-center rounded-full bg-[#EFEFEA] p-1 shadow-inner">
-          <button
-            type="button"
-            onClick={() => setCycle("monthly")}
-            className={`h-10 rounded-full px-5 text-[14px] font-semibold transition cursor-pointer ${
-              cycle === "monthly"
-                ? "bg-white text-ink shadow-sm"
-                : "text-[#555550] hover:text-ink"
-            }`}
-          >
-            รายเดือน
-          </button>
-          <button
-            type="button"
-            onClick={() => setCycle("yearly")}
-            className={`inline-flex h-10 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition cursor-pointer ${
-              cycle === "yearly"
-                ? "bg-white text-ink shadow-sm"
-                : "text-[#555550] hover:text-ink"
-            }`}
-          >
-            <span>รายปี</span>
-            <span className="rounded-full bg-sage-dark px-2 py-0.5 text-[11px] font-bold text-white">
-              ฟรี 2 เดือน
-            </span>
-          </button>
+    <div className="space-y-5">
+      {/* Unified Full-Width Header Bar with Title + Billing Cycle Toggle */}
+      <div className="card-float px-5 py-4 sm:px-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-1 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-cerulean">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span>ค่าคอมมิชชั่น 0% ทุกแพ็กเกจ · ติดต่อซื้อขายตรง</span>
+          </div>
+          {headerTitle ? (
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+              {headerTitle}
+            </h1>
+          ) : null}
+          {headerSubtitle ? (
+            <p className="text-[13.5px] sm:text-[14px] text-[#555550]">
+              {headerSubtitle}
+            </p>
+          ) : null}
         </div>
-        <p className="text-[12.5px] text-[#666662] text-center">
-          {cycle === "yearly"
-            ? "จ่ายเพียง 10 เดือน ใช้งานได้เต็ม 12 เดือน ประหยัดทันที 2 เดือน"
-            : "ไม่มีผูกมัดต่ออายุอัตโนมัติ · สแกนจ่าย PromptPay แนบสลิปบนเว็บได้ทันที"}
-        </p>
+
+        <div className="flex flex-col items-start lg:items-end gap-1.5 shrink-0">
+          <div className="inline-flex items-center rounded-full bg-[#EFEFEA] p-1 shadow-inner">
+            <button
+              type="button"
+              onClick={() => setCycle("monthly")}
+              className={`h-9 rounded-full px-4.5 text-[13.5px] font-semibold transition cursor-pointer ${
+                cycle === "monthly"
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-[#555550] hover:text-ink"
+              }`}
+            >
+              รายเดือน
+            </button>
+            <button
+              type="button"
+              onClick={() => setCycle("yearly")}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4.5 text-[13.5px] font-semibold transition cursor-pointer ${
+                cycle === "yearly"
+                  ? "bg-white text-ink shadow-sm"
+                  : "text-[#555550] hover:text-ink"
+              }`}
+            >
+              <span>รายปี</span>
+              <span className="rounded-full bg-sage-dark px-2 py-0.5 text-[10.5px] font-bold text-white">
+                ฟรี 2 เดือน
+              </span>
+            </button>
+          </div>
+          <p className="text-[12px] text-[#666662]">
+            {cycle === "yearly"
+              ? "จ่ายเพียง 10 เดือน ใช้งานได้เต็ม 12 เดือน"
+              : "ไม่ผูกมัดต่ออายุอัตโนมัติ · สแกน PromptPay ได้ทันที"}
+          </p>
+        </div>
       </div>
 
       {/* 4 Tier Cards: Free / Pro / Premium / Premium+ */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 xl:items-stretch">
         {/* FREE CARD */}
-        <div className="card-float p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div className="card-float p-5 flex flex-col justify-between space-y-4">
           <div className="space-y-4">
             <div className="space-y-1">
               <div className="text-[12.5px] font-bold uppercase tracking-wider text-[#787872]">
@@ -596,7 +619,7 @@ export function PricingCheckoutClient({
       </div>
 
       {/* Clear Policy Footnotes */}
-      <div className="rounded-2xl bg-[#F7F7F4] px-5 py-3.5 text-[12.5px] text-[#555550] leading-relaxed">
+      <div className="card-float px-5 py-3.5 text-[12.5px] text-[#454541] leading-relaxed">
         <p>
           • <strong>เงื่อนไขโปรเปิดตัว Free Tier:</strong> เปิดขายได้สูงสุด{" "}
           <strong>{LAUNCH_PROMO_FREE_LISTINGS} องค์</strong> ถึงวันที่{" "}

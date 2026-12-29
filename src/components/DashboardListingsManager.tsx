@@ -7,8 +7,12 @@ import {
   ArrowUpCircle,
   CheckCircle2,
   ExternalLink,
+  Eye,
   Loader2,
   Package,
+  Pencil,
+  PhoneCall,
+  Printer,
   RotateCcw,
   Trash2,
 } from "lucide-react";
@@ -275,12 +279,22 @@ export function DashboardListingsManager({
                     >
                       {item.title}
                     </Link>
-                    <div className="text-[14px] font-bold tabular-nums text-brand">
-                      {item.priceType === "call"
-                        ? "โทรสอบถาม"
-                        : item.priceType === "show"
-                        ? "พระโชว์"
-                        : formatThb(item.priceThb)}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-[14px] font-bold tabular-nums text-brand">
+                        {item.priceType === "call"
+                          ? "โทรสอบถาม"
+                          : item.priceType === "show"
+                          ? "พระโชว์"
+                          : formatThb(item.priceThb)}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11.5px] text-[#666662] tabular-nums">
+                        <Eye className="h-3.5 w-3.5 text-[#888882]" />
+                        เข้าชม {item.viewCount.toLocaleString("th-TH")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11.5px] text-[#666662] tabular-nums">
+                        <PhoneCall className="h-3.5 w-3.5 text-[#888882]" />
+                        กดติดต่อ {item.contactClickCount.toLocaleString("th-TH")}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -318,6 +332,22 @@ export function DashboardListingsManager({
                     </button>
                   ) : null}
 
+                  {isSold ? (
+                    <Link
+                      href={`/dashboard/shipping-label?listing=${item.id}`}
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-cerulean-soft px-3 text-[12px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      ใบจ่าหน้า
+                    </Link>
+                  ) : null}
+                  <Link
+                    href={`/dashboard/edit/${item.id}`}
+                    className="inline-flex h-8 items-center gap-1 rounded-full bg-amber-50 px-3 text-[12px] font-semibold text-amber-900 hover:bg-amber-100 transition"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    แก้ไข
+                  </Link>
                   <Link
                     href={`/item/${item.id}`}
                     className="inline-flex h-8 items-center gap-1 rounded-full bg-[#F3F3F0] px-3 text-[12px] font-medium text-ink hover:bg-[#E7E7E2] transition"

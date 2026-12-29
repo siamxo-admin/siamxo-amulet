@@ -3,16 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
+import { fetchPublishedArticleBySlug } from "@/lib/supabase/articles";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
 import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
-
-export function generateStaticParams() {
-  return MOCK_KNOWLEDGE_ARTICLES.map((a) => ({ slug: a.slug }));
-}
 
 export async function generateMetadata({
   params,
@@ -20,11 +16,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = MOCK_KNOWLEDGE_ARTICLES.find((a) => a.slug === slug);
+  const article = await fetchPublishedArticleBySlug(slug);
   if (!article) return {};
   return {
-    title: article.title,
-    description: article.excerpt,
+    title: article.seoTitle || article.title,
+    description: article.seoDescription || article.excerpt,
     alternates: { canonical: `/knowledge/${article.slug}` },
   };
 }
@@ -35,7 +31,7 @@ export default async function KnowledgeArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = MOCK_KNOWLEDGE_ARTICLES.find((a) => a.slug === slug);
+  const article = await fetchPublishedArticleBySlug(slug);
   if (!article) notFound();
 
   const vertical = getActiveVertical();
@@ -62,7 +58,10 @@ export default async function KnowledgeArticlePage({
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-3 pb-10 sm:px-6 sm:pt-4 space-y-4">
       {faqLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
+        />
       ) : null}
 
       <nav className="flex items-center gap-1.5 text-sm text-[#666662]">
@@ -70,42 +69,63 @@ export default async function KnowledgeArticlePage({
         <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
         <Link href="/knowledge" className="hover:text-[#D4472C]">คลังความรู้</Link>
         <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <span className="truncate max-w-[300px] text-[#141413] font-medium">{article.title}</span>
+        <span className="truncate max-w-[300px] text-[#141413] font-medium">
+          {article.title}
+        </span>
       </nav>
 
-      <article className="rounded-3xl border border-[#E9E4DA] bg-white p-6 sm:p-10 space-y-6">
-        <div>
-          <div className="text-xs text-[#78716C]">
-            อ่าน {article.readTimeMinutes} นาที • เผยแพร่ {article.publishedAt}
-          </div>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A] leading-tight">
-            {article.title}
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
-            {article.excerpt}
-          </p>
-        </div>
-
-        <div className="space-y-6 border-t border-[#F1EDE4] pt-6">
-          {article.sections.map((section, idx) => (
-            <section key={idx} className="space-y-2">
-              <h2 className="text-lg font-bold text-[#1A1A1A]">{section.heading}</h2>
-              <p className="text-sm sm:text-base text-[#44403C] leading-relaxed">{section.body}</p>
-            </section>
-          ))}
-        </div>
-
-        {article.faqs.length > 0 ? (
-          <div className="border-t border-[#F1EDE4] pt-6 space-y-3">
-            <h2 className="text-base font-bold text-[#1A1A1A]">คำถามที่พบบ่อย</h2>
-            {article.faqs.map((faq, idx) => (
-              <details key={idx} className="rounded-xl border border-[#EFECE4] bg-[#FAF8F3] px-4 py-3 text-sm">
-                <summary className="cursor-pointer font-semibold text-[#1A1A1A]">{faq.question}</summary>
-                <p className="mt-2 text-[#57534E]">{faq.answer}</p>
-              </details>
-            ))}
+      <article className="rounded-3xl border border-[#E9E4DA] bg-white overflow-hidden">
+        {article.coverUrl ? (
+          <div className="h-56 sm:h-80 w-full bg-[#F3F3F0]">
+            <img
+              src={article.coverUrl}
+              alt={article.title}
+              className="h-full w-full object-cover"
+            />
           </div>
         ) : null}
+
+        <div className="p-6 sm:p-10 space-y-6">
+          <div>
+            <div className="text-xs text-[#78716C]">
+              อ่าน {article.readTimeMinutes} นาที • เผยแพร่ {article.publishedAt}
+            </div>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#1A1A1A] leading-tight">
+              {article.title}
+            </h1>
+            <p className="mt-3 text-sm sm:text-base text-[#57534E] leading-relaxed">
+              {article.excerpt}
+            </p>
+          </div>
+
+          <div className="space-y-6 border-t border-[#F1EDE4] pt-6">
+            {article.sections.map((section, idx) => (
+              <section key={idx} className="space-y-2">
+                <h2 className="text-lg font-bold text-[#1A1A1A]">{section.heading}</h2>
+                <p className="text-sm sm:text-base text-[#44403C] leading-relaxed whitespace-pre-line">
+                  {section.body}
+                </p>
+              </section>
+            ))}
+          </div>
+
+          {article.faqs.length > 0 ? (
+            <div className="border-t border-[#F1EDE4] pt-6 space-y-3">
+              <h2 className="text-base font-bold text-[#1A1A1A]">คำถามที่พบบ่อย</h2>
+              {article.faqs.map((faq, idx) => (
+                <details
+                  key={idx}
+                  className="rounded-xl border border-[#EFECE4] bg-[#FAF8F3] px-4 py-3 text-sm"
+                >
+                  <summary className="cursor-pointer font-semibold text-[#1A1A1A]">
+                    {faq.question}
+                  </summary>
+                  <p className="mt-2 text-[#57534E]">{faq.answer}</p>
+                </details>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </article>
 
       <AdSlot placement="knowledge_bottom" />
@@ -117,7 +137,10 @@ export default async function KnowledgeArticlePage({
               รายการ{relatedEntity?.nameTh ?? "ใกล้เคียง"}ที่เปิดเช่าอยู่ตอนนี้
             </h2>
             {relatedEntity ? (
-              <Link href={`${vertical.routeBase}/${relatedEntity.slug}`} className="text-sm font-semibold text-[#C84B31] hover:underline">
+              <Link
+                href={`${vertical.routeBase}/${relatedEntity.slug}`}
+                className="text-sm font-semibold text-[#C84B31] hover:underline"
+              >
                 ดูทั้งหมด →
               </Link>
             ) : null}

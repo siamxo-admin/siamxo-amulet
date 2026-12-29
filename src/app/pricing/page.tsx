@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Sparkles } from "lucide-react";
 import { isAdminSession } from "@/lib/auth/admin";
 import { getCurrentSession } from "@/lib/auth/session";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
@@ -63,27 +62,18 @@ export default async function PricingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-6 space-y-8">
-      <div className="mx-auto max-w-2xl text-center space-y-2.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 py-1 text-[12.5px] font-semibold text-cerulean">
-          <Sparkles className="h-3.5 w-3.5" />
-          ค่าคอมมิชชั่น 0% ทุกแพ็กเกจ · ติดต่อซื้อขายตรง
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
-          แพ็กเกจและราคาเปิดร้านบน SiamXO
-        </h1>
-        <p className="text-[15px] text-[#555550] leading-relaxed">
-          {BIRTH_MATCH_FEATURE_ENABLED
-            ? "เริ่มต้นลงขายได้ฟรี (โปรเปิดตัวสูงสุด 15 องค์) หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), แผนที่ร้าน และระบบแนะนำพระตามวันเกิดในราคาสบายกระเป๋า"
-            : "เริ่มต้นลงขายได้ฟรี (โปรเปิดตัวสูงสุด 15 องค์) หรือปลดล็อกกล้องส่องพระ HD, จัดชุดโปรโมชัน (Bundle), แผนที่ Google Maps และหน้าร้านไร้โฆษณาในราคาสบายกระเป๋า"}
-        </p>
-      </div>
-
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-16 sm:px-6 space-y-5">
       <PricingCheckoutClient
         isLoggedIn={Boolean(session)}
         currentTier={currentTier}
         planExpiresAt={planExpiresAt}
         initialSubmissions={initialSubmissions}
+        headerTitle="แพ็กเกจและราคาเปิดร้านบน SiamXO"
+        headerSubtitle={
+          BIRTH_MATCH_FEATURE_ENABLED
+            ? "ค่าคอมมิชชั่น 0% ทุกแพ็กเกจ · เริ่มฟรีสูงสุด 15 องค์ หรือปลดล็อกกล้องส่องพระ HD, Bundle และแนะนำตามวันเกิด"
+            : "ค่าคอมมิชชั่น 0% ทุกแพ็กเกจ · เริ่มฟรีสูงสุด 15 องค์ หรือปลดล็อกกล้องส่องพระ HD, Bundle, Google Maps และไร้โฆษณา"
+        }
       />
     </div>
   );

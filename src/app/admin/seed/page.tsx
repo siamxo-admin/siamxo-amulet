@@ -286,13 +286,13 @@ export default function AdminSeedPage() {
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-[#E5E5E0] pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium text-[#666662]">เครื่องมือแอดมิน · Concierge & Seed 100 องค์</p>
-          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[#141413]">
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <p className="text-[11.5px] font-semibold text-cerulean">เครื่องมือแอดมิน · Concierge &amp; Seed 100 องค์</p>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
             นำเข้าพระเครื่องแบบกลุ่มด้วย AI (Bulk Importer)
           </h1>
-          <p className="mt-1 text-sm text-[#666662]">
+          <p className="text-[13.5px] text-[#666662]">
             ลากรูปเข้าทีเดียวสูงสุด 20 องค์ → ช่วยตรวจรูปซ้ำ → ช่วยร่างข้อมูล + สคริปต์วิดีโอ → ดาวน์โหลดรายการ
           </p>
         </div>
@@ -315,7 +315,7 @@ export default function AdminSeedPage() {
       </div>
 
       {/* Dropzone */}
-      <label className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#C8C8C0] bg-[#FAFAFA] px-6 py-8 text-center transition hover:border-[#141413] cursor-pointer">
+      <label className="card-float flex flex-col items-center justify-center border-2 border-dashed border-cerulean/40 px-6 py-8 text-center transition hover:border-cerulean cursor-pointer">
         <Upload className="h-6 w-6 text-[#D4472C] mb-2" />
         <span className="text-sm font-semibold text-[#141413]">
           <span className="md:hidden">แตะเลือกรูปพระเครื่องหลายไฟล์พร้อมกัน (สูงสุด 20 รูป/ล็อต)</span>

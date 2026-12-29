@@ -22,6 +22,8 @@ interface SellerContactButtonGroupProps {
   seller: Seller;
   itemTitle: string;
   priceDisplay: string;
+  /** Optional listing ID to increment real contact_click_count */
+  listingId?: string;
   /** Optional label override for bundle context */
   contextLabel?: string;
 }
@@ -30,10 +32,29 @@ export function SellerContactButtonGroup({
   seller,
   itemTitle,
   priceDisplay,
+  listingId,
   contextLabel = "รายการนี้",
 }: SellerContactButtonGroupProps) {
   const [open, setOpen] = useState(false);
   const [copiedField, setCopiedField] = useState<"line" | "phone" | "msg" | null>(null);
+
+  function handleOpenContact() {
+    setOpen(true);
+    if (!listingId) return;
+    const key = `sxo-contact-click-${listingId}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      // ignore
+    }
+    fetch(`/api/listings/${encodeURIComponent(listingId)}/metrics`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "contact_click" }),
+      keepalive: true,
+    }).catch(() => {});
+  }
 
   const hasLine = Boolean(seller.lineId?.trim());
   const hasPhone = Boolean(seller.phone?.trim());
@@ -72,7 +93,7 @@ export function SellerContactButtonGroup({
         {hasLine ? (
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={handleOpenContact}
             className="inline-flex h-10.5 items-center justify-center gap-2 rounded-xl bg-[#06C755] px-4 text-[13.5px] font-bold text-white hover:brightness-95 transition cursor-pointer shadow-2xs"
           >
             <MessageCircle className="h-4 w-4 shrink-0" />
@@ -82,7 +103,7 @@ export function SellerContactButtonGroup({
         {hasPhone ? (
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={handleOpenContact}
             className="inline-flex h-10.5 items-center justify-center gap-2 rounded-xl bg-[#141413] px-4 text-[13.5px] font-bold text-white hover:bg-[#2C2C2A] transition cursor-pointer shadow-2xs"
           >
             <Phone className="h-4 w-4 shrink-0" />

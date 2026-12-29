@@ -9,6 +9,7 @@ import {
   validateThaiIdCard,
 } from "@/lib/audit";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { notifyAdmins } from "@/lib/notifications";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -204,6 +205,12 @@ export async function POST(req: NextRequest) {
       targetType: "kyc",
       targetId: submissionId,
       meta: { idLast4, bankName: bankName || null },
+    });
+
+    void notifyAdmins({
+      title: "มีคำขอ KYC ใหม่รอตรวจ",
+      body: `ร้าน: ${session.displayName}\nชื่อจริง: ${legalName} (ท้ายบัตร ${idLast4})`,
+      linkPath: "/admin/kyc",
     });
 
     const res = NextResponse.json({ ok: true, id: submissionId, kycStatus: "pending" });

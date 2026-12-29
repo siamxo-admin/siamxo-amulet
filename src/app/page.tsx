@@ -4,12 +4,23 @@ import {
   BadgeCheck,
   Camera,
   ChevronRight,
+  Crown,
+  Gift,
   ShieldCheck,
   Sparkles,
   Tag,
+  Wrench,
 } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
+import { getServiceCategoryLabel } from "@/config/services";
+import {
+  LAUNCH_PROMO_ENDS_ISO,
+  LAUNCH_PROMO_ENDS_LABEL_TH,
+  LAUNCH_PROMO_FREE_LISTINGS,
+} from "@/lib/plans";
+import { fetchPublishedArticles } from "@/lib/supabase/articles";
+import { fetchServiceShops } from "@/lib/supabase/services";
+import { getSiteSettings } from "@/lib/supabase/site-settings";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 import { ListingCard } from "@/components/ListingCard";
 import { AdSlot } from "@/components/AdSlot";
@@ -18,7 +29,12 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const vertical = getActiveVertical();
-  const { listings, sellers } = await fetchListingsWithFallback();
+  const [{ listings, sellers }, articles, featuredServices, siteSettings] = await Promise.all([
+    fetchListingsWithFallback(),
+    fetchPublishedArticles(),
+    fetchServiceShops({ limit: 4 }),
+    getSiteSettings(),
+  ]);
   const sellerMap = new Map(sellers.map((s) => [s.id, s]));
   const getSeller = (id: string) => sellerMap.get(id) ?? sellers[0];
 
@@ -34,45 +50,51 @@ export default async function HomePage() {
 
   const typeEntities = vertical.entities.filter((e) => e.entityType !== "monk");
   const monkEntities = vertical.entities.filter((e) => e.entityType === "monk");
+  const launchPromo = siteSettings.launchPromo;
+  const isLaunchPromoActive =
+    launchPromo.enabled && Date.now() <= Date.parse(LAUNCH_PROMO_ENDS_ISO);
+  const promoCap = launchPromo.freeListingCap || LAUNCH_PROMO_FREE_LISTINGS;
+  const promoEndsLabel = launchPromo.endsLabelTh || LAUNCH_PROMO_ENDS_LABEL_TH;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pt-5 pb-12 sm:px-6 space-y-8">
-      {/* TOP SECTION: Clean Grouped Sidebar (no random icons!) + Full-Bleed Velvet Bento Hero */}
-      <section className="grid gap-5 lg:grid-cols-[248px_minmax(0,1fr)] lg:items-stretch">
-        {/* Left Vertical Sidebar — 2 meaningful groups */}
-        <aside className="hidden lg:flex card-float flex-col p-3.5 justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-2 pt-0.5">
-              <h2 className="text-[13.5px] font-bold text-ink">ประเภทวัตถุมงคล</h2>
+    <div className="mx-auto w-full min-w-0 max-w-[1320px] px-4 pt-3 pb-12 sm:px-6 space-y-3.5">
+      {/* TOP SECTION: Clean Grouped Sidebar + Full-Bleed Velvet Bento Hero + Trust + Promo all above 1080p fold */}
+      <section className="grid gap-3.5 lg:grid-cols-[296px_minmax(0,1fr)] lg:items-stretch">
+        {/* Left Vertical Sidebar — 2 meaningful groups, crisp 14px & clean 4×3 monk chips */}
+        <aside className="hidden lg:flex card-float flex-col px-3 py-2.5 justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between px-2 pb-0.5">
+              <h2 className="text-[14.5px] font-bold text-ink">ประเภทวัตถุมงคล</h2>
               <Link
                 href={vertical.routeBase}
-                className="text-[12px] font-medium text-cerulean hover:underline"
+                className="text-[13px] font-medium text-cerulean hover:underline"
               >
                 ทั้งหมด
               </Link>
             </div>
-            <nav className="flex flex-col gap-0.5 text-[13px]">
+            <nav className="flex flex-col text-[14px]">
               {typeEntities.map((entity) => (
                 <Link
                   key={entity.slug}
                   href={`${vertical.routeBase}/${entity.slug}`}
-                  className="group flex items-center justify-between gap-1.5 rounded-xl px-2 py-1 text-[#3B3B37] hover:bg-cerulean-soft/75 hover:text-cerulean transition"
+                  className="group flex items-center justify-between gap-1 rounded-lg px-2 py-[2px] text-[#3B3B37] hover:bg-cerulean-soft/75 hover:text-cerulean transition"
                 >
-                  <span className="leading-snug">{entity.nameTh}</span>
+                  <span className="leading-[1.32] truncate">{entity.nameTh}</span>
                   <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#C0C0B8] opacity-0 group-hover:opacity-100 group-hover:text-cerulean transition" />
                 </Link>
               ))}
             </nav>
           </div>
 
-          <div className="mt-2.5 border-t border-black/[0.06] pt-2.5 space-y-1.5">
-            <div className="px-2 text-[12px] font-bold text-[#666662]">พระเกจิยอดนิยม</div>
-            <div className="flex flex-wrap gap-1 px-1">
+          <div className="mt-1.5 border-t border-black/[0.06] pt-2 space-y-1">
+            <div className="px-2 text-[12.5px] font-bold text-[#666662]">พระเกจิยอดนิยม</div>
+            <div className="grid grid-cols-3 gap-1 px-0.5">
               {monkEntities.map((entity) => (
                 <Link
                   key={entity.slug}
                   href={`${vertical.routeBase}/${entity.slug}`}
-                  className="rounded-full bg-[#F5F5F3] px-2.5 py-0.5 text-[11.5px] font-medium text-[#3B3B37] hover:bg-brand-soft hover:text-brand transition"
+                  className="rounded-full bg-[#F5F5F3] px-1.5 py-0.5 text-center text-[12px] font-medium text-[#3B3B37] hover:bg-brand-soft hover:text-brand transition truncate"
+                  title={entity.nameTh}
                 >
                   {entity.nameTh}
                 </Link>
@@ -82,9 +104,9 @@ export default async function HomePage() {
         </aside>
 
         {/* Right Full-Bleed Velvet Bento Grid */}
-        <div className="grid gap-4 md:grid-cols-[1.62fr_1fr]">
+        <div className="grid gap-4 md:grid-cols-[1.58fr_1fr]">
           {/* Primary Hero Card — AI Scan */}
-          <div className="relative overflow-hidden rounded-2xl min-h-[320px] sm:min-h-[370px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#DAE2E8] flex flex-col justify-between p-6 sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl min-h-[320px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#DAE2E8] flex flex-col justify-between p-6 sm:p-7">
             <img
               src="/images/hero-scan-v2.jpg"
               alt="พระเครื่องและกล้องส่องพระ"
@@ -93,33 +115,33 @@ export default async function HomePage() {
             {/* Soft left mist scrim matching photo edge for crisp Thai legibility */}
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#D8E0E6] via-[#DBE2E8]/85 via-[44%] to-transparent sm:w-[64%]" />
 
-            <div className="relative z-10 max-w-[285px] sm:max-w-[295px] space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[12px] font-semibold text-cerulean shadow-sm backdrop-blur-xs">
+            <div className="relative z-10 max-w-[310px] sm:max-w-[330px] space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-[13px] font-semibold text-cerulean shadow-sm backdrop-blur-xs">
                 <Sparkles className="h-3.5 w-3.5" />
                 เครื่องมือ AI ฟรี · ไม่เสียค่าใช้จ่าย
               </span>
-              <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-ink leading-[1.18]">
+              <h1 className="text-[28px] sm:text-[34px] font-bold tracking-tight text-ink leading-[1.2]">
                 ส่อง–เช่าวัตถุมงคล
                 <br />
                 จัดหน้าสะอาดตา
               </h1>
-              <p className="text-[14px] text-[#3B3B37] leading-relaxed">
+              <p className="text-[15.5px] text-[#353531] leading-relaxed">
                 อัปโหลดรูปให้ AI ช่วยดูชื่อรุ่น วัด เนื้อ และโค้ดเบื้องต้น รองรับพระเครื่อง องค์เทพ และงานพุทธศิลป์
               </p>
             </div>
 
-            <div className="relative z-10 mt-6 flex flex-wrap items-center gap-2.5">
+            <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2.5">
               <Link
                 href="/scan"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-brand px-5 text-[14.5px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
+                className="inline-flex h-11.5 items-center gap-2 rounded-full bg-brand px-5.5 text-[15.5px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
               >
-                <Camera className="h-4 w-4" />
+                <Camera className="h-4.5 w-4.5" />
                 สแกนรูปเช็กรุ่นฟรี
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href={vertical.routeBase}
-                className="inline-flex h-11 items-center gap-1.5 rounded-full bg-white/95 px-5 text-[14px] font-semibold text-ink shadow-sm hover:bg-white transition"
+                className="inline-flex h-11.5 items-center gap-1.5 rounded-full bg-white/95 px-5.5 text-[15px] font-semibold text-ink shadow-sm hover:bg-white transition"
               >
                 เข้าตลาดพระ
               </Link>
@@ -131,7 +153,7 @@ export default async function HomePage() {
             {/* Top Right Card — Sell Free */}
             <Link
               href="/sell"
-              className="group relative overflow-hidden rounded-2xl min-h-[175px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#FBF3F0] p-5 sm:p-6 flex flex-col justify-center hover:shadow-[0_10px_28px_rgba(212,71,44,0.12)] transition"
+              className="group relative overflow-hidden rounded-2xl min-h-[168px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#FBF3F0] p-5 flex flex-col justify-center hover:shadow-[0_10px_28px_rgba(212,71,44,0.12)] transition"
             >
               <img
                 src="/images/hero-sell-v2.jpg"
@@ -140,20 +162,20 @@ export default async function HomePage() {
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#FBF3F0] via-[#FBF3F0]/90 via-[46%] to-transparent sm:w-[66%]" />
 
-              <div className="relative z-10 max-w-[52%] space-y-1.5">
-                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand shadow-xs">
+              <div className="relative z-10 max-w-[60%] space-y-1.5">
+                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-brand shadow-xs">
                   ฟรีค่าธรรมเนียม
                 </span>
-                <h2 className="text-[20px] font-bold text-ink leading-snug">
+                <h2 className="text-[21px] font-bold text-ink leading-snug">
                   ลงขายฟรี 0%
                 </h2>
-                <p className="text-[12.5px] text-[#4B4B47] leading-snug">
+                <p className="text-[13.5px] text-[#454541] leading-snug">
                   แต่งกรอบ 1:1 · ตัดพื้นหลัง
                   <br />
                   พร้อมการ์ดแชร์ QR
                 </p>
-                <span className="inline-flex items-center gap-1 pt-1 text-[13.5px] font-semibold text-brand group-hover:translate-x-0.5 transition">
-                  ลงประกาศเลย <ArrowRight className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1 pt-0.5 text-[14px] font-semibold text-brand group-hover:translate-x-0.5 transition">
+                  ลงประกาศเลย <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
             </Link>
@@ -161,7 +183,7 @@ export default async function HomePage() {
             {/* Bottom Right Card — Certified Amulets */}
             <Link
               href={`${vertical.routeBase}?cert=1`}
-              className="group relative overflow-hidden rounded-2xl min-h-[175px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#DDE3DC] p-5 sm:p-6 flex flex-col justify-center hover:shadow-[0_10px_28px_rgba(61,107,72,0.12)] transition"
+              className="group relative overflow-hidden rounded-2xl min-h-[168px] shadow-[0_2px_8px_rgba(23,23,21,0.06)] bg-[#DDE3DC] p-5 flex flex-col justify-center hover:shadow-[0_10px_28px_rgba(61,107,72,0.12)] transition"
             >
               <img
                 src="/images/hero-cert-v2.jpg"
@@ -170,20 +192,20 @@ export default async function HomePage() {
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#DDE3DC] via-[#DDE3DC]/90 via-[46%] to-transparent sm:w-[66%]" />
 
-              <div className="relative z-10 max-w-[52%] space-y-1.5">
-                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-sage-dark shadow-xs">
+              <div className="relative z-10 max-w-[60%] space-y-1.5">
+                <span className="inline-block rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-semibold text-sage-dark shadow-xs">
                   กรองแม่นกว่าเว็บเดิม
                 </span>
-                <h2 className="text-[19px] sm:text-[20px] font-bold text-ink leading-snug">
+                <h2 className="text-[20px] sm:text-[21px] font-bold text-ink leading-snug">
                   พระมีบัตรรับรอง
                   <br />
                   &amp; ราคาปิดขาย
                 </h2>
-                <p className="text-[12.5px] text-[#3B3B37] leading-snug">
-                  แยกสถาบัน · เนื้อพระ · กรอบทอง
+                <p className="text-[13.5px] text-[#353531] leading-snug">
+                  แยกสถาบัน · เนื้อพระ · กรอบ
                 </p>
-                <span className="inline-flex items-center gap-1 pt-1 text-[13.5px] font-semibold text-sage-dark group-hover:translate-x-0.5 transition">
-                  เลือกดูรายการ <ArrowRight className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1 pt-0.5 text-[14px] font-semibold text-sage-dark group-hover:translate-x-0.5 transition">
+                  เลือกดูรายการ <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
             </Link>
@@ -197,7 +219,7 @@ export default async function HomePage() {
           <Link
             key={entity.slug}
             href={`${vertical.routeBase}/${entity.slug}`}
-            className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.05] whitespace-nowrap"
+            className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[14px] font-medium text-ink shadow-[0_1px_2px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.05] whitespace-nowrap"
           >
             {entity.nameTh}
           </Link>
@@ -205,46 +227,97 @@ export default async function HomePage() {
       </div>
 
       {/* 4-Column Trust & Feature Bar */}
-      <section className="card-float grid grid-cols-2 lg:grid-cols-4 gap-4 p-5 sm:px-7 sm:py-5">
+      <section className="card-float grid grid-cols-2 lg:grid-cols-4 gap-4 px-5 py-3.5 sm:px-7 sm:py-3.5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
             <Tag className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-[14px] font-bold text-ink">ลงขายฟรี 0%</div>
-            <div className="text-[12px] text-[#666662]">ติดต่อซื้อขายกันโดยตรง</div>
+            <div className="text-[15.5px] font-bold text-ink">ลงขายฟรี 0%</div>
+            <div className="text-[13.5px] text-[#666662]">ติดต่อซื้อขายกันโดยตรง</div>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cerulean-soft text-cerulean">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cerulean-soft text-cerulean">
             <BadgeCheck className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-[14px] font-bold text-ink">ยืนยันตัวตน KYC</div>
-            <div className="text-[12px] text-[#666662]">ป้ายชัด เช็กประวัติร้านได้</div>
+            <div className="text-[15.5px] font-bold text-ink">ยืนยันตัวตน KYC</div>
+            <div className="text-[13.5px] text-[#666662]">ป้ายชัด เช็กประวัติร้านได้</div>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage-dark">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sage-soft text-sage-dark">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-[14px] font-bold text-ink">กรองบัตรรับรอง</div>
-            <div className="text-[12px] text-[#666662]">แยกสถาบัน เนื้อ กรอบ ปี</div>
+            <div className="text-[15.5px] font-bold text-ink">กรองบัตรรับรอง</div>
+            <div className="text-[13.5px] text-[#666662]">แยกสถาบัน เนื้อ กรอบ ปี</div>
           </div>
         </div>
         <Link href="/scan" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-cerulean-soft group-hover:text-cerulean transition">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F3F3F0] text-ink group-hover:bg-cerulean-soft group-hover:text-cerulean transition">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-[14px] font-bold text-ink group-hover:text-cerulean transition">
+            <div className="text-[15.5px] font-bold text-ink group-hover:text-cerulean transition">
               AI สแกนรุ่นฟรี
             </div>
-            <div className="text-[12px] text-[#666662]">ช่วยดูชื่อรุ่นและจุดสังเกต</div>
+            <div className="text-[13.5px] text-[#666662]">ช่วยดูชื่อรุ่นและจุดสังเกต</div>
           </div>
         </Link>
       </section>
+
+      {/* Launch Promo / Announcement Spotlight (auto-hides after LAUNCH_PROMO_ENDS_ISO) */}
+      {isLaunchPromoActive ? (
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#16262F] via-[#1C313C] to-[#15242C] px-5 py-3.5 sm:px-7 sm:py-3.5 text-white shadow-[0_6px_22px_rgba(22,38,47,0.16)]">
+          <div className="pointer-events-none absolute -right-10 -top-14 h-44 w-44 rounded-full bg-amber-400/15 blur-2xl" />
+          <div className="pointer-events-none absolute -left-8 -bottom-16 h-40 w-40 rounded-full bg-cerulean/20 blur-2xl" />
+          <div className="relative z-10 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 ring-1 ring-amber-300/35 text-amber-300">
+                <Gift className="h-5.5 w-5.5" />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-[#1A1A18]">
+                    โปรเปิดเว็บ
+                  </span>
+                  <span className="text-[12.5px] font-medium text-amber-200/90">
+                    ถึง {promoEndsLabel}
+                  </span>
+                </div>
+                <h2 className="text-[17px] sm:text-[19px] font-bold tracking-tight text-white">
+                  สมาชิก Free ลงขายพระได้สูงสุด{" "}
+                  <span className="text-amber-300 tabular-nums">
+                    {promoCap} องค์ฟรี!
+                  </span>{" "}
+                  <span className="text-[14px] font-normal text-white/75">
+                    (จากปกติ 4 องค์ · ค่าคอม 0%)
+                  </span>
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/sell"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-amber-400 px-5 text-[13.5px] font-bold text-[#1A1A18] shadow-xs hover:bg-amber-300 transition"
+              >
+                ลงประกาศฟรีเลย
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/pricing"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-4 text-[13.5px] font-semibold text-white ring-1 ring-white/20 hover:bg-white/20 transition"
+              >
+                <Crown className="h-3.5 w-3.5 text-amber-300" />
+                ดูแพ็กเกจร้านค้า
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Featured Active Listings */}
       {featuredListings.length > 0 ? (
@@ -320,6 +393,75 @@ export default async function HomePage() {
       {/* Non-intrusive Sponsor / AdSense Backfill slot (hidden automatically when unconfigured) */}
       <AdSlot placement="home_mid" />
 
+      {/* 1-Row Services & Craftsmen Strip (77 Provinces) */}
+      <section className="space-y-3.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-[20px] font-bold text-ink flex items-center gap-2">
+            <Wrench className="h-5 w-5 text-cerulean" />
+            บริการดูแลพระ & ช่างใกล้บ้าน
+          </h2>
+          <Link
+            href="/services"
+            className="text-[13.5px] font-semibold text-cerulean hover:text-cerulean-dark inline-flex items-center gap-1"
+          >
+            ดูช่าง 77 จังหวัด
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {featuredServices.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredServices.map((shop) => (
+              <Link
+                key={shop.id}
+                href={`/shop/${shop.shopSlug}`}
+                className="group card-float card-float-hover p-4 space-y-1.5"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate font-bold text-[14.5px] text-ink group-hover:text-cerulean">
+                    {shop.displayName}
+                  </span>
+                  {shop.kycVerified ? (
+                    <BadgeCheck className="h-3.5 w-3.5 text-cerulean shrink-0" />
+                  ) : null}
+                </div>
+                <p className="text-[12px] text-[#666662]">{shop.province}</p>
+                <div className="flex flex-wrap gap-1 pt-0.5">
+                  {shop.serviceCategories.slice(0, 2).map((c) => (
+                    <span
+                      key={c}
+                      className="rounded-full bg-cerulean-soft/75 px-2 py-0.5 text-[11px] font-medium text-cerulean-dark"
+                    >
+                      {getServiceCategoryLabel(c)}
+                    </span>
+                  ))}
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="card-float p-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[14px] text-[#4B4B47]">
+              รวมช่างเลี่ยมกันน้ำ เลี่ยมทอง ซ่อมพระ ถ่ายรูปพระ และเดินบัตรรับรองแท้ครบ 77 จังหวัด
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/services"
+                className="inline-flex h-9 items-center rounded-full bg-cerulean-soft px-4 text-[13px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+              >
+                สำรวจไดเรกทอรีช่าง →
+              </Link>
+              <Link
+                href="/dashboard/settings"
+                className="inline-flex h-9 items-center rounded-full bg-[#F3F3F0] px-4 text-[13px] font-semibold text-ink hover:bg-[#E7E7E2] transition"
+              >
+                ลงร้านช่างฟรี
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Knowledge Hub */}
       <section className="space-y-4">
         <div className="flex items-baseline justify-between gap-3">
@@ -334,7 +476,7 @@ export default async function HomePage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          {MOCK_KNOWLEDGE_ARTICLES.map((article) => (
+          {articles.slice(0, 3).map((article) => (
             <Link
               key={article.slug}
               href={`/knowledge/${article.slug}`}

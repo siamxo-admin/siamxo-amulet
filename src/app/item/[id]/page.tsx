@@ -10,8 +10,10 @@ import {
   MapPin,
   ShieldCheck,
   Star,
+  Wrench,
 } from "lucide-react";
 import { getActiveVertical } from "@/config/verticals";
+import { getServiceCategoryLabel } from "@/config/services";
 import { getBlessingById } from "@/data/amulet-auspicious";
 import { getPlanLimits, isPaidTier } from "@/lib/plans";
 import {
@@ -19,6 +21,7 @@ import {
   fetchListingsWithFallback,
 } from "@/lib/supabase/data";
 import { fetchBundlesForListing } from "@/lib/supabase/bundles";
+import { fetchCasingCraftsmenByProvince } from "@/lib/supabase/services";
 import {
   formatRelativeThai,
   formatThb,
@@ -26,6 +29,7 @@ import {
 } from "@/lib/format";
 import { ListingGallery } from "@/components/ListingGallery";
 import { ListingCard } from "@/components/ListingCard";
+import { ListingViewTracker } from "@/components/ListingViewTracker";
 import { ShareCardGenerator } from "@/components/ShareCardGenerator";
 import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
 import { SteamBundleCard } from "@/components/SteamBundleCard";
@@ -69,6 +73,11 @@ export default async function ListingDetailPage({
   if (!detail) notFound();
 
   const { listing, seller } = detail;
+  const casingRaw = String(listing.attributes.casing ?? "");
+  const isUnframed = !casingRaw || casingRaw === "ไม่เลี่ยม";
+  const localCraftsmen = isUnframed
+    ? await fetchCasingCraftsmenByProvince(listing.province, 3)
+    : [];
   const vertical = getActiveVertical();
   const entity = vertical.entities.find((e) => e.slug === listing.entitySlug);
   const anomalyWarning = getPriceAnomalyWarning(listing, entity, seller);
@@ -146,6 +155,7 @@ export default async function ListingDetailPage({
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-3 pb-8 sm:px-6 sm:pt-4">
+      <ListingViewTracker listingId={listing.id} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
@@ -321,6 +331,7 @@ export default async function ListingDetailPage({
             {!isSold ? (
               <SellerContactButtonGroup
                 seller={seller}
+                listingId={listing.id}
                 itemTitle={listing.title}
                 priceDisplay={
                   listing.priceType === "call"
@@ -351,14 +362,14 @@ export default async function ListingDetailPage({
           <div className="rounded-xl border border-[#E5E5E0] bg-white p-5 space-y-4">
             <div className="flex items-start gap-3">
               <div
-                className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-lg font-extrabold text-white"
+                className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-xl font-extrabold text-white ring-2 ring-black/[0.04]"
                 style={{ backgroundColor: seller.avatarColor }}
               >
                 {seller.avatarUrl ? (
                   <img
                     src={seller.avatarUrl}
                     alt={seller.displayName}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-top"
                   />
                 ) : (
                   seller.displayName.slice(0, 1)
@@ -434,6 +445,52 @@ export default async function ListingDetailPage({
       {/* Clean Sponsor / AdSense Backfill below item details (hidden for Pro/Premium/Admin shops) */}
       {!isPaidTier(seller.planTier) ? (
         <AdSlot placement="item_bottom" className="mt-8" />
+      ) : null}
+
+      {/* Cross-sell: Recommend local casing craftsmen when listing is unframed ("ไม่เลี่ยม") */}
+      {isUnframed && !isSold ? (
+        <section className="mt-8 card-float p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[16px] font-bold text-ink flex items-center gap-2">
+              <Wrench className="h-4.5 w-4.5 text-cerulean" />
+              องค์นี้ยังไม่เลี่ยม · แนะนำช่างเลี่ยมกรอบใน{listing.province}
+            </h2>
+            <Link
+              href={`/services?province=${encodeURIComponent(listing.province)}&category=waterproof_casing`}
+              className="text-[12.5px] font-semibold text-cerulean hover:underline"
+            >
+              ดูช่างทั้งหมด →
+            </Link>
+          </div>
+          {localCraftsmen.length > 0 ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {localCraftsmen.map((shop) => (
+                <Link
+                  key={shop.id}
+                  href={`/shop/${shop.shopSlug}`}
+                  className="rounded-xl bg-[#F7F7F4] p-3.5 hover:bg-cerulean-soft/60 transition space-y-1"
+                >
+                  <div className="flex items-center gap-1.5 font-bold text-[14px] text-ink">
+                    <span className="truncate">{shop.displayName}</span>
+                    {shop.kycVerified ? (
+                      <BadgeCheck className="h-3.5 w-3.5 text-cerulean shrink-0" />
+                    ) : null}
+                  </div>
+                  <div className="text-[12px] text-[#666662]">
+                    {shop.serviceCategories.slice(0, 2).map(getServiceCategoryLabel).join(" · ")}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[13px] text-[#666662]">
+              ดูรายชื่อช่างเลี่ยมกรอบกันน้ำ / เลี่ยมทองทั่วประเทศได้ที่{" "}
+              <Link href="/services" className="font-semibold text-cerulean hover:underline">
+                ไดเรกทอรีงานช่าง SiamXO
+              </Link>
+            </p>
+          )}
+        </section>
       ) : null}
 
       {/* Related Active Listings (Premium/Admin shops hide competitor items and only showcase their own shop's items) */}

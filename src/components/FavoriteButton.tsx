@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
+import {
+  isFavoriteLocal,
+  subscribeFavorites,
+  syncFavoritesFromServer,
+  toggleFavorite,
+} from "@/lib/favorites-client";
 
 interface FavoriteButtonProps {
   listingId: string;
@@ -9,6 +15,14 @@ interface FavoriteButtonProps {
 
 export function FavoriteButton({ listingId }: FavoriteButtonProps) {
   const [liked, setLiked] = useState(false);
+
+  useEffect(() => {
+    setLiked(isFavoriteLocal(listingId));
+    void syncFavoritesFromServer();
+    return subscribeFavorites(() => {
+      setLiked(isFavoriteLocal(listingId));
+    });
+  }, [listingId]);
 
   return (
     <button
@@ -18,7 +32,7 @@ export function FavoriteButton({ listingId }: FavoriteButtonProps) {
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        setLiked((v) => !v);
+        void toggleFavorite(listingId);
       }}
       className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-white/90 border border-[#E5E5E0] transition hover:bg-white cursor-pointer"
     >

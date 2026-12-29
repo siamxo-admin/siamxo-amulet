@@ -7,6 +7,7 @@ import {
   Camera,
   ChevronDown,
   Crown,
+  Heart,
   LayoutDashboard,
   LayoutGrid,
   LogOut,
@@ -89,34 +90,34 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-black/[0.06]">
-      {/* Single clean airy Shopio-style header row */}
-      <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md shadow-[0_2px_12px_rgba(23,23,21,0.08)]">
+      {/* Row 1: Brand + Spacious Search Bar + Account & Primary CTA */}
+      <div className="mx-auto flex h-[60px] max-w-[1320px] items-center justify-between gap-3 sm:gap-5 px-4 sm:px-6">
         {/* Brand */}
         <Link href="/" className="shrink-0 flex items-center" aria-label="SiamXO หน้าแรก">
           <BrandLogo size="sm" />
         </Link>
 
-        {/* Center soft search bar + Categories dropdown */}
-        <div className="hidden md:flex flex-1 max-w-2xl items-center gap-2.5 min-w-0">
+        {/* Wide comfortable search bar + Categories dropdown */}
+        <div className="hidden md:flex flex-1 max-w-[660px] items-center gap-2.5 min-w-0">
           <form
             onSubmit={handleSearch}
-            className="flex flex-1 items-center h-10 rounded-full bg-[#F3F3F0] px-4 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-cerulean/25"
+            className="flex flex-1 items-center h-11 rounded-full bg-[#F3F3F0] px-4 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-cerulean/25"
           >
-            <Search className="h-4 w-4 text-[#787872] shrink-0" />
+            <Search className="h-[18px] w-[18px] text-[#787872] shrink-0" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="ค้นหาชื่อพระ, เกจิ, วัด, ปี พ.ศ. เช่น ลพ.คูณ 36"
-              className="w-full bg-transparent px-2.5 text-[14.5px] text-ink placeholder:text-[#888882] focus:outline-none"
+              className="w-full bg-transparent px-3 text-[15px] text-ink placeholder:text-[#7F7F79] focus:outline-none"
             />
             <Link
               href="/scan"
               title="สแกนค้นหาด้วยรูปภาพ"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-cerulean hover:bg-cerulean-soft transition shrink-0"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-cerulean hover:bg-cerulean-soft transition shrink-0"
             >
-              <Camera className="h-4 w-4" />
+              <Camera className="h-[18px] w-[18px]" />
             </Link>
           </form>
 
@@ -125,7 +126,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             <button
               type="button"
               onClick={() => setCatOpen((v) => !v)}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-medium transition cursor-pointer ${
+              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[14.5px] font-medium transition cursor-pointer whitespace-nowrap ${
                 catOpen || pathname.startsWith(`${vertical.routeBase}/`)
                   ? "bg-cerulean-soft text-cerulean"
                   : "bg-[#F3F3F0] text-ink hover:bg-[#EAEAE6]"
@@ -139,22 +140,22 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             </button>
 
             {catOpen ? (
-              <div className="absolute right-0 top-full z-50 mt-2 w-[480px] rounded-2xl bg-white p-4 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06] space-y-3">
+              <div className="absolute right-0 top-full z-50 mt-2 w-[500px] rounded-2xl bg-white p-4 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06] space-y-3">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-[12.5px] font-bold text-ink">
+                  <span className="text-[14px] font-bold text-ink">
                     หมวดพระเครื่องและวัตถุมงคล
                   </span>
                   <Link
                     href={vertical.routeBase}
                     onClick={() => setCatOpen(false)}
-                    className="text-[12.5px] font-semibold text-cerulean hover:underline"
+                    className="text-[13.5px] font-semibold text-cerulean hover:underline"
                   >
                     ดูทั้งหมด →
                   </Link>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="px-1 text-[11px] font-semibold text-[#787872]">
+                  <div className="px-1 text-[12px] font-semibold text-[#787872]">
                     ประเภทวัตถุมงคล
                   </div>
                   <div className="grid grid-cols-2 gap-1">
@@ -168,7 +169,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                             key={entity.slug}
                             href={href}
                             onClick={() => setCatOpen(false)}
-                            className={`rounded-xl px-3 py-1.5 text-[13.5px] transition truncate ${
+                            className={`rounded-xl px-3 py-1.5 text-[14px] transition truncate ${
                               active
                                 ? "bg-cerulean-soft font-semibold text-cerulean"
                                 : "text-ink hover:bg-[#F5F5F3] hover:text-cerulean"
@@ -182,7 +183,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                 </div>
 
                 <div className="border-t border-black/[0.06] pt-2.5 space-y-1.5">
-                  <div className="px-1 text-[11px] font-semibold text-[#787872]">
+                  <div className="px-1 text-[12px] font-semibold text-[#787872]">
                     พระเกจิยอดนิยม
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -196,7 +197,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                             key={entity.slug}
                             href={href}
                             onClick={() => setCatOpen(false)}
-                            className={`rounded-full px-3 py-1 text-[12.5px] transition ${
+                            className={`rounded-full px-3 py-1 text-[13.5px] transition ${
                               active
                                 ? "bg-brand text-white font-semibold"
                                 : "bg-[#F5F5F3] text-[#3B3B37] hover:bg-cerulean-soft hover:text-cerulean"
@@ -213,61 +214,34 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           </div>
         </div>
 
-        {/* Right navigation — clean, restrained, Shopio ergonomics */}
-        <nav className="hidden md:flex items-center gap-1 shrink-0">
+        {/* Right Utility Icons + Profile + Primary CTA */}
+        <div className="hidden md:flex items-center gap-1.5 shrink-0">
           <Link
-            href={vertical.routeBase}
-            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
-              pathname === vertical.routeBase
-                ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
+            href="/favorites"
+            title="รายการที่ถูกใจ / บันทึกไว้"
+            aria-label="รายการที่ถูกใจ"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
+              pathname === "/favorites"
+                ? "bg-brand-soft text-brand"
+                : "text-[#555550] hover:bg-[#F3F3F0] hover:text-brand"
             }`}
           >
-            ตลาดพระ
-          </Link>
-          <Link
-            href="/bundles"
-            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
-              pathname.startsWith("/bundles")
-                ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
-            }`}
-          >
-            จัดชุดสุดคุ้ม
-          </Link>
-          <Link
-            href="/scan"
-            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
-              pathname === "/scan"
-                ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
-            }`}
-          >
-            สแกนพระ
-          </Link>
-          <Link
-            href="/knowledge"
-            className={`rounded-full px-3 py-1.5 text-[14.5px] font-medium transition ${
-              pathname.startsWith("/knowledge")
-                ? "text-cerulean bg-cerulean-soft font-semibold"
-                : "text-[#555550] hover:text-ink hover:bg-[#F3F3F0]"
-            }`}
-          >
-            บทความ
+            <Heart className="h-[19px] w-[19px]" />
           </Link>
           <Link
             href="/report"
-            title="ตรวจสอบรายชื่อร้องเรียน"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#555550] hover:bg-[#F3F3F0] hover:text-cerulean transition"
+            title="แจ้งปัญหา / รายงานประกาศ"
+            aria-label="แจ้งปัญหา / รายงานประกาศ"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#555550] hover:bg-[#F3F3F0] hover:text-cerulean transition"
           >
-            <ShieldCheck className="h-[18px] w-[18px]" />
+            <ShieldCheck className="h-[19px] w-[19px]" />
           </Link>
           {sessionUser ? (
             <div ref={profileRef} className="relative">
               <button
                 type="button"
                 onClick={() => setProfileOpen((v) => !v)}
-                className={`inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-3 text-[13.5px] font-medium transition cursor-pointer max-w-[172px] ${
+                className={`inline-flex h-10 items-center gap-2 rounded-full pl-1.5 pr-3.5 text-[14px] font-medium transition cursor-pointer max-w-[186px] ${
                   profileOpen || pathname.startsWith("/dashboard")
                     ? "bg-cerulean-soft text-cerulean"
                     : "bg-[#F3F3F0] text-ink hover:bg-[#EAEAE6]"
@@ -293,7 +267,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
               {profileOpen ? (
                 <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl bg-white p-1.5 shadow-[0_14px_38px_rgba(23,23,21,0.12)] ring-1 ring-black/[0.06]">
                   <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-black/[0.06] mb-1">
-                    <span className="truncate text-[13px] font-bold text-ink">
+                    <span className="truncate text-[13.5px] font-bold text-ink">
                       {sessionUser.displayName}
                     </span>
                     <span
@@ -328,7 +302,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                   <Link
                     href="/dashboard"
                     onClick={() => setProfileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition ${
                       pathname === "/dashboard"
                         ? "bg-cerulean-soft text-cerulean font-semibold"
                         : "text-ink hover:bg-[#F5F5F3]"
@@ -338,9 +312,21 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                     บัญชีและร้านของฉัน
                   </Link>
                   <Link
+                    href="/favorites"
+                    onClick={() => setProfileOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition ${
+                      pathname === "/favorites"
+                        ? "bg-brand-soft text-brand font-semibold"
+                        : "text-ink hover:bg-[#F5F5F3]"
+                    }`}
+                  >
+                    <Heart className="h-4 w-4 text-brand" />
+                    รายการที่ถูกใจ / บันทึกไว้
+                  </Link>
+                  <Link
                     href="/pricing"
                     onClick={() => setProfileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition ${
                       pathname === "/pricing"
                         ? "bg-amber-50 text-amber-800 font-semibold"
                         : "text-amber-800 hover:bg-amber-50/70"
@@ -352,7 +338,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                   <Link
                     href="/dashboard/settings"
                     onClick={() => setProfileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition ${
+                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition ${
                       pathname === "/dashboard/settings"
                         ? "bg-cerulean-soft text-cerulean font-semibold"
                         : "text-ink hover:bg-[#F5F5F3]"
@@ -365,7 +351,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13.5px] font-medium text-[#555550] hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-[#555550] hover:bg-red-50 hover:text-red-600 transition cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                     ออกจากระบบ
@@ -376,7 +362,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           ) : (
             <Link
               href="/login"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-3.5 text-[13.5px] font-medium text-ink hover:bg-[#EAEAE6] transition"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[14px] font-medium text-ink hover:bg-[#EAEAE6] transition whitespace-nowrap"
             >
               <User className="h-4 w-4 text-[#555550] shrink-0" />
               <span>เข้าสู่ระบบ</span>
@@ -384,12 +370,12 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           )}
           <Link
             href="/sell"
-            className="ml-1 inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[14px] font-semibold text-white shadow-sm hover:bg-brand-dark transition"
+            className="ml-0.5 inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4.5 text-[14.5px] font-semibold text-white shadow-sm hover:bg-brand-dark transition whitespace-nowrap"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             ลงขายฟรี
           </Link>
-        </nav>
+        </div>
 
         {/* Mobile compact controls */}
         <div className="flex md:hidden items-center gap-1.5 shrink-0">
@@ -418,6 +404,73 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
         </div>
       </div>
 
+      {/* Row 2 (Desktop): Clean airy primary navigation bar */}
+      <nav className="hidden md:block border-t border-black/[0.05]">
+        <div className="mx-auto flex h-9.5 max-w-[1320px] items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-1.5">
+            <Link
+              href={vertical.routeBase}
+              className={`rounded-full px-3.5 py-1 text-[14.5px] font-medium transition whitespace-nowrap ${
+                pathname === vertical.routeBase
+                  ? "text-cerulean bg-cerulean-soft font-semibold"
+                  : "text-[#4B4B47] hover:text-ink hover:bg-[#F3F3F0]"
+              }`}
+            >
+              ตลาดพระ
+            </Link>
+            <Link
+              href="/bundles"
+              className={`rounded-full px-3.5 py-1 text-[14.5px] font-medium transition whitespace-nowrap ${
+                pathname.startsWith("/bundles")
+                  ? "text-cerulean bg-cerulean-soft font-semibold"
+                  : "text-[#4B4B47] hover:text-ink hover:bg-[#F3F3F0]"
+              }`}
+            >
+              จัดชุดสุดคุ้ม
+            </Link>
+            <Link
+              href="/services"
+              className={`rounded-full px-3.5 py-1 text-[14.5px] font-medium transition whitespace-nowrap ${
+                pathname.startsWith("/services")
+                  ? "text-cerulean bg-cerulean-soft font-semibold"
+                  : "text-[#4B4B47] hover:text-ink hover:bg-[#F3F3F0]"
+              }`}
+            >
+              งานช่าง &amp; เลี่ยมกรอบ
+            </Link>
+            <Link
+              href="/scan"
+              className={`rounded-full px-3.5 py-1 text-[14.5px] font-medium transition whitespace-nowrap ${
+                pathname === "/scan"
+                  ? "text-cerulean bg-cerulean-soft font-semibold"
+                  : "text-[#4B4B47] hover:text-ink hover:bg-[#F3F3F0]"
+              }`}
+            >
+              สแกนพระ AI
+            </Link>
+            <Link
+              href="/knowledge"
+              className={`rounded-full px-3.5 py-1 text-[14.5px] font-medium transition whitespace-nowrap ${
+                pathname.startsWith("/knowledge")
+                  ? "text-cerulean bg-cerulean-soft font-semibold"
+                  : "text-[#4B4B47] hover:text-ink hover:bg-[#F3F3F0]"
+              }`}
+            >
+              บทความ &amp; คู่มือ
+            </Link>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/pricing"
+              className="inline-flex h-7 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#FFF8E6] via-[#FFF3D1] to-[#FDEBB8] px-3 text-[13px] font-bold text-[#8A5A00] ring-1 ring-amber-300/70 shadow-[0_1px_4px_rgba(217,155,38,0.18)] hover:brightness-[0.98] hover:ring-amber-400/80 transition whitespace-nowrap"
+            >
+              <Crown className="h-3.5 w-3.5 text-amber-500 fill-amber-400/40 shrink-0" />
+              <span>แพ็กเกจร้านค้า</span>
+            </Link>
+          </div>
+        </div>
+      </nav>
+
       {/* Mobile search bar */}
       <div className="md:hidden px-4 pb-2.5 bg-white">
         <form
@@ -430,7 +483,7 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อพระ, เกจิ, ปี พ.ศ..."
-            className="w-full bg-transparent text-[13.5px] text-ink placeholder:text-[#888882] focus:outline-none"
+            className="w-full bg-transparent text-[15px] text-ink placeholder:text-[#888882] focus:outline-none"
           />
         </form>
       </div>
@@ -444,14 +497,20 @@ export function SiteHeader({ vertical }: SiteHeaderProps) {
           <Link href="/bundles" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-amber-800 hover:bg-amber-50">
             จัดชุดสุดคุ้ม (Bundle)
           </Link>
+          <Link href="/services" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
+            งานช่าง & บริการ 77 จังหวัด
+          </Link>
           <Link href="/scan" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-cerulean hover:bg-cerulean-soft">
             สแกนรูปเช็กรุ่น (ฟรี)
           </Link>
           <Link href="/knowledge" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
             บทความ & คู่มือ
           </Link>
+          <Link href="/favorites" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
+            รายการที่ถูกใจ / บันทึกไว้
+          </Link>
           <Link href="/report" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-ink hover:bg-[#F5F5F3]">
-            ตรวจสอบรายชื่อร้องเรียน
+            แจ้งปัญหา / รายงานประกาศ
           </Link>
           <Link href="/sell" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2 font-medium text-brand hover:bg-brand-soft">
             ลงประกาศขายฟรี

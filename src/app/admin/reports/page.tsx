@@ -110,18 +110,11 @@ export default function AdminReportsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-cerulean hover:underline"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            กลับหน้าบัญชี
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
-            <ShieldAlert className="h-6 w-6 text-brand" />
+    <div className="space-y-5">
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 text-brand shrink-0" />
             จัดการรายงานและคำชี้แจง
           </h1>
           <p className="text-[13.5px] text-[#666662]">
@@ -132,7 +125,7 @@ export default function AdminReportsPage() {
         <button
           type="button"
           onClick={() => void loadReports()}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-[13.5px] font-semibold text-ink shadow-xs ring-1 ring-black/[0.08] hover:bg-[#F5F5F3] cursor-pointer"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13px] font-semibold text-ink hover:bg-[#E7E7E2] cursor-pointer"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           รีเฟรช

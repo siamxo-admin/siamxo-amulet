@@ -6,7 +6,7 @@
   --color-brand-soft: #fdf3f0;
   --color-ink: #171715;
   --color-muted: #666662;
-  --color-canvas: #f5f5f3;
+  --color-canvas: #faf9f6;
   --color-surface: #ffffff;
   --color-surface-soft: #f2f2ef;
   --color-line: #e7e7e2;
@@ -21,7 +21,7 @@
   --color-sage-soft: #f1f7f2;
   --color-sage-line: #cce0cf;
 
-  --font-sans: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Noto Sans Thai Looped", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -29,11 +29,70 @@
 }
 
 body {
-  background-color: #f5f5f3;
+  position: relative;
+  isolation: isolate;
+  background-color: #faf9f6;
   color: #171715;
-  font-family: var(--font-anuphan), ui-sans-serif, system-ui, sans-serif;
+  font-family: "Noto Sans Thai Looped", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: auto;
   -moz-osx-font-smoothing: auto;
+}
+
+/* Soft muted Thai pattern — stone-greige tone matching reference mockup */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #ffffff;
+  background-image: url("/images/thai-lotus-pattern.jpg");
+  background-repeat: repeat;
+  background-position: top center;
+  background-size: 720px auto;
+  filter: grayscale(0.86) sepia(0.16) brightness(1.06) contrast(0.96);
+  mix-blend-mode: multiply;
+  opacity: 0.18;
+
+  /* Radial arch mask: narrower X (more side margin pattern) + taller Y (arch rises higher toward top center) */
+  -webkit-mask-image: radial-gradient(
+    ellipse 58% 96% at 50% 106%,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(0, 0, 0, 0.2) 72%,
+    rgba(0, 0, 0, 0.65) 86%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 58% 96% at 50% 106%,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0) 56%,
+    rgba(0, 0, 0, 0.2) 72%,
+    rgba(0, 0, 0, 0.65) 86%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+/* Keep pattern ultra-subtle on smaller screens where margins are narrow */
+@media (max-width: 1024px) {
+  body::before {
+    background-size: 520px auto;
+    opacity: 0.1;
+    -webkit-mask-image: radial-gradient(
+      ellipse 82% 96% at 50% 106%,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0) 56%,
+      rgba(0, 0, 0, 0.28) 78%,
+      rgba(0, 0, 0, 1) 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 82% 96% at 50% 106%,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0) 56%,
+      rgba(0, 0, 0, 0.28) 78%,
+      rgba(0, 0, 0, 1) 100%
+    );
+  }
 }
 
 .tabular-nums {
@@ -51,7 +110,7 @@ body {
 .card-float {
   background-color: #ffffff;
   border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(23, 23, 21, 0.04), 0 0 0 1px rgba(23, 23, 21, 0.05);
+  box-shadow: 0 2px 8px rgba(23, 23, 21, 0.05), 0 0 0 1px rgba(23, 23, 21, 0.075);
 }
 
 .card-float-hover {

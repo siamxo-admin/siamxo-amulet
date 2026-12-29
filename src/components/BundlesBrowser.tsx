@@ -43,9 +43,9 @@ export function BundlesBrowser({ bundles }: { bundles: BundleView[] }) {
   }, [bundles, query, sortBy]);
 
   return (
-    <div className="space-y-5">
-      {/* Search & Sort Bar */}
-      <div className="card-float p-3.5 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* Slim Search & Sort Bar */}
+      <div className="card-float p-2.5 sm:p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#888882]" />
           <input
@@ -53,7 +53,7 @@ export function BundlesBrowser({ bundles }: { bundles: BundleView[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ค้นหาชื่อชุด, ชื่อพระในชุด, ชื่อร้าน..."
-            className="h-10 w-full rounded-xl bg-[#F5F5F3] pl-10 pr-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+            className="h-9.5 w-full rounded-xl bg-[#F5F5F3] pl-10 pr-3.5 text-[14px] text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           />
         </div>
 
@@ -64,7 +64,7 @@ export function BundlesBrowser({ bundles }: { bundles: BundleView[] }) {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as BundleSort)}
-            className="h-10 rounded-xl bg-[#F5F5F3] px-3 text-[13.5px] font-medium text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
+            className="h-9.5 rounded-xl bg-[#F5F5F3] px-3 text-[13.5px] font-medium text-ink focus:bg-white focus:ring-2 focus:ring-cerulean/25 focus:outline-none"
           >
             <option value="discount_desc">ลดเยอะสุด (%)</option>
             <option value="newest">มาใหม่ล่าสุด</option>
@@ -76,7 +76,7 @@ export function BundlesBrowser({ bundles }: { bundles: BundleView[] }) {
 
       {/* Bundle Feed */}
       {filtered.length === 0 ? (
-        <div className="card-float px-6 py-14 text-center space-y-3">
+        <div className="card-float px-6 py-10 text-center space-y-2.5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cerulean-soft text-cerulean">
             <Layers className="h-7 w-7" />
           </div>

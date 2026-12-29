@@ -32,3 +32,33 @@ export function isAdminSession(session: SessionUser | null | undefined): boolean
 
   return false;
 }
+
+/**
+ * Server-side check whether a DB `profiles` row belongs to a configured Admin account.
+ * Used only on the server (e.g. resolving storefront perks) — never expose raw email/line ID publicly.
+ */
+export function isAdminProfileRecord(record: {
+  googleEmail?: string | null;
+  lineUserId?: string | null;
+}): boolean {
+  const allowedEmails = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const emailSet = new Set([...DEFAULT_ADMIN_EMAILS, ...allowedEmails]);
+
+  if (record.googleEmail && emailSet.has(record.googleEmail.trim().toLowerCase())) {
+    return true;
+  }
+
+  const allowedLineIds = (process.env.ADMIN_LINE_USER_IDS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (record.lineUserId && allowedLineIds.includes(record.lineUserId.trim())) {
+    return true;
+  }
+
+  return false;
+}

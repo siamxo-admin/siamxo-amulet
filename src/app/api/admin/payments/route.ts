@@ -4,6 +4,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { getBillingCycleDays, type BillingCycle, type PaidPlanTier } from "@/lib/plans";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { notifySeller } from "@/lib/notifications";
 
 const PAYMENTS_BUCKET = "siamxo-payments";
 const UUID_RE =
@@ -181,6 +182,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    void notifySeller(String(payRow.profile_id), {
+      title: `อนุมัติแพ็กเกจ ${targetPlan.toUpperCase()} เรียบร้อยแล้ว`,
+      body: `เปิดสิทธิ์ใช้งานได้ทันที หมดอายุวันที่ ${nextExpiresAt.slice(0, 10)}`,
+      linkPath: "/dashboard",
+    });
+
     return NextResponse.json({ ok: true, status: "approved", nextExpiresAt });
   }
 
@@ -201,6 +208,12 @@ export async function POST(req: NextRequest) {
     targetType: "subscription_payment",
     targetId: paymentId,
     meta: { profileId: payRow.profile_id, adminNote },
+  });
+
+  void notifySeller(String(payRow.profile_id), {
+    title: "ไม่สามารถอนุมัติสลิปโอนเงินได้",
+    body: `เหตุผล: ${adminNote || "ไม่สามารถตรวจสอบยอดโอนได้ กรุณาตรวจสอบสลิปและส่งใหม่อีกครั้ง"}`,
+    linkPath: "/pricing",
   });
 
   return NextResponse.json({ ok: true, status: "rejected" });

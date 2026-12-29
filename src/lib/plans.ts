@@ -25,6 +25,8 @@ export interface PlanLimits {
   maxActiveBundles: number | null;
   canUseGoogleMaps: boolean;
   canBulkImport: boolean;
+  /** Daily AI scan limit (null = unlimited for admin; Premium/Premium+ use generous Fair Use cap) */
+  dailyAiScanLimit: number | null;
   hideAds: boolean;
   hideCompetitorRelated: boolean;
   /** Eligible to be featured in the Birth-Date / Auspicious Matching recommendation engine */
@@ -150,6 +152,8 @@ export function resolveEffectivePlanTier(
   return normalized;
 }
 
+export const GUEST_DAILY_AI_SCAN_LIMIT = 3;
+
 export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLimits {
   const effective: PlanTier = isAdmin ? "admin" : tier;
 
@@ -171,6 +175,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       maxActiveBundles: null,
       canUseGoogleMaps: true,
       canBulkImport: true,
+      dailyAiScanLimit: null,
       hideAds: true,
       hideCompetitorRelated: true,
       featuredInBirthMatch: true,
@@ -195,6 +200,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       maxActiveBundles: null,
       canUseGoogleMaps: true,
       canBulkImport: true,
+      dailyAiScanLimit: 100,
       hideAds: true,
       hideCompetitorRelated: true,
       featuredInBirthMatch: true,
@@ -219,6 +225,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       maxActiveBundles: null,
       canUseGoogleMaps: true,
       canBulkImport: true,
+      dailyAiScanLimit: 100,
       hideAds: true,
       hideCompetitorRelated: true,
       featuredInBirthMatch: true,
@@ -243,6 +250,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
       maxActiveBundles: 3,
       canUseGoogleMaps: true,
       canBulkImport: false,
+      dailyAiScanLimit: 30,
       hideAds: true,
       hideCompetitorRelated: false,
       featuredInBirthMatch: false,
@@ -267,6 +275,7 @@ export function getPlanLimits(tier: PlanTier = "free", isAdmin = false): PlanLim
     maxActiveBundles: 0,
     canUseGoogleMaps: false,
     canBulkImport: false,
+    dailyAiScanLimit: 5,
     hideAds: false,
     hideCompetitorRelated: false,
     featuredInBirthMatch: false,

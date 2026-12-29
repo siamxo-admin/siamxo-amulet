@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { logAuditEvent, PRIVATE_KYC_BUCKET } from "@/lib/audit";
+import { notifySeller } from "@/lib/notifications";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export async function GET() {
@@ -162,6 +163,18 @@ export async function PATCH(req: NextRequest) {
     targetType: "kyc",
     targetId: submissionId,
     meta: { targetUserId: sub.user_id, idCardDeleted: Boolean(sub.id_card_path) },
+  });
+
+  void notifySeller(sub.user_id, {
+    title:
+      action === "approve"
+        ? "ยืนยันตัวตน (KYC) ผ่านแล้ว"
+        : "คำขอยืนยันตัวตน (KYC) ไม่ผ่านการอนุมัติ",
+    body:
+      action === "approve"
+        ? "ร้านของคุณได้รับป้ายยืนยันตัวตน (KYC) เรียบร้อยแล้ว และระบบได้ลบรูปบัตรประชาชนออกจากเซิร์ฟเวอร์แล้วครับ"
+        : `เหตุผล: ${note || "กรุณาตรวจสอบภาพถ่ายและส่งใหม่อีกครั้ง"}`,
+    linkPath: "/dashboard/kyc",
   });
 
   return NextResponse.json({

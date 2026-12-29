@@ -1,16 +1,11 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Anuphan, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getActiveVertical } from "@/config/verticals";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-
-const anuphan = Anuphan({
-  subsets: ["thai", "latin"],
-  variable: "--font-anuphan",
-  weight: ["400", "500", "600", "700"],
-});
+import { getSiteSettings } from "@/lib/supabase/site-settings";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -40,15 +35,30 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const { announcementBar } = await getSiteSettings();
+  const barToneClass =
+    announcementBar.tone === "promo"
+      ? "bg-brand text-white"
+      : announcementBar.tone === "warning"
+      ? "bg-amber-400 text-amber-950"
+      : "bg-cerulean text-white";
   return (
-    <html lang="th" className={`${anuphan.variable} ${jakarta.variable}`}>
-      <body className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#F5F5F3] text-ink selection:bg-[#D4472C]/15 selection:text-ink">
+    <html lang="th" className={jakarta.variable}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-screen w-full overflow-x-clip flex flex-col bg-[#FAF9F6] text-ink selection:bg-[#D4472C]/15 selection:text-ink">
         {adsenseClient ? (
           <Script
             id="google-adsense"
@@ -57,6 +67,17 @@ export default function RootLayout({
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClient)}`}
             crossOrigin="anonymous"
           />
+        ) : null}
+        {announcementBar.enabled && announcementBar.text ? (
+          <div className={`px-4 py-2 text-center text-[13px] font-semibold ${barToneClass}`}>
+            {announcementBar.href ? (
+              <a href={announcementBar.href} className="hover:underline">
+                {announcementBar.text}
+              </a>
+            ) : (
+              announcementBar.text
+            )}
+          </div>
         ) : null}
         <SiteHeader vertical={vertical} />
         <main className="flex-1 w-full min-w-0">{children}</main>

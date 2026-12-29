@@ -134,18 +134,18 @@ export function SteamBundleCard({
               ดูรายละเอียดชุด
             </Link>
 
-            {/* Discount + Struck-Through Original + Promo Price Block */}
-            <div className="inline-flex h-10 items-center overflow-hidden rounded-lg bg-black/45 ring-1 ring-white/10">
+            {/* Discount + Struck-Through Original + Prominent Promo Price Block */}
+            <div className="inline-flex h-12 items-center overflow-hidden rounded-xl bg-black/50 ring-1 ring-[#9BF0B1]/30 shadow-md">
               {bundle.discountPct > 0 ? (
-                <span className="flex h-full items-center bg-[#4C7A27] px-2.5 text-[14px] font-extrabold tabular-nums text-[#C9FF9B]">
+                <span className="flex h-full items-center bg-[#5A9A27] px-3 text-[16px] font-extrabold tabular-nums text-white">
                   -{bundle.discountPct}%
                 </span>
               ) : null}
-              <div className="flex flex-col justify-center px-3 leading-tight text-right">
-                <span className="text-[10.5px] text-white/50 line-through tabular-nums">
+              <div className="flex flex-col justify-center px-3.5 leading-tight text-right">
+                <span className="text-[11px] text-white/55 line-through tabular-nums">
                   {formatThb(bundle.originalTotalThb)}
                 </span>
-                <span className="text-[14.5px] font-extrabold text-[#C9FF9B] tabular-nums">
+                <span className="text-[18px] sm:text-[20px] font-extrabold text-[#C9FF9B] tabular-nums leading-none mt-0.5">
                   {formatThb(bundle.bundlePriceThb)}
                 </span>
               </div>
@@ -154,7 +154,7 @@ export function SteamBundleCard({
                   href={lineHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-full items-center gap-1.5 bg-[#06C755] px-3.5 text-[13px] font-bold text-white hover:brightness-105 transition"
+                  className="inline-flex h-full items-center gap-1.5 bg-[#06C755] px-4 text-[13.5px] font-bold text-white hover:brightness-105 transition"
                 >
                   <MessageCircle className="h-4 w-4 shrink-0" />
                   <span className="hidden sm:inline">ทัก LINE เช่าชุด</span>
@@ -163,7 +163,7 @@ export function SteamBundleCard({
               ) : (
                 <Link
                   href={`/bundles/${bundle.id}`}
-                  className="inline-flex h-full items-center bg-brand px-3.5 text-[13px] font-bold text-white hover:bg-brand-dark transition"
+                  className="inline-flex h-full items-center bg-brand px-4 text-[13.5px] font-bold text-white hover:bg-brand-dark transition"
                 >
                   เช่ายกชุด
                 </Link>

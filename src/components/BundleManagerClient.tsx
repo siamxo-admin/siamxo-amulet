@@ -211,33 +211,84 @@ export function BundleManagerClient({
             </Link>
           </div>
 
-          {/* Visual Example Mockup of Steam-Style Recommendation */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#1B2B34] via-[#1E333E] to-[#152229] p-5 text-white space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="text-[16px] font-bold">
-                ตัวอย่าง: ชุดคู่หลวงพ่อคูณ ปี 36 + ปี 37
-              </span>
-              <span className="rounded bg-[#34A4BE]/25 px-2 py-0.5 text-[10.5px] font-bold text-[#8BE0F2]">
-                BUNDLE
-              </span>
-            </div>
-            <p className="text-[13px] text-[#B7CBD4]">
-              เช่ายกชุด 2 องค์ ประหยัด <strong className="text-[#A8F08D]">15%</strong> (ลดทันที ฿1,200)
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-2 text-[12px] text-[#B7CBD4]">
-                <span className="rounded-lg bg-white/10 px-3 py-2">องค์ที่ 1 · ฿4,500</span>
-                <Plus className="h-3.5 w-3.5 text-white/40" />
-                <span className="rounded-lg bg-white/10 px-3 py-2">องค์ที่ 2 · ฿3,500</span>
-              </div>
-              <div className="inline-flex h-9 items-center overflow-hidden rounded-lg bg-black/45 ring-1 ring-white/10">
-                <span className="flex h-full items-center bg-[#4C7A27] px-2.5 text-[13px] font-extrabold text-[#C9FF9B]">
-                  -15%
-                </span>
-                <div className="px-3 text-right leading-tight">
-                  <div className="text-[10px] text-white/50 line-through">฿8,000</div>
-                  <div className="text-[13.5px] font-extrabold text-[#C9FF9B]">฿6,800</div>
+          {/* High-Converting Visual Example Mockup of Bundle Card */}
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#13222B] via-[#1B313D] to-[#111E26] p-5 sm:p-6 text-white shadow-[0_12px_32px_rgba(16,32,40,0.28)] ring-1 ring-white/10">
+            {/* Subtle warm spotlight glow behind the price block */}
+            <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-[#4C7A27]/25 blur-3xl" />
+
+            <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              {/* Left: Title + Visual Item Pair */}
+              <div className="space-y-3.5 min-w-0 flex-1">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md bg-[#34A4BE]/25 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-[#8BE0F2] ring-1 ring-[#8BE0F2]/30">
+                      ตัวอย่าง · BUNDLE
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200 ring-1 ring-amber-300/30">
+                      ประหยัดทันที ฿1,200
+                    </span>
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-white leading-snug pt-0.5">
+                    ชุดคู่หลวงพ่อคูณ ปี 36 + ปี 37
+                  </h3>
                 </div>
+
+                {/* Visual Amulet Pair Tiles */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.08] p-2 pr-3.5 ring-1 ring-white/10 backdrop-blur-xs">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#8B6334] via-[#C89B3C] to-[#573A1C] text-[10px] font-extrabold text-[#FFF8E1] shadow-inner">
+                      องค์ 1
+                    </div>
+                    <div className="leading-tight">
+                      <div className="text-[12.5px] font-bold text-white">เหรียญปี 36</div>
+                      <div className="text-[12px] text-[#9CC7D8] tabular-nums">฿4,500</div>
+                    </div>
+                  </div>
+
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/80 shrink-0">
+                    <Plus className="h-4 w-4" />
+                  </span>
+
+                  <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.08] p-2 pr-3.5 ring-1 ring-white/10 backdrop-blur-xs">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#3C3B38] via-[#6B6258] to-[#232220] text-[10px] font-extrabold text-[#F5EEDB] shadow-inner">
+                      องค์ 2
+                    </div>
+                    <div className="leading-tight">
+                      <div className="text-[12.5px] font-bold text-white">เหรียญปี 37</div>
+                      <div className="text-[12px] text-[#9CC7D8] tabular-nums">฿3,500</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Prominent Deal & Savings Block */}
+              <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-3 rounded-2xl bg-black/40 p-4 sm:p-5 ring-1 ring-[#9BF0B1]/25 shrink-0 lg:min-w-[260px]">
+                <div className="flex items-center lg:justify-end gap-2">
+                  <span className="inline-flex items-center rounded-lg bg-[#5A9A27] px-3 py-1 text-base font-extrabold tabular-nums text-white shadow-sm">
+                    -15%
+                  </span>
+                  <div className="text-left lg:text-right leading-tight">
+                    <div className="text-[11px] font-medium text-white/60">
+                      จากราคารวมแยกซื้อ
+                    </div>
+                    <div className="text-[14px] font-semibold text-white/55 line-through tabular-nums">
+                      ฿8,000
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-left sm:text-right">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-[#A8F08D]">
+                    ราคาโปรยกชุด
+                  </div>
+                  <div className="text-3xl sm:text-[38px] font-extrabold leading-none tracking-tight text-[#C9FF9B] tabular-nums">
+                    ฿6,800
+                  </div>
+                </div>
+
+                <span className="inline-flex h-9 items-center justify-center rounded-full bg-[#06C755] px-4 text-[12.5px] font-bold text-white shadow-sm">
+                  ตัวอย่างปุ่ม: ทัก LINE เช่ายกชุด
+                </span>
               </div>
             </div>
           </div>

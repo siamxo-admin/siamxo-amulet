@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getActiveVertical } from "@/config/verticals";
-import { MOCK_KNOWLEDGE_ARTICLES } from "@/data/mock-knowledge";
+import { fetchPublishedArticles } from "@/lib/supabase/articles";
+import { fetchActiveBundles } from "@/lib/supabase/bundles";
 import { fetchListingsWithFallback } from "@/lib/supabase/data";
 
 export const dynamic = "force-dynamic";
@@ -9,11 +10,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://siamxo.com";
   const vertical = getActiveVertical();
   const now = new Date();
-  const { listings, sellers } = await fetchListingsWithFallback();
+  const [{ listings, sellers }, bundles, articles] = await Promise.all([
+    fetchListingsWithFallback(),
+    fetchActiveBundles(),
+    fetchPublishedArticles(),
+  ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${siteUrl}${vertical.routeBase}`, lastModified: now, changeFrequency: "hourly", priority: 0.95 },
+    { url: `${siteUrl}/bundles`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${siteUrl}/services`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: `${siteUrl}/pricing`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
+    { url: `${siteUrl}/advertise`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${siteUrl}/scan`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     { url: `${siteUrl}/sell`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${siteUrl}/knowledge`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
@@ -27,6 +36,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: now,
     changeFrequency: "daily",
     priority: 0.9,
+  }));
+
+  const bundleRoutes: MetadataRoute.Sitemap = bundles.map((b) => ({
+    url: `${siteUrl}/bundles/${b.id}`,
+    lastModified: new Date(b.createdAt),
+    changeFrequency: "weekly",
+    priority: 0.8,
   }));
 
   const listingRoutes: MetadataRoute.Sitemap = listings.map((l) => ({
@@ -43,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.75,
   }));
 
-  const knowledgeRoutes: MetadataRoute.Sitemap = MOCK_KNOWLEDGE_ARTICLES.map((a) => ({
+  const knowledgeRoutes: MetadataRoute.Sitemap = articles.map((a) => ({
     url: `${siteUrl}/knowledge/${a.slug}`,
     lastModified: new Date(a.publishedAt),
     changeFrequency: "monthly",
@@ -53,6 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...staticRoutes,
     ...entityRoutes,
+    ...bundleRoutes,
     ...shopRoutes,
     ...listingRoutes,
     ...knowledgeRoutes,

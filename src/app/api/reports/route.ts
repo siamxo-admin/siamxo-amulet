@@ -4,6 +4,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { notifyAdmins } from "@/lib/notifications";
 import {
   ensurePrivateEvidenceBucket,
   PRIVATE_EVIDENCE_BUCKET,
@@ -384,6 +385,12 @@ export async function POST(req: NextRequest) {
       targetType: "report",
       targetId: String(fullInsert.data.id),
       meta: { reason: safeReason, listingCode: listingCode || null, evidenceCount: evidencePaths.length },
+    });
+
+    void notifyAdmins({
+      title: "มีรายงานประกาศใหม่",
+      body: `เหตุผล: ${safeReason}${listingCode ? `\nประกาศ: #${listingCode}` : ""}\nหลักฐานแนบ: ${evidencePaths.length} ไฟล์`,
+      linkPath: "/admin/reports",
     });
 
     return NextResponse.json({

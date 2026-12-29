@@ -6,21 +6,26 @@ import {
   Crown,
   ExternalLink,
   Layers,
+  LayoutDashboard,
   Phone,
-  Receipt,
+  Printer,
   Settings,
   ShieldAlert,
   ShieldCheck,
-  Store,
+  Star,
   Truck,
+  Upload,
 } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth/session";
 import { isAdminSession } from "@/lib/auth/admin";
 import { loadSellerProfile } from "@/lib/auth/profile-server";
+import { getUserAiScanUsedToday } from "@/lib/ai-scan-rate-limit";
 import { getPlanLimits } from "@/lib/plans";
 import { fetchSellerListings } from "@/lib/supabase/data";
 import { DashboardListingsManager } from "@/components/DashboardListingsManager";
 import { DashboardAppealBanner } from "@/components/DashboardAppealBanner";
+import { AccountRestoreBanner } from "@/components/AccountRestoreBanner";
+import { BadgeTooltip } from "@/components/BadgeTooltip";
 
 export const dynamic = "force-dynamic";
 
@@ -31,14 +36,33 @@ export default async function DashboardPage() {
   }
 
   const [
-    { profile, linked, visibilityStatus, restrictionNote, listingCount, activeCount },
+    {
+      profile,
+      linked,
+      visibilityStatus,
+      restrictionNote,
+      deletionScheduledAt,
+      listingCount,
+      activeCount,
+    },
     myListings,
+    scanUsedToday,
   ] = await Promise.all([
     loadSellerProfile(session),
     fetchSellerListings(session.userId),
+    getUserAiScanUsedToday(session.userId),
   ]);
+  const totalViews = myListings.reduce((sum, l) => sum + (l.viewCount || 0), 0);
+  const totalContactClicks = myListings.reduce(
+    (sum, l) => sum + (l.contactClickCount || 0),
+    0
+  );
   const isAdmin = isAdminSession(session);
   const planLimits = getPlanLimits(profile.planTier, isAdmin);
+  const scanRemaining =
+    planLimits.dailyAiScanLimit === null
+      ? null
+      : Math.max(0, planLimits.dailyAiScanLimit - scanUsedToday);
   const avatarToDisplay = profile.avatarUrl || session.avatarUrl;
   const missingContact = !profile.phonePublic || !profile.lineIdPublic;
   const missingAddress = !profile.senderAddress;
@@ -61,6 +85,8 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
+      <AccountRestoreBanner deletionScheduledAt={deletionScheduledAt} />
+
       <DashboardAppealBanner
         visibilityStatus={visibilityStatus}
         restrictionNote={restrictionNote}
@@ -85,10 +111,11 @@ export default async function DashboardPage() {
         </div>
       ) : null}
 
-      {/* Top Profile Header (with compact Quick Actions on the right) + Read-Only Stats Strip */}
-      <div className="card-float overflow-hidden">
-        <div className="flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3.5 min-w-0">
+      {/* Top Profile Header + High-Contrast Metric Band + Organized Seller Tools Row */}
+      <div className="card-float">
+        {/* Row 1: Identity (left) + View Shop / Admin Console (right) */}
+        <div className="flex flex-col gap-4 p-5 sm:p-6 sm:flex-row sm:items-center sm:justify-between rounded-t-2xl bg-white">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
             {avatarToDisplay ? (
               <img
                 src={avatarToDisplay}
@@ -100,143 +127,225 @@ export default async function DashboardPage() {
                 {profile.displayName.slice(0, 1)}
               </div>
             )}
-            <div className="min-w-0">
+            <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-ink truncate">{profile.displayName}</h1>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                <h1 className="text-xl font-bold text-ink">{profile.displayName}</h1>
+                <BadgeTooltip
+                  tipTitle={`แพ็กเกจ ${planLimits.labelTh}`}
+                  tip={
                     planLimits.tier === "admin"
-                      ? "bg-ink text-white"
+                      ? "สิทธิ์ผู้ดูแลระบบ: เข้าถึง Admin Console และใช้งานทุกฟีเจอร์ได้ไม่จำกัด"
                       : planLimits.tier === "premium_plus"
-                      ? "bg-amber-600 text-white"
+                      ? "ลงได้สูงสุด 500 องค์ · 12 รูป HD · กล้องส่องพระ · Bundle ไม่จำกัด · Bulk Import"
                       : planLimits.tier === "premium"
-                      ? "bg-amber-500 text-white"
+                      ? "ลงได้สูงสุด 200 องค์ · 12 รูป HD · กล้องส่องพระ · Bundle ไม่จำกัด · Bulk Import"
                       : planLimits.tier === "pro"
-                      ? "bg-cerulean-soft text-cerulean"
-                      : "bg-[#EFEFEA] text-[#555550]"
-                  }`}
+                      ? "ลงได้สูงสุด 50 องค์ · 8 รูป HD · กล้องส่องพระ · แผนที่ร้าน · ไร้โฆษณา · Bundle 3 ชุด"
+                      : `แพ็กเกจฟรี: ลงได้สูงสุด ${planLimits.maxActiveListings ?? 4} องค์ · ${planLimits.maxPhotosPerListing} รูป/องค์ · แสดง ${planLimits.listingDurationDays} วัน · สแกน AI ${planLimits.dailyAiScanLimit ?? 5} ครั้ง/วัน`
+                  }
                 >
-                  {planLimits.tier === "premium_plus" ||
-                  planLimits.tier === "premium" ||
-                  planLimits.tier === "pro" ? (
-                    <Crown className="h-3 w-3" />
-                  ) : null}
-                  {planLimits.badgeLabel}
-                </span>
-                <span className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550]">
-                  {providerLabel}
-                </span>
-                {session.kycStatus === "verified" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-semibold text-cerulean">
-                    <BadgeCheck className="h-3 w-3" />
-                    KYC แล้ว
-                  </span>
-                ) : (
-                  <Link
-                    href="/dashboard/kyc"
-                    className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition"
+                  <span
+                    tabIndex={0}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap cursor-help ${
+                      planLimits.tier === "admin"
+                        ? "bg-ink text-white"
+                        : planLimits.tier === "premium_plus"
+                        ? "bg-amber-600 text-white"
+                        : planLimits.tier === "premium"
+                        ? "bg-amber-500 text-white"
+                        : planLimits.tier === "pro"
+                        ? "bg-cerulean-soft text-cerulean"
+                        : "bg-[#EFEFEA] text-[#555550]"
+                    }`}
                   >
-                    <ShieldAlert className="h-3 w-3" />
-                    {session.kycStatus === "pending" ? "KYC รอตรวจ" : "ยังไม่ KYC · ยืนยันเลย"}
-                  </Link>
+                    {planLimits.tier === "premium_plus" ||
+                    planLimits.tier === "premium" ||
+                    planLimits.tier === "pro" ? (
+                      <Crown className="h-3 w-3" />
+                    ) : null}
+                    {planLimits.badgeLabel}
+                  </span>
+                </BadgeTooltip>
+
+                <BadgeTooltip
+                  tipTitle={`เชื่อมต่อบัญชี: ${providerLabel}`}
+                  tip={
+                    linked.lineConnected && linked.googleConnected
+                      ? "เชื่อมต่อทั้ง LINE และ Google เรียบร้อยแล้ว สามารถเลือกเข้าสู่ระบบได้ทั้ง 2 ช่องทาง"
+                      : linked.googleConnected || session.provider === "google"
+                      ? "เข้าสู่ระบบด้วยบัญชี Google — สามารถเชื่อม LINE เพิ่มได้ในหน้าตั้งค่าข้อมูลผู้ขาย"
+                      : linked.lineConnected || session.provider === "line"
+                      ? "เข้าสู่ระบบด้วย LINE — สามารถเชื่อม Google เพิ่มได้ในหน้าตั้งค่าข้อมูลผู้ขาย"
+                      : "เข้าสู่ระบบด้วยอีเมล — แนะนำเชื่อม LINE หรือ Google เพิ่มเพื่อความสะดวกและปลอดภัย"
+                  }
+                >
+                  <span
+                    tabIndex={0}
+                    className="rounded-full bg-[#F3F3F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#555550] whitespace-nowrap cursor-help"
+                  >
+                    {providerLabel}
+                  </span>
+                </BadgeTooltip>
+
+                {session.kycStatus === "verified" ? (
+                  <BadgeTooltip
+                    tipTitle="ยืนยันตัวตน (KYC) แล้ว"
+                    tip="ร้านนี้ผ่านการยืนยันตัวตนแล้ว แสดงป้ายสีฟ้าเพิ่มความมั่นใจให้ผู้เช่าบูชา และระบบได้ลบรูปบัตรประชาชนออกทันทีหลังตรวจ"
+                  >
+                    <span
+                      tabIndex={0}
+                      className="inline-flex items-center gap-1 rounded-full bg-cerulean-soft px-2.5 py-0.5 text-[11px] font-semibold text-cerulean whitespace-nowrap cursor-help"
+                    >
+                      <BadgeCheck className="h-3 w-3" />
+                      KYC แล้ว
+                    </span>
+                  </BadgeTooltip>
+                ) : (
+                  <BadgeTooltip
+                    tipTitle={
+                      session.kycStatus === "pending"
+                        ? "คำขอ KYC อยู่ระหว่างตรวจสอบ"
+                        : "ยังไม่ได้ยืนยันตัวตน (KYC)"
+                    }
+                    tip={
+                      session.kycStatus === "pending"
+                        ? "ทีมงานได้รับเอกสารแล้วและกำลังตรวจสอบ เมื่ออนุมัติแล้วรูปบัตรจะถูกลบออกจากระบบทันที"
+                        : "ยืนยันตัวตนด้วยกล้องสดเพื่อรับป้ายสีฟ้า เพิ่มความน่าเชื่อถือให้ร้านและติดอันดับบนขึ้น (ลบรูปบัตรทันทีหลังตรวจ)"
+                    }
+                  >
+                    <Link
+                      href="/dashboard/kyc"
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 transition whitespace-nowrap"
+                    >
+                      <ShieldAlert className="h-3 w-3" />
+                      {session.kycStatus === "pending" ? "KYC รอตรวจ" : "ยังไม่ KYC · ยืนยันเลย"}
+                    </Link>
+                  </BadgeTooltip>
                 )}
               </div>
-              <p className="text-[13px] text-[#666662] mt-0.5 truncate">
+              <p className="text-[13px] text-[#666662] truncate">
                 {session.email || `ลิงก์ร้าน: /shop/${session.shopSlug || "my-shop"}`}
               </p>
             </div>
           </div>
 
-          {/* Compact Quick-Action Pills tucked right into the header */}
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
-              href="/dashboard/bundles"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-amber-100/90 px-4 text-[13.5px] font-semibold text-amber-950 hover:bg-amber-600 hover:text-white transition"
-            >
-              <Layers className="h-4 w-4" />
-              <span>จัดชุดโปร (Bundle)</span>
-            </Link>
-            <Link
-              href="/scan"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
-            >
-              <Camera className="h-4 w-4" />
-              <span>สแกนรู้จักพระ</span>
-            </Link>
-            <Link
               href={`/shop/${session.shopSlug || "my-shop"}`}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-[#F3F3F0] px-4 text-[13.5px] font-semibold text-ink hover:bg-ink hover:text-white transition"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13.5px] font-semibold text-ink hover:bg-[#E7E7E2] transition whitespace-nowrap"
             >
               <ExternalLink className="h-4 w-4" />
               <span>ดูหน้าร้าน</span>
             </Link>
             {isAdmin ? (
-              <>
-                <Link
-                  href="/admin/seed"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-sage-soft px-4 text-[13.5px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
-                >
-                  <Store className="h-4 w-4" />
-                  <span>ลงทีละหลายองค์</span>
-                </Link>
-                <Link
-                  href="/admin/reports"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-amber-50 px-4 text-[13.5px] font-semibold text-amber-900 hover:bg-amber-700 hover:text-white transition"
-                >
-                  <ShieldAlert className="h-4 w-4" />
-                  <span>ตรวจรายงาน</span>
-                </Link>
-                <Link
-                  href="/admin/kyc"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
-                >
-                  <BadgeCheck className="h-4 w-4" />
-                  <span>ตรวจ KYC</span>
-                </Link>
-                <Link
-                  href="/admin/payments"
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-sage-soft px-4 text-[13.5px] font-semibold text-sage-dark hover:bg-sage-dark hover:text-white transition"
-                >
-                  <Receipt className="h-4 w-4" />
-                  <span>ตรวจสลิป</span>
-                </Link>
-              </>
+              <Link
+                href="/admin"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4.5 text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition shadow-xs whitespace-nowrap"
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                <span>Admin Console</span>
+              </Link>
             ) : null}
           </div>
         </div>
 
-        {/* Recessed Read-Only Stats Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06] border-t border-black/[0.06] bg-[#F7F7F4]">
-          <div className="px-6 py-4">
-            <div className="text-[12px] font-medium text-[#666662]">ประกาศทั้งหมดของคุณ</div>
-            <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tabular-nums text-ink">{listingCount} องค์</span>
-              <span className="text-[12.5px] text-[#787872]">(เปิดเช่า {activeCount})</span>
+        {/* Row 2: Rich Slate-Teal Metrics Band (clear contrast vs white card & canvas) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/10 bg-gradient-to-r from-[#16262F] via-[#1C313C] to-[#15242C] text-white">
+          <div className="px-6 py-4.5">
+            <div className="text-[12px] font-medium text-[#A9C2CE]">ประกาศทั้งหมดของคุณ</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-2xl font-bold tabular-nums text-white">{listingCount} องค์</span>
+              <span className="text-[12.5px] text-[#9BB4C0]">(เปิดเช่า {activeCount})</span>
             </div>
           </div>
-          <div className="px-6 py-4">
-            <div className="text-[12px] font-medium text-[#666662]">สิทธิ์สแกนรู้จักพระวันนี้</div>
-            <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-ink">ไม่จำกัด*</span>
-              <span className="text-[12.5px] text-[#787872]">สมาชิกที่ล็อกอิน</span>
+          <div className="px-6 py-4.5">
+            <div className="text-[12px] font-medium text-[#A9C2CE]">สถิติร้านค้าจริง</div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3.5 gap-y-0.5">
+              <span className="text-2xl font-bold tabular-nums text-white">
+                {totalViews.toLocaleString("th-TH")}{" "}
+                <span className="text-[12px] font-medium text-[#9BB4C0]">วิว</span>
+              </span>
+              <span className="text-2xl font-bold tabular-nums text-[#7BE0F5]">
+                {totalContactClicks.toLocaleString("th-TH")}{" "}
+                <span className="text-[12px] font-medium text-[#9BB4C0]">กดติดต่อ</span>
+              </span>
             </div>
           </div>
-          <div className="px-6 py-4">
-            <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#666662]">
+          <div className="px-6 py-4.5">
+            <div className="text-[12px] font-medium text-[#A9C2CE]">สิทธิ์สแกนรู้จักพระวันนี้</div>
+            <div className="mt-1 flex items-baseline gap-2">
+              {planLimits.dailyAiScanLimit === null ? (
+                <span className="text-2xl font-bold text-[#9BF0B1]">ไม่จำกัด</span>
+              ) : (
+                <>
+                  <span className="text-2xl font-bold tabular-nums text-white">
+                    {scanRemaining}/{planLimits.dailyAiScanLimit}
+                  </span>
+                  <span className="text-[12.5px] text-[#9BB4C0]">ครั้งที่เหลือ</span>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="px-6 py-4.5">
+            <div className="flex items-center justify-between gap-2 text-[12px] font-medium text-[#A9C2CE]">
               <span>แพ็กเกจร้านค้า</span>
               <Link
                 href="/pricing"
-                className="text-[11.5px] font-semibold text-amber-700 hover:underline"
+                className="text-[11.5px] font-semibold text-[#FFD27D] hover:underline whitespace-nowrap"
               >
-                {planLimits.tier === "free" ? "อัปเกรด Pro/Premium →" : "ดูแพ็กเกจ / ต่ออายุ →"}
+                {planLimits.tier === "free" ? "อัปเกรด →" : "จัดการแพ็กเกจ →"}
               </Link>
             </div>
-            <div className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-lg font-bold text-ink">{planLimits.labelTh}</span>
-              <span className="text-[12px] text-[#787872]">
+            <div className="mt-1 flex items-baseline gap-2">
+              <span className="text-xl font-bold text-white">{planLimits.labelTh}</span>
+              <span className="text-[12px] text-[#9BB4C0]">
                 {planLimits.maxPhotosPerListing} รูป/องค์ · {planLimits.listingDurationDays} วัน
               </span>
             </div>
+          </div>
+        </div>
+
+        {/* Row 3: Organized Seller Tools Grid (zero overlap on any viewport) */}
+        <div className="rounded-b-2xl bg-[#FAF9F7] px-5 py-3.5 sm:px-6 border-t border-black/[0.05]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[12px] font-semibold text-[#787872] mr-1">เครื่องมือร้านค้า:</span>
+            <Link
+              href="/dashboard/bundles"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-amber-400 hover:bg-amber-50/60 transition whitespace-nowrap"
+            >
+              <Layers className="h-4 w-4 text-amber-600" />
+              <span>จัดชุดโปร (Bundle)</span>
+            </Link>
+            <Link
+              href="/dashboard/boost"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-sage hover:bg-sage-soft/60 transition whitespace-nowrap"
+            >
+              <Star className="h-4 w-4 text-sage-dark" />
+              <span>ดันประกาศเด่น</span>
+            </Link>
+            <Link
+              href="/dashboard/shipping-label"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-ink/30 hover:bg-[#F3F3F0] transition whitespace-nowrap"
+            >
+              <Printer className="h-4 w-4 text-[#444440]" />
+              <span>พิมพ์ใบจ่าหน้า</span>
+            </Link>
+            {planLimits.canBulkImport ? (
+              <Link
+                href="/dashboard/bulk-import"
+                className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-sage hover:bg-sage-soft/60 transition whitespace-nowrap"
+              >
+                <Upload className="h-4 w-4 text-sage-dark" />
+                <span>ลงหลายองค์ (Bulk)</span>
+              </Link>
+            ) : null}
+            <Link
+              href="/scan"
+              className="inline-flex h-9 items-center gap-2 rounded-xl bg-white px-3.5 text-[13px] font-semibold text-ink ring-1 ring-black/[0.08] hover:ring-cerulean/50 hover:bg-cerulean-soft/60 transition whitespace-nowrap"
+            >
+              <Camera className="h-4 w-4 text-cerulean" />
+              <span>สแกนรู้จักพระ</span>
+            </Link>
           </div>
         </div>
       </div>

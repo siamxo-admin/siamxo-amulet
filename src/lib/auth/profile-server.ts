@@ -15,6 +15,8 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
   linked: LinkedProvidersInfo;
   visibilityStatus: "normal" | "restricted" | "suspended";
   restrictionNote: string | null;
+  deletionRequestedAt: string | null;
+  deletionScheduledAt: string | null;
   listingCount: number;
   activeCount: number;
 }> {
@@ -22,6 +24,8 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
   let activeCount = 0;
   let visibilityStatus: "normal" | "restricted" | "suspended" = "normal";
   let restrictionNote: string | null = null;
+  let deletionRequestedAt: string | null = null;
+  let deletionScheduledAt: string | null = null;
   let profile: SellerProfilePayload = {
     displayName: session.displayName,
     bio: "",
@@ -62,7 +66,7 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     const fullProfile = await admin
       .from("profiles")
       .select(
-        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, visibility_status, restriction_note"
+        "display_name, bio, phone_public, line_id_public, province, sender_name, sender_address, default_guarantee, line_user_id, google_sub, google_email, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, visibility_status, restriction_note, deletion_requested_at, deletion_scheduled_at"
       )
       .eq("id", session.userId)
       .maybeSingle();
@@ -102,6 +106,8 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
           ? d.visibility_status
           : "normal";
       restrictionNote = d.restriction_note || null;
+      deletionRequestedAt = d.deletion_requested_at ? String(d.deletion_requested_at) : null;
+      deletionScheduledAt = d.deletion_scheduled_at ? String(d.deletion_scheduled_at) : null;
     } else {
       // Fallback if 003/004/005 migrations haven't been run yet
       const midProfile = await admin
@@ -151,5 +157,14 @@ export async function loadSellerProfile(session: SessionUser): Promise<{
     }
   }
 
-  return { profile, linked, visibilityStatus, restrictionNote, listingCount, activeCount };
+  return {
+    profile,
+    linked,
+    visibilityStatus,
+    restrictionNote,
+    deletionRequestedAt,
+    deletionScheduledAt,
+    listingCount,
+    activeCount,
+  };
 }

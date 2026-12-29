@@ -27,22 +27,24 @@ export default async function DashboardBundlesPage() {
   const planLimits = getPlanLimits(profile.planTier, isAdminSession(session));
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
-      <div className="space-y-1">
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-14 sm:px-6 space-y-4">
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink inline-flex items-center gap-2">
+            <Layers className="h-5 w-5 text-amber-600 shrink-0" />
+            <span>จัดชุดโปรโมชัน (Bundle)</span>
+          </h1>
+          <p className="text-[13.5px] text-[#555550]">
+            นำพระที่ลงขายอยู่แล้วมาจับคู่ขายยกชุดราคาพิเศษ พร้อมแนะนำอัตโนมัติในหน้าสินค้า
+          </p>
+        </div>
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-1 text-[13px] font-medium text-cerulean hover:underline"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13px] font-semibold text-ink hover:bg-[#E7E7E2] transition"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           กลับหน้าบัญชี
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
-          <Layers className="h-6 w-6 text-amber-600" />
-          จัดชุดโปรโมชัน (Bundle)
-        </h1>
-        <p className="text-[14px] text-[#555550]">
-          นำพระที่ลงขายอยู่แล้วในร้านมาจับคู่ขายยกชุดราคาพิเศษ พร้อมแนะนำอัตโนมัติในหน้าสินค้าแต่ละองค์
-        </p>
       </div>
 
       <BundleManagerClient

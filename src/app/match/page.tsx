@@ -78,16 +78,24 @@ export default function BirthMatchPage() {
       ? [focusBlessing]
       : result.recommendedBlessings.map((b) => b.id);
 
+    const sellerMap = new Map(liveSellers.map((s) => [s.id, s]));
     const active = liveListings.filter((l) => l.status === "active");
     const scored = active.map((l) => {
       const attrs = l.attributes as Record<string, unknown>;
       const blessings = Array.isArray(attrs.blessings) ? attrs.blessings.map(String) : [];
       const mat = String(attrs.material ?? "");
+      const seller = sellerMap.get(l.sellerId);
       let score = 0;
       for (const bId of targetBlessingIds) {
         if (blessings.includes(bId)) score += 3;
       }
       if (result.recommendedMaterials.includes(mat)) score += 1;
+      // Prioritize Premium / Premium+ / Admin shops when listing matches
+      const isPriorityShop =
+        seller?.planTier === "premium" ||
+        seller?.planTier === "premium_plus" ||
+        seller?.planTier === "admin";
+      if (score > 0 && isPriorityShop) score += 2;
       return { listing: l, score };
     });
 

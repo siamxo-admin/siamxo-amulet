@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   BadgeCheck,
-  ChevronRight,
   Crown,
   ExternalLink,
   MapPin,
@@ -11,12 +9,11 @@ import {
   Phone,
   Star,
 } from "lucide-react";
-import { MOCK_REVIEWS } from "@/data/mock-trust";
 import { fetchShopBySlugWithFallback } from "@/lib/supabase/data";
-import { buildGoogleMapsEmbedUrl } from "@/lib/google-maps";
 import { isPaidTier } from "@/lib/plans";
-import { buildLineUrl } from "@/lib/format";
+import { buildLineUrl, formatThaiPhone } from "@/lib/format";
 import { ListingCard } from "@/components/ListingCard";
+import { ShopReviewsSection } from "@/components/ShopReviewsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -49,14 +46,7 @@ export default async function ShopStorefrontPage({
   const { seller, listings: shopListings } = data;
   const activeListings = shopListings.filter((l) => l.status === "active");
   const soldListings = shopListings.filter((l) => l.status === "sold");
-  const reviews = MOCK_REVIEWS.filter((r) => r.sellerId === seller.id);
   const canShowMap = Boolean(seller.googleMapsUrl && isPaidTier(seller.planTier));
-  const mapEmbedUrl = canShowMap
-    ? buildGoogleMapsEmbedUrl(
-        seller.googleMapsUrl!,
-        `${seller.displayName} ${seller.province}`
-      )
-    : null;
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -68,23 +58,15 @@ export default async function ShopStorefrontPage({
   };
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-3 pb-12 sm:px-6 sm:pt-4 space-y-8">
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 space-y-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
 
-      <nav className="flex items-center gap-1.5 text-sm text-[#666662]">
-        <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
-        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <Link href="/amulet" className="hover:text-[#D4472C]">ตลาดพระเครื่อง</Link>
-        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <span className="font-medium text-[#141413]">{seller.displayName}</span>
-      </nav>
-
       {/* Storefront Header Card with Cover Banner + Shop Avatar */}
       <section className="card-float overflow-hidden">
-        <div className="relative z-0 h-36 sm:h-52 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
+        <div className="relative z-0 h-40 sm:h-52 lg:h-56 w-full bg-gradient-to-r from-[#DCE6EC] via-[#EAECE8] to-[#F3EBE5]">
           {seller.coverUrl ? (
             <img
               src={seller.coverUrl}
@@ -96,22 +78,22 @@ export default async function ShopStorefrontPage({
 
         <div className="relative z-10 px-5 pt-4 pb-6 sm:px-7 sm:pb-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex flex-col sm:flex-row sm:items-start gap-4 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5 min-w-0">
               <div
-                className="relative z-10 -mt-14 sm:-mt-16 flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-3xl font-bold text-white ring-4 ring-white shadow-md"
+                className="relative z-10 -mt-20 sm:-mt-24 lg:-mt-28 flex h-28 w-28 sm:h-36 sm:w-36 lg:h-40 lg:w-40 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-4xl sm:text-5xl font-bold text-white ring-4 ring-white shadow-lg"
                 style={{ backgroundColor: seller.avatarColor }}
               >
                 {seller.avatarUrl ? (
                   <img
                     src={seller.avatarUrl}
                     alt={seller.displayName}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-top"
                   />
                 ) : (
                   seller.displayName.slice(0, 1)
                 )}
               </div>
-              <div className="min-w-0 space-y-1.5">
+              <div className="min-w-0 space-y-1.5 sm:pt-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-xl sm:text-2xl font-bold text-ink">
                     {seller.displayName}
@@ -163,9 +145,9 @@ export default async function ShopStorefrontPage({
               </div>
             </div>
 
-            {/* 1-Click Direct Contact */}
-            {seller.lineId || seller.phone ? (
-              <div className="flex flex-wrap sm:flex-nowrap gap-2 shrink-0">
+            {/* 1-Click Direct Contact + Storefront Map Button */}
+            {seller.lineId || seller.phone || (canShowMap && seller.googleMapsUrl) ? (
+              <div className="flex flex-wrap gap-2 shrink-0">
                 {seller.lineId ? (
                   <a
                     href={buildLineUrl(seller.lineId)}
@@ -180,10 +162,22 @@ export default async function ShopStorefrontPage({
                 {seller.phone ? (
                   <a
                     href={`tel:${seller.phone}`}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 text-[13.5px] font-semibold text-white hover:bg-[#2C2C2A] transition tabular-nums"
                   >
                     <Phone className="h-4 w-4" />
-                    {seller.phone}
+                    {formatThaiPhone(seller.phone)}
+                  </a>
+                ) : null}
+                {canShowMap && seller.googleMapsUrl ? (
+                  <a
+                    href={seller.googleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-cerulean-soft px-4 text-[13.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
+                  >
+                    <MapPin className="h-4 w-4" />
+                    แผนที่ร้าน
+                    <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 ) : null}
               </div>
@@ -192,43 +186,13 @@ export default async function ShopStorefrontPage({
         </div>
       </section>
 
-      {/* Google Maps Storefront Location Card (Pro / Premium / Admin) */}
-      {canShowMap && mapEmbedUrl && seller.googleMapsUrl ? (
-        <section className="card-float overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 sm:px-6 border-b border-black/[0.06]">
-            <div className="flex items-center gap-2">
-              <MapPin className="h-4.5 w-4.5 text-brand" />
-              <h2 className="text-[15.5px] font-bold text-ink">
-                ตำแหน่งหน้าร้าน ({seller.province})
-              </h2>
-            </div>
-            <a
-              href={seller.googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-cerulean-soft px-3.5 text-[12.5px] font-semibold text-cerulean hover:bg-cerulean hover:text-white transition"
-            >
-              <span>เปิดนำทางใน Google Maps</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
-          <div className="relative h-56 sm:h-64 w-full bg-[#F2F2EE]">
-            <iframe
-              src={mapEmbedUrl}
-              title={`แผนที่ร้าน ${seller.displayName}`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="h-full w-full border-0"
-            />
-          </div>
-        </section>
-      ) : null}
-
       {/* Active Listings */}
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-[#141413]">
-          รายการที่เปิดเช่าอยู่ ({activeListings.length})
-        </h2>
+        <div className="card-float px-5 py-3 flex items-center justify-between gap-2">
+          <h2 className="text-[17px] font-bold text-[#141413]">
+            รายการที่เปิดเช่าอยู่ ({activeListings.length})
+          </h2>
+        </div>
         {activeListings.length > 0 ? (
           <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 sm:gap-x-5">
             {activeListings.map((listing) => (
@@ -236,7 +200,7 @@ export default async function ShopStorefrontPage({
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-[#DCDCD6] py-12 text-center text-sm text-[#666662]">
+          <div className="card-float py-12 text-center text-sm text-[#666662]">
             ร้านนี้ยังไม่มีรายการที่เปิดเช่าอยู่ในขณะนี้
           </div>
         )}
@@ -245,9 +209,11 @@ export default async function ShopStorefrontPage({
       {/* Sold Archive for Shop Credibility */}
       {soldListings.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-[#141413]">
-            ประวัติปิดการขาย ({soldListings.length})
-          </h2>
+          <div className="card-float px-5 py-3">
+            <h2 className="text-[17px] font-bold text-[#141413]">
+              ประวัติปิดการขาย ({soldListings.length})
+            </h2>
+          </div>
           <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-4 sm:gap-x-5">
             {soldListings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} seller={seller} />
@@ -256,34 +222,11 @@ export default async function ShopStorefrontPage({
         </section>
       ) : null}
 
-      {/* Verified Buyer Reviews (beats ENNXO missing reviews!) */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-[#141413]">
-          รีวิวจากผู้เช่าบูชา ({reviews.length})
-        </h2>
-        {reviews.length > 0 ? (
-          <div className="divide-y divide-[#E5E5E0] rounded-lg border border-[#E5E5E0] bg-white">
-            {reviews.map((rev) => (
-              <div key={rev.id} className="p-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#141413]">{rev.buyerName}</span>
-                    <span className="inline-flex items-center gap-0.5 text-amber-500 text-xs">
-                      {"★".repeat(rev.rating)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-[#444440]">{rev.comment}</p>
-                </div>
-                <span className="shrink-0 text-xs text-[#888882]">{rev.date}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-[#E5E5E0] bg-[#FAFAFA] p-5 text-sm text-[#666662]">
-            ยังไม่มีรีวิวสำหรับผู้ขายรายนี้ — แนะนำตรวจสอบเอกสาร KYC และนัดรับหากเป็นดีลมูลค่าสูง
-          </div>
-        )}
-      </section>
+      {/* Verified Buyer Reviews */}
+      <ShopReviewsSection
+        sellerId={seller.id}
+        soldListings={soldListings.map((l) => ({ id: l.id, title: l.title }))}
+      />
     </div>
   );
 }

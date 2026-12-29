@@ -62,18 +62,23 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/services" className="hover:text-cerulean transition">
+                  งานช่าง & เลี่ยมกรอบ 77 จังหวัด
+                </Link>
+              </li>
+              <li>
                 <Link href={`${vertical.routeBase}?includeSold=1`} className="hover:text-[#141413] transition">
                   ประวัติราคาปิดการขาย
                 </Link>
               </li>
               <li>
-                <Link href="/report" className="hover:text-cerulean transition">
-                  แจ้งปัญหา / รายงานประกาศ
+                <Link href="/knowledge" className="hover:text-cerulean transition">
+                  บทความและคู่มือ
                 </Link>
               </li>
               <li>
-                <Link href="/knowledge" className="hover:text-cerulean transition">
-                  บทความและคู่มือ
+                <Link href="/advertise" className="hover:text-cerulean transition">
+                  ลงโฆษณา / สปอนเซอร์ตรง
                 </Link>
               </li>
             </ul>
@@ -82,7 +87,6 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
           <div>
             <h3 className="text-[15px] font-bold text-[#141413] mb-3">ติดต่อ & เครือ SiamXO</h3>
             <ul className="space-y-2.5 text-[14.5px] text-[#4B4B47]">
-              <li>LINE OA: @siamxo</li>
               <li>
                 <a
                   href="mailto:siamxo.admin@gmail.com"
@@ -90,6 +94,11 @@ export function SiteFooter({ vertical }: SiteFooterProps) {
                 >
                   siamxo.admin@gmail.com
                 </a>
+              </li>
+              <li>
+                <Link href="/report" className="hover:text-cerulean transition font-medium">
+                  แจ้งปัญหา / รายงานประกาศ
+                </Link>
               </li>
               <li className="pt-2 text-[13.5px] text-[#666662]">
                 สายของสะสมถัดไป: นาฬิกา · การ์ด · Art Toys

@@ -1,4 +1,5 @@
 import { getActiveVertical } from "@/config/verticals";
+import { isAdminProfileRecord } from "@/lib/auth/admin";
 import { resolveEffectivePlanTier } from "@/lib/plans";
 import type { Listing, ListingMedia, Seller } from "@/types/collectible";
 import { createSupabaseAdminClient } from "./server";
@@ -138,7 +139,7 @@ const LISTING_SELECT_FULL = `
   seller_id,
   entity:catalog_entities(slug),
   media:listing_media(id, r2_key, webp_urls, sort_order),
-  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, visibility_status)
+  seller:profiles!listings_seller_id_fkey(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, visibility_status)
 `;
 
 const LISTING_SELECT = `
@@ -148,7 +149,7 @@ const LISTING_SELECT = `
   seller_id,
   entity:catalog_entities(slug),
   media:listing_media(id, r2_key, webp_urls, sort_order),
-  seller:profiles(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio)
+  seller:profiles!listings_seller_id_fkey(id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio)
 `;
 
 function mapRowToListingAndSeller(
@@ -385,7 +386,7 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
       const fullProfileRes = await supabase
         .from("profiles")
         .select(
-          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at"
+          "id, shop_slug, display_name, province, kyc_status, created_at, rating_avg, review_count, completed_sales, phone_public, line_id_public, bio, avatar_url, cover_url, google_maps_url, plan_tier, plan_expires_at, google_email, line_user_id"
         )
         .eq("shop_slug", slug)
         .maybeSingle();
@@ -438,7 +439,14 @@ export async function fetchShopBySlugWithFallback(slug: string): Promise<{
             ? String(profile.google_maps_url)
             : undefined,
           planExpiresAt,
-          planTier: resolveEffectivePlanTier(profile.plan_tier, planExpiresAt, false),
+          planTier: resolveEffectivePlanTier(
+            profile.plan_tier,
+            planExpiresAt,
+            isAdminProfileRecord({
+              googleEmail: profile.google_email ? String(profile.google_email) : null,
+              lineUserId: profile.line_user_id ? String(profile.line_user_id) : null,
+            })
+          ),
         };
 
         const nowMs = Date.now();

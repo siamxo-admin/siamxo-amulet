@@ -14,6 +14,7 @@ import { fetchBundleById } from "@/lib/supabase/bundles";
 import { isPaidTier } from "@/lib/plans";
 import { formatThb } from "@/lib/format";
 import { SellerContactButtonGroup } from "@/components/SellerContactButtonGroup";
+import { BundleShareCardGenerator } from "@/components/BundleShareCardGenerator";
 import { AdSlot } from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
@@ -189,6 +190,8 @@ export default async function BundleDetailPage({
                 contextLabel="ชุดโปรโมชันนี้"
               />
             ) : null}
+
+            <BundleShareCardGenerator bundle={bundle} />
 
             <div className="flex items-start gap-2 rounded-xl bg-[#F7F7F5] px-3.5 py-2.5 text-[12px] text-[#555550] leading-relaxed">
               <ShieldCheck className="h-4 w-4 text-cerulean shrink-0 mt-0.5" />

@@ -663,7 +663,7 @@ export function MarketplaceBrowser({
       </aside>
 
       {/* Main listing area */}
-      <div ref={resultsTopRef} className="scroll-mt-20">
+      <div ref={resultsTopRef} className="scroll-mt-32 md:scroll-mt-28">
         {/* Mobile pill filter bar */}
         <div className="lg:hidden mb-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
@@ -717,7 +717,7 @@ export function MarketplaceBrowser({
         ) : null}
 
         {/* Results header & Sort */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-4 card-float px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-[14px] text-[#555550]">
             พบ <strong className="text-ink tabular-nums">{filtered.length}</strong> {vertical.itemNoun}
             {activeEntity ? (
@@ -738,7 +738,7 @@ export function MarketplaceBrowser({
               resetToPage1();
             }}
             aria-label="เรียงลำดับ"
-            className="h-9 rounded-full bg-white px-3.5 text-[13px] font-medium text-ink shadow-[0_1px_2px_rgba(23,23,21,0.05)] ring-1 ring-black/[0.06] focus:outline-none focus:ring-2 focus:ring-cerulean/25"
+            className="h-9 rounded-full bg-[#F3F3F0] px-3.5 text-[13px] font-medium text-ink hover:bg-[#EAEAE6] transition focus:outline-none focus:ring-2 focus:ring-cerulean/25 cursor-pointer"
           >
             <option value="recommended">เรียงตาม: แนะนำก่อน</option>
             <option value="newest">ใหม่ล่าสุด</option>

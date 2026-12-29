@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { amuletVerticalConfig } from "@/config/verticals/amulet";
 import type { AiScanResult, Listing, Seller } from "@/types/collectible";
+import type { AiScanQuotaInfo } from "@/lib/ai-scan-rate-limit";
 import { ListingCard } from "@/components/ListingCard";
 import { AdSlot } from "@/components/AdSlot";
 import { saveScanHandoff } from "@/lib/scan-handoff";
@@ -43,6 +44,8 @@ export default function AiScanPage() {
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
   const [liveListings, setLiveListings] = useState<Listing[]>([]);
   const [liveSellers, setLiveSellers] = useState<Seller[]>([]);
+  const [quota, setQuota] = useState<AiScanQuotaInfo | null>(null);
+  const [rateLimitReached, setRateLimitReached] = useState(false);
 
   useEffect(() => {
     fetch("/api/listings")
@@ -50,6 +53,12 @@ export default function AiScanPage() {
       .then((data) => {
         if (data?.listings) setLiveListings(data.listings);
         if (data?.sellers) setLiveSellers(data.sellers);
+      })
+      .catch(() => {});
+    fetch("/api/ai/scan")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.quota) setQuota(data.quota);
       })
       .catch(() => {});
   }, []);
@@ -129,10 +138,13 @@ export default function AiScanPage() {
         body: formData,
       });
       const data = await res.json();
+      if (data?.quota) setQuota(data.quota);
       if (!res.ok) {
+        setRateLimitReached(res.status === 429);
         setError(data.error || "วิเคราะห์ไม่สำเร็จ");
         return;
       }
+      setRateLimitReached(false);
       setResult(data);
     } catch {
       setError("เชื่อมต่อระบบ AI ไม่ได้ กรุณาลองใหม่อีกครั้ง");
@@ -207,15 +219,33 @@ export default function AiScanPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 sm:pt-5 space-y-5">
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink">
-          สแกนรูปพระเครื่องด้วย AI (ฟรี)
-        </h1>
-        <p className="text-[15px] sm:text-[15.5px] text-[#555550]">
-          อัปโหลดรูปเพื่อดูข้อมูลรุ่น วัด ปี เนื้อ และจุดสังเกตเบื้องต้น เทียบข้างรูปพระได้ทันที
-        </p>
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-12 sm:px-6 space-y-4">
+      {/* Compact White Header Card */}
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+            สแกนรูปพระเครื่องด้วย AI (ฟรี)
+          </h1>
+          <p className="text-[13.5px] sm:text-[14px] text-[#555550]">
+            อัปโหลดรูปเพื่อดูข้อมูลรุ่น วัด ปี เนื้อ และจุดสังเกตเบื้องต้น
+          </p>
+        </div>
+        {quota ? (
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#E5E5E0] bg-[#F8F8F6] px-3.5 py-1.5 text-[12.5px] font-medium text-[#4B4B47]">
+            <Sparkles className="h-3.5 w-3.5 text-cerulean shrink-0" />
+            {quota.limit === null ? (
+              <span>สิทธิ์สแกนวันนี้: <strong className="text-ink">ไม่จำกัด</strong></span>
+            ) : (
+              <span>
+                สแกนเหลือวันนี้{" "}
+                <strong className={quota.remaining === 0 ? "text-red-600" : "text-ink"}>
+                  {quota.remaining}/{quota.limit}
+                </strong>{" "}
+                ครั้ง ({quota.labelTh}{quota.isFairUse ? " · Fair Use" : ""})
+              </span>
+            )}
+          </div>
+        ) : null}
       </div>
 
       {/* 2-Column Side-by-Side Workspace (Desktop) */}
@@ -223,7 +253,7 @@ export default function AiScanPage() {
         {/* LEFT COLUMN: Compact Upload Form + Photo (never clips button on any screen) */}
         <form
           onSubmit={handleScan}
-          className="lg:sticky lg:top-20 lg:self-start card-float p-5 space-y-3.5"
+          className="lg:sticky lg:top-28 lg:self-start card-float p-5 space-y-3.5"
         >
           {photos.length === 0 ? (
             <label className="group flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-cerulean/55 bg-gradient-to-b from-[#F2F8FA] to-[#E6F1F4]/75 px-5 py-9 text-center transition hover:border-cerulean hover:from-[#EAF5F8] hover:to-[#DCECF0] cursor-pointer">
@@ -363,9 +393,29 @@ export default function AiScanPage() {
           ) : null}
 
           {error ? (
-            <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[14px] font-medium text-red-700">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              {error}
+            <div className="space-y-2 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[13.5px] font-medium text-red-700">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+              {rateLimitReached ? (
+                <div className="flex flex-wrap gap-2 pl-6">
+                  {quota?.requireLogin ? (
+                    <Link
+                      href="/login?next=%2Fscan"
+                      className="rounded-full bg-ink px-3.5 py-1 text-[12px] font-semibold text-white hover:bg-[#2C2C2A]"
+                    >
+                      เข้าสู่ระบบฟรี (5 ครั้ง/วัน)
+                    </Link>
+                  ) : null}
+                  <Link
+                    href="/pricing"
+                    className="rounded-full bg-amber-600 px-3.5 py-1 text-[12px] font-semibold text-white hover:bg-amber-700"
+                  >
+                    ดูแพ็กเกจเพิ่มโควตาสแกน
+                  </Link>
+                </div>
+              ) : null}
             </div>
           ) : null}
 

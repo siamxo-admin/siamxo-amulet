@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { getCurrentSession } from "@/lib/auth/session";
 import {
+  getBillingCycleDays,
   getSubscriptionAmountThb,
   type BillingCycle,
   type PaidPlanTier,
@@ -12,6 +13,8 @@ import {
 } from "@/lib/promptpay";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { logAuditEvent } from "@/lib/audit";
+import { notifyAdmins, notifySeller } from "@/lib/notifications";
+import { verifyBankSlipAuto } from "@/lib/slip-verify";
 
 const PAYMENTS_BUCKET = "siamxo-payments";
 const MAX_SLIP_BYTES = 6 * 1024 * 1024;
@@ -173,6 +176,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Try automatic SlipOK / EasySlip verification when configured
+    const auto = await verifyBankSlipAuto({
+      file: slipFile,
+      fileName: slipFile.name,
+      expectedAmountThb: amountThb,
+    });
+
+    if (auto.verified && auto.transRef) {
+      const { count: dupCount } = await admin
+        .from("subscription_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("trans_ref", auto.transRef);
+      if ((dupCount ?? 0) > 0) {
+        return NextResponse.json(
+          { error: "สลิปนี้ถูกใช้งานไปแล้ว กรุณาใช้สลิปการโอนใหม่" },
+          { status: 409 }
+        );
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const isAutoApproved = Boolean(auto.verified);
+
     const { data: created, error: insertErr } = await admin
       .from("subscription_payments")
       .insert({
@@ -182,9 +208,17 @@ export async function POST(req: NextRequest) {
         amount_thb: amountThb,
         slip_path: slipPath,
         transfer_note: transferNote,
-        status: "pending",
+        trans_ref: auto.transRef ?? null,
+        auto_verified: isAutoApproved,
+        status: isAutoApproved ? "approved" : "pending",
+        admin_note: isAutoApproved
+          ? `อนุมัติอัตโนมัติผ่าน ${auto.provider}`
+          : auto.configured && auto.reason
+          ? `รอแอดมินตรวจ (${auto.reason})`
+          : null,
+        reviewed_at: isAutoApproved ? nowIso : null,
       })
-      .select("id, target_plan, billing_cycle, amount_thb, status, created_at")
+      .select("id, target_plan, billing_cycle, amount_thb, status, admin_note, created_at")
       .single();
 
     if (insertErr || !created) {
@@ -195,23 +229,71 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (isAutoApproved) {
+      const addDays = getBillingCycleDays(rawCycle);
+      const { data: userRow } = await admin
+        .from("profiles")
+        .select("plan_tier, plan_expires_at")
+        .eq("id", session.userId)
+        .maybeSingle();
+      const currentExpMs = userRow?.plan_expires_at
+        ? Date.parse(String(userRow.plan_expires_at))
+        : 0;
+      const baseMs =
+        userRow?.plan_tier === rawPlan && currentExpMs > Date.now()
+          ? currentExpMs
+          : Date.now();
+      const nextExpiresAt = new Date(
+        baseMs + addDays * 24 * 60 * 60 * 1000
+      ).toISOString();
+
+      await admin
+        .from("profiles")
+        .update({ plan_tier: rawPlan, plan_expires_at: nextExpiresAt })
+        .eq("id", session.userId);
+
+      void notifySeller(session.userId, {
+        title: `อัปเกรดเป็น ${rawPlan.toUpperCase()} อัตโนมัติสำเร็จ`,
+        body: `ตรวจสอบสลิปอัตโนมัติเรียบร้อยแล้ว หมดอายุวันที่ ${nextExpiresAt.slice(0, 10)}`,
+        linkPath: "/dashboard",
+      });
+
+      void notifyAdmins({
+        title: "อนุมัติสลิปอัตโนมัติสำเร็จ",
+        body: `ผู้ขาย: ${session.displayName}\nแพ็กเกจ: ${rawPlan} (${rawCycle}) · ฿${amountThb.toLocaleString("th-TH")}\nRef: ${auto.transRef}`,
+        linkPath: "/admin/payments",
+      });
+    } else {
+      void notifyAdmins({
+        title: "มีสลิปโอนเงินใหม่รอตรวจ",
+        body: `ผู้ขาย: ${session.displayName}\nแพ็กเกจ: ${rawPlan} (${rawCycle}) · ฿${amountThb.toLocaleString("th-TH")}`,
+        linkPath: "/admin/payments",
+      });
+    }
+
     await logAuditEvent(req, {
       actorId: session.userId,
-      eventType: "payment.submit",
+      eventType: isAutoApproved ? "payment.auto_approved" : "payment.submit",
       targetType: "subscription_payment",
       targetId: String(created.id),
-      meta: { targetPlan: rawPlan, billingCycle: rawCycle, amountThb },
+      meta: {
+        targetPlan: rawPlan,
+        billingCycle: rawCycle,
+        amountThb,
+        autoVerified: isAutoApproved,
+      },
     });
 
     return NextResponse.json(
       {
+        autoVerified: isAutoApproved,
         submission: {
           id: String(created.id),
           targetPlan: String(created.target_plan),
           billingCycle: String(created.billing_cycle),
           amountThb: Number(created.amount_thb),
           status: String(created.status),
-          adminNote: null,
+          adminNote: created.admin_note ? String(created.admin_note) : null,
           createdAt: String(created.created_at),
         },
       },

@@ -75,21 +75,21 @@ export default async function EntityLandingPage({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       ) : null}
 
-      {/* Breadcrumbs */}
-      <nav className="flex items-center gap-1.5 text-sm text-[#666662]">
-        <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
-        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <Link href={vertical.routeBase} className="hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
-        <ChevronRight className="h-4 w-4 text-[#A8A8A0]" />
-        <span className="font-medium text-[#141413]">{entity.nameTh}</span>
-      </nav>
-
-      {/* Entity Header (shows real item count, NO arbitrary median price!) */}
-      <div className="space-y-1.5">
-        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-ink">
-          {entity.nameTh}
-        </h1>
-        <p className="text-[14.5px] text-[#555550] max-w-2xl">{entity.seoSummary}</p>
+      {/* Compact White Header Card with Breadcrumbs + Entity Summary */}
+      <div className="card-float px-5 py-3.5 sm:px-6 space-y-1.5">
+        <nav className="flex items-center gap-1.5 text-[13px] text-[#666662]">
+          <Link href="/" className="hover:text-[#D4472C]">หน้าแรก</Link>
+          <ChevronRight className="h-3.5 w-3.5 text-[#A8A8A0]" />
+          <Link href={vertical.routeBase} className="hover:text-[#D4472C]">ตลาด{vertical.nameTh}</Link>
+          <ChevronRight className="h-3.5 w-3.5 text-[#A8A8A0]" />
+          <span className="font-medium text-[#141413]">{entity.nameTh}</span>
+        </nav>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
+            {entity.nameTh}
+          </h1>
+          <p className="text-[13.5px] sm:text-[14px] text-[#555550]">{entity.seoSummary}</p>
+        </div>
       </div>
 
       {/* Filtered marketplace */}

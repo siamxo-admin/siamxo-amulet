@@ -10,7 +10,9 @@ import {
 import { loadSellerProfile } from "@/lib/auth/profile-server";
 import { getPlanLimits } from "@/lib/plans";
 import { DashboardProfileForm } from "@/components/DashboardProfileForm";
+import { ServiceProfileCard } from "@/components/ServiceProfileCard";
 import { LinkedAccountsCard } from "@/components/LinkedAccountsCard";
+import { AccountDeletionCard } from "@/components/AccountDeletionCard";
 
 export const dynamic = "force-dynamic";
 
@@ -24,31 +26,34 @@ export default async function DashboardSettingsPage({
     redirect("/login?next=/dashboard/settings");
   }
 
-  const [{ profile, linked }, params] = await Promise.all([
-    loadSellerProfile(session),
-    searchParams,
-  ]);
+  const [{ profile, linked, deletionRequestedAt, deletionScheduledAt }, params] =
+    await Promise.all([loadSellerProfile(session), searchParams]);
   const planLimits = getPlanLimits(profile.planTier, isAdminSession(session));
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1 text-[13px] font-medium text-cerulean hover:underline"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            กลับหน้าบัญชี
-          </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-ink flex items-center gap-2">
-            <Settings className="h-6 w-6 text-cerulean" />
-            ตั้งค่าข้อมูลผู้ขาย
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-14 sm:px-6 space-y-4">
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink inline-flex items-center gap-2">
+            <Settings className="h-5 w-5 text-cerulean shrink-0" />
+            <span>ตั้งค่าข้อมูลผู้ขาย</span>
           </h1>
+          <p className="text-[13.5px] text-[#666662]">
+            จัดการรูปโปรไฟล์ ปกร้าน ช่องทางติดต่อ และที่อยู่ผู้ส่ง
+          </p>
         </div>
+        <Link
+          href="/dashboard"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#F3F3F0] px-4 text-[13px] font-semibold text-ink hover:bg-[#E7E7E2] transition"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          กลับหน้าบัญชี
+        </Link>
       </div>
 
       <DashboardProfileForm initialProfile={profile} planLimits={planLimits} />
+
+      <ServiceProfileCard />
 
       {/* Compact Plan Link Card — Full comparison & PromptPay checkout live on /pricing */}
       <section className="card-float p-5 flex flex-wrap items-center justify-between gap-3">
@@ -83,6 +88,11 @@ export default async function DashboardSettingsPage({
         googleConfigured={isGoogleLoginConfigured()}
         linkedNotice={params.linked ?? null}
         linkError={params.linkError ?? null}
+      />
+
+      <AccountDeletionCard
+        deletionRequestedAt={deletionRequestedAt}
+        deletionScheduledAt={deletionScheduledAt}
       />
     </div>
   );

@@ -17,27 +17,24 @@ export default async function BundlesCatalogPage() {
   const bundles = await fetchActiveBundles();
 
   return (
-    <div className="mx-auto max-w-[1320px] px-4 pt-5 pb-14 sm:px-6 space-y-6">
-      {/* Header Banner */}
-      <div className="card-float p-5 sm:p-7 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-white via-white to-[#F2F8FA]">
-        <div className="space-y-1.5 max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-cerulean-soft px-3 py-1 text-[12px] font-semibold text-cerulean">
-            <Layers className="h-3.5 w-3.5" />
-            หมวดจัดชุดโปรโมชัน (Bundle)
-          </span>
-          <h1 className="text-2xl sm:text-[30px] font-bold tracking-tight text-ink">
-            จัดชุดสุดคุ้ม · เช่ายกชุดราคาพิเศษ
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 pb-14 sm:px-6 space-y-4">
+      {/* Compact White Header Card — readable over pattern & keeps products above the fold */}
+      <div className="card-float px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink inline-flex items-center gap-2">
+            <Layers className="h-5 w-5 text-cerulean shrink-0" />
+            <span>จัดชุดสุดคุ้ม</span>
           </h1>
-          <p className="text-[14.5px] text-[#555550] leading-relaxed">
-            รวมพระเครื่องที่ร้านค้าคัดจับคู่จัดเซตราคาโปรโมชัน เห็นราคาแยกแต่ละองค์เทียบกับราคายกชุดชัดเจน — คลิกดูรายละเอียดแต่ละองค์ก่อนตัดสินใจได้เลย
+          <p className="text-[13.5px] sm:text-[14px] text-[#666662]">
+            เช่ายกชุดราคาพิเศษ · เทียบราคาแยกแต่ละองค์ชัดเจน
           </p>
         </div>
 
         <Link
           href="/dashboard/bundles"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-amber-600 px-4.5 text-[13.5px] font-semibold text-white shadow-sm hover:bg-amber-700 transition shrink-0"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-600 px-4 text-[13px] font-semibold text-white shadow-xs hover:bg-amber-700 transition shrink-0"
         >
-          <Crown className="h-4 w-4" />
+          <Crown className="h-3.5 w-3.5" />
           สร้างชุดโปรโมชัน (Pro)
         </Link>
       </div>
